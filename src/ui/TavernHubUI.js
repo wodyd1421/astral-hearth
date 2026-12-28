@@ -66,7 +66,7 @@ export class TavernHubUI {
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
     this.deckKwFilter = 'all'; // 'all' | 'starship' | 'infuse' | 'overkill' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
-    this.packType = 'cosmos300';
+    this.packType = 'grimoire100';
     this.packCards = null;
     this.packBulkSummary = null;
     this.flippedIdx = new Set();
@@ -408,7 +408,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v10.0.2 COSMOS 300 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v10.1.0 ARCANE GRIMOIRE 100 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -1176,7 +1176,8 @@ export class TavernHubUI {
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300 팩 (NEW 300종!)</button>
+            <button class="tavern-chip ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 팩 (NEW 주문 100종!)</button>
+            <button class="tavern-chip ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300 팩 (300종)</button>
             <button class="tavern-chip ${this.packType === 'great_dark' ? 'gold' : ''}" data-pt="great_dark">🌌 끝없는 어둠 팩 (70종)</button>
             <button class="tavern-chip ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 팩 (70종)</button>
             <button class="tavern-chip ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 팩 (134종!)</button>
@@ -1200,8 +1201,10 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'cosmos300'
+              <div class="sealed-pack-emblem">${this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${this.packType === 'grimoire100'
+                ? '📖 100% 주문 카드만 등장하는 비전 마도서 100 팩! 11직업×8장 + 중립 12장 = 총 100종 신규 주문(제련·주입·압살·피날레·발굴·추방자·우주선·전설 주문 12종)! 마지막 칸 전설 65%!'
+                : this.packType === 'cosmos300'
                 ? '🌌 11개 직업 + 중립 총 300종 대형 확장팩 코스모스 300! 우주선·주입·압살·발굴·미니미·피날레·추방자·합체·광폭·휴면·제련 총집합! 마지막 칸 전설 65%!'
                 : this.packType === 'great_dark'
                 ? '🚀 성계 우주선 부품 · 🩸✨ 주입 · 💥⚔️ 압살 포함 끝없는 어둠 신규 70종 총출동! 마지막 칸 전설 65%!'

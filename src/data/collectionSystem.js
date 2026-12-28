@@ -200,7 +200,9 @@ export function getCollectionProgress(profile) {
 }
 
 export function rollPackCards(profile, packType = 'mega300') {
-  const basePool = packType === 'cosmos300'
+  const basePool = packType === 'grimoire100'
+    ? COLLECTIBLE_CARDS.filter(c => c.set === 'grimoire100')
+    : packType === 'cosmos300'
     ? COLLECTIBLE_CARDS.filter(c => c.set === 'cosmos300')
     : packType === 'great_dark'
       ? COLLECTIBLE_CARDS.filter(c => c.set === 'great_dark' || c.starshipPiece || !!c.infuse || !!c.overkill)
@@ -244,7 +246,7 @@ export function rollPackCards(profile, packType = 'mega300') {
     const r = Math.random();
     let card;
     const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
-      : (packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.30)
+      : (packType === 'grimoire100' || packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.30)
         : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
           : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
     if (r < legChance) card = pickSmart(legs);

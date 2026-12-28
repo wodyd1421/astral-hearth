@@ -4377,6 +4377,12 @@ export class HearthEngine {
     }
     let pool = COLLECTIBLE_CARDS;
     if (poolName === 'mage_spell') pool = COLLECTIBLE_CARDS.filter(c => c.classId === 'mage' && c.type === 'spell');
+    else if (poolName === 'any_spell') pool = COLLECTIBLE_CARDS.filter(c => c.type === 'spell');
+    else if (poolName === 'own_spell') {
+      const clsId = this.players[side]?.classId;
+      const sp = COLLECTIBLE_CARDS.filter(c => c.type === 'spell' && (c.classId === clsId || c.classId === 'neutral'));
+      if (sp.length >= 3) pool = sp;
+    }
     else if (poolName === 'legendary') pool = COLLECTIBLE_CARDS.filter(c => c.rarity === 'legendary');
     else if (poolName === 'own_class') {
       const clsId = this.players[side]?.classId;
