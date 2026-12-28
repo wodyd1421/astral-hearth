@@ -1,5 +1,5 @@
-// ASTRAL HEARTH PWA Service Worker (v11.1.5 FAIR SECRETS FIX — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1115';
+// ASTRAL HEARTH PWA Service Worker (v11.1.6 COMBAT LOG & GUARD FIX — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1116';
 const CORE_ASSETS = [
   './',
   './index.html',

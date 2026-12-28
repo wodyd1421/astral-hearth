@@ -603,11 +603,13 @@ export class BoardUI {
             <button type="button" class="hr-toggle-btn" id="btn-hs-feed-toggle" title="${this.historyExpanded ? '피드 접기' : '피드 넓혀서 자세히 보기'}">${this.historyExpanded ? '▴' : '▾'}</button>
           </div>
           <div class="hr-list">
-            ${e.history.slice(0, this.historyExpanded ? 28 : 9).map(h => {
-              const ic = h.msg.includes('비밀') ? '❓' : h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
-              const isEnemyAct = h.msg.startsWith(en.heroName);
+            ${e.history.slice(0, this.historyExpanded ? 36 : 9).map(h => {
+              const ic = h.msg.startsWith('📊') ? '📊' : h.msg.startsWith('💢') ? '💢' : h.msg.includes('비밀') ? '❓' : h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
+              const isEnemyAct = h.msg.startsWith(en.heroName) || h.msg.includes(`→ ${pl.heroName}`);
               const isHpAct = h.msg.includes('영웅 능력');
-              return `<div class="hr-item ${isEnemyAct ? 'is-enemy' : 'is-player'} ${isHpAct ? 'is-hp' : ''}" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
+              const isDmgAct = h.msg.startsWith('💢');
+              const isSummaryAct = h.msg.startsWith('📊');
+              return `<div class="hr-item ${isEnemyAct ? 'is-enemy' : 'is-player'} ${isHpAct ? 'is-hp' : ''} ${isDmgAct ? 'is-dmg' : ''} ${isSummaryAct ? 'is-summary' : ''}" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
             }).join('') || '<div class="hr-empty">전투 기록이 여기에 표시됩니다</div>'}
           </div>
         </div>
@@ -2350,8 +2352,13 @@ export class BoardUI {
           let scaledNote = '';
           if (ef.type === 'boss_reap') {
             const dmg = 1 + pwr;
-            const sk = 2 + Math.max(0, pwr - 1);
-            scaledNote = `⚡ 현재 위력 Lv.${pwr}: 적 영웅 직접 -${dmg} (도발 무시) + ${sk}/${sk} 해골 소환`;
+            const skBase = 2 + Math.max(0, pwr - 1);
+            const bAtk = p.perks?.minionBuffAtk || 0;
+            const bHp = p.perks?.minionBuffHp || 0;
+            const skAtk = skBase + bAtk;
+            const skHp = skBase + bHp;
+            const perkNote = (bAtk > 0 || bHp > 0) ? ` (소환 +${bAtk}/+${bHp} 포함)` : '';
+            scaledNote = `⚡ 현재 위력 Lv.${pwr}: 적 영웅 직접 -${dmg} (도발 무시) + ${skAtk}/${skHp}${perkNote} 해골 소환`;
           } else if (bypassesTaunt) {
             scaledNote = `⚡ 영웅 능력 피해는 도발을 무시하고 직접 적용됩니다${pwr > 1 ? ` (강화 Lv.${pwr})` : ''}`;
           } else if (pwr > 1) {

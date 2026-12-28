@@ -142,6 +142,8 @@ export class HearthEngine {
     this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0, starshipsLaunched: 0, infusedTriggered: 0, overkillsTriggered: 0 };
     this.history = [];
     this.replayFrames = [];
+    this._activeDmgContext = null;
+    this._turnHeroDmgLog = [];
     this.aiDifficulty = 'silver';
     this.aiProfile = AI_PROFILES.silver;
     this.isSearchSim = false;
@@ -873,6 +875,9 @@ export class HearthEngine {
     this.emit({ type: 'banner', text: `⚜️ 티탄 권능: ${ab.name}!`, subtext: `[${m.name}] ${ab.desc}` });
     this.addHistory(`⚜️ 티탄 [${m.name}] 권능 발동 → [${ab.name}] (${m.titanUsed.length}/3)`);
 
+    const prevDmgCtx = this._activeDmgContext;
+    this._activeDmgContext = { source: `${m.name}: ${ab.name}`, kind: 'titan' };
+    try {
     const ef = ab.effect || {};
     const oppMins = () => opp.board.filter(x => !x.isLocation && !x.dormantTurns && x.hp > 0);
     const ownMins = () => p.board.filter(x => !x.isLocation && !x.dormantTurns && x.hp > 0);
@@ -1072,6 +1077,9 @@ export class HearthEngine {
     this.recordReplayFrame(`⚜️ 티탄 [${m.name}]: ${ab.name}`);
     this.checkGameOver();
     return this.flushEvents();
+    } finally {
+      this._activeDmgContext = prevDmgCtx;
+    }
   }
 
   activateLocation(side, locUid) {
@@ -1088,6 +1096,9 @@ export class HearthEngine {
     this.emit({ type: 'buff', side, uid: loc.uid, text: `🏛️ 발동 (${loc.dur}/${loc.maxDur})` });
     this.addHistory(`🏛️ 장소 발동: [${loc.name}] (남은 내구도 ${loc.dur})`);
 
+    const prevDmgCtx = this._activeDmgContext;
+    this._activeDmgContext = { source: loc.name, kind: 'location' };
+    try {
     const ef = loc.locEffect || {};
     const liveOppMinions = () => opp.board.filter(m => !m.isLocation && m.hp > 0);
     const liveOwnMinions = () => p.board.filter(m => !m.isLocation && m.hp > 0);
@@ -1192,6 +1203,9 @@ export class HearthEngine {
     this.resolveDeaths();
     this.checkGameOver();
     return this.flushEvents();
+    } finally {
+      this._activeDmgContext = prevDmgCtx;
+    }
   }
 
   critScale(val, isCrit) {
@@ -1210,7 +1224,7 @@ export class HearthEngine {
   }
 
   getSpellDamage(side) {
-    const base = this.players[side].board.reduce((sum, m) => sum + (m.spellDamage || 0), 0);
+    const base = this.players[side].board.reduce((sum, m) => sum + ((!m.isLocation && !m.dormantTurns && m.spellDamage) ? m.spellDamage : 0), 0);
     return base + (this.hasRelic(side, 'rel_spell_nexus') ? 2 : 0);
   }
 
@@ -1798,6 +1812,7 @@ export class HearthEngine {
     if (this.phase === 'ended') return;
     this.activeSide = side;
     this._planCache = null;
+    if (!this.isSearchSim) this._turnHeroDmgLog = [];
     if (side === 'player') this.turnNumber += 1;
     const p = this.players[side];
     p.turnsTaken = (p.turnsTaken || 0) + 1;
@@ -1902,7 +1917,7 @@ export class HearthEngine {
         const pool = [{ kind: 'hero', side: opp.side }, ...opp.board.filter(em => !em.isLocation && em.hp > 0).map(em => ({ kind: 'minion', side: opp.side, uid: em.uid }))];
         const pick = pool[Math.floor(Math.random() * pool.length)];
         this.emit({ type: 'banner', text: eotCrit ? `💥 ${m.name} 치명타 발동!` : `${m.name} 발동!`, subtext: `무작위 적에게 화염 피해 ${eotDmg}!` });
-        if (pick.kind === 'hero') this.damageHero(opp.side, eotDmg, side, eotCrit ? '💥 치명타' : null, false, eotBleed);
+        if (pick.kind === 'hero') this.damageHero(opp.side, eotDmg, side, eotCrit ? '💥 치명타' : null, false, eotBleed, { source: `${m.name} (턴 종료)` });
         else {
           const t = opp.board.find(x => x.uid === pick.uid);
           if (t) this.damageMinion(opp.side, t, eotDmg, side, false, eotCrit ? '💥 치명타' : null, eotBleed);
@@ -1969,7 +1984,7 @@ export class HearthEngine {
         const bd = p.bleedDmg;
         p.bleedTurns -= 1;
         if (p.bleedTurns <= 0) p.bleedDmg = 0;
-        this.damageHero(side, bd, opp.side, '🩸 출혈');
+        this.damageHero(side, bd, opp.side, '🩸 출혈', false, 0, { source: '출혈', skipHistory: true });
         this.addHistory(`🩸 ${p.heroName} 출혈 피해 -${bd} (${p.bleedTurns > 0 ? `남은 ${p.bleedTurns}턴` : '종료'})`);
         anyBleedTick = true;
       }
@@ -2036,7 +2051,7 @@ export class HearthEngine {
 
         if (voidDmg > 0 && pick) {
           if (pick.kind === 'hero') {
-            this.damageHero(pick.side, voidDmg, casterSide, '공허 관통', true);
+            this.damageHero(pick.side, voidDmg, casterSide, '공허 관통', true, 0, { source: '공허의 생물', skipHistory: true });
           } else {
             const tgtM = this.players[pick.side].board.find(x => x.uid === pick.uid);
             if (tgtM) {
@@ -2075,6 +2090,19 @@ export class HearthEngine {
     opp.immuneThisTurn = false;
     if (p.heroFrozen) p.heroFrozen = false;
 
+    if (!this.isSearchSim && Array.isArray(this._turnHeroDmgLog) && this._turnHeroDmgLog.length > 0) {
+      const oppHits = this._turnHeroDmgLog.filter(h => h.side === opp.side);
+      const totDmg = oppHits.reduce((s, h) => s + h.amount, 0);
+      if ((oppHits.length >= 2 && totDmg >= 6) || totDmg >= 10) {
+        const totAbs = oppHits.reduce((s, h) => s + h.absorbed, 0);
+        const totHp = oppHits.reduce((s, h) => s + h.hpDmg, 0);
+        const parts = oppHits.map(h => `${h.source} -${h.amount}`).join(' + ');
+        const splitTxt = totAbs > 0 ? ` (🛡-${totAbs} · HP -${totHp})` : '';
+        this.addHistory(`📊 ${p.heroName} 턴 피해 합계 → ${opp.heroName} 총 -${totDmg}${splitTxt} [${parts}]`);
+      }
+      this._turnHeroDmgLog = [];
+    }
+
     this.checkGameOver();
     if (this.phase !== 'ended') {
       this.startTurn(this.otherSide(side));
@@ -2097,7 +2125,7 @@ export class HearthEngine {
     }
     if (p.deck.length === 0) {
       p.fatigue += 1;
-      this.damageHero(side, p.fatigue, this.otherSide(side), '탈진');
+      this.damageHero(side, p.fatigue, this.otherSide(side), '탈진', false, 0, { source: '탈진', skipHistory: true });
       this.emit({ type: 'fatigue', side, amount: p.fatigue });
       this.addHistory(`${p.heroName}: 탈진 피해 -${p.fatigue}!`);
       return null;
@@ -2105,7 +2133,7 @@ export class HearthEngine {
     const card = p.deck.pop();
     if (card?.def?.castOnDrawBomb) {
       this.emit({ type: 'banner', text: '폭탄 폭발!!', subtext: `${p.heroName}이(가) 폭탄을 뽑아 피해 5를 입었습니다!` });
-      this.damageHero(side, card.def.bombDmg || 5, this.otherSide(side), '폭탄');
+      this.damageHero(side, card.def.bombDmg || 5, this.otherSide(side), '폭탄', false, 0, { source: '폭탄', skipHistory: true });
       this.addHistory(`${p.heroName}: 폭탄 폭발 -${card.def.bombDmg || 5}!`);
       if (p.deck.length > 0 && p.hp > 0) return this.drawCard(side, silent);
       return null;
@@ -2272,6 +2300,9 @@ export class HearthEngine {
 
     this.emit({ type: 'play_card', side, card, target });
     this.addHistory(`${p.heroName} → [${card.name}] (${effCost} 마나)`);
+    const prevDmgCtx = this._activeDmgContext;
+    this._activeDmgContext = { source: card.name, kind: card.type };
+    try {
 
     if (card.type === 'minion') {
       const m = this.makeMinionInstance(card, side);
@@ -2686,6 +2717,9 @@ export class HearthEngine {
     this.recordReplayFrame(`${p.heroName}: [${card.name}] (${effCost}코)`);
     this.checkGameOver();
     return this.flushEvents();
+    } finally {
+      this._activeDmgContext = prevDmgCtx;
+    }
   }
 
   useHeroPower(side, target = null) {
@@ -2700,6 +2734,9 @@ export class HearthEngine {
     this.emit({ type: 'hero_power', side, hp, target });
     this.addHistory(`${p.heroName} → 영웅 능력 [${hp.name}]`);
 
+    const prevDmgCtx = this._activeDmgContext;
+    this._activeDmgContext = { source: hp.name, kind: 'hero_power' };
+    try {
     const ef = hp.effect;
     const pwr = p.perks?.heroPowerPower || 1;
     if (ef.type === 'damage' && target) {
@@ -2845,6 +2882,9 @@ export class HearthEngine {
     this.recordReplayFrame(`${p.heroName}: 영웅 능력 [${hp.name}]`);
     this.checkGameOver();
     return this.flushEvents();
+    } finally {
+      this._activeDmgContext = prevDmgCtx;
+    }
   }
 
   resolveSpellEffect(side, card, ef, target, isCombo, isOutcast = false) {
@@ -3178,7 +3218,7 @@ export class HearthEngine {
         break;
       }
       case 'enemy_hero_spell_dmg': {
-        this.damageHero(opp.side, mul(ef.amount + sp), side, critLbl, false, spBleed, hasCrit);
+        this.damageHero(opp.side, mul(ef.amount + sp), side, critLbl, false, spBleed);
         break;
       }
       case 'holy_nova': {
@@ -3332,12 +3372,6 @@ export class HearthEngine {
         this.gainArmor(side, arm);
         this.summonToken(side, 'tok_ghoul_5');
         for (let i = 0; i < drw; i++) this.drawCard(side, false);
-        break;
-      }
-      case 'aoe_and_summon': {
-        const amt = ef.amount + sp;
-        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false);
-        this.summonToken(side, ef.tokenId);
         break;
       }
       case 'damage_and_jade': {
@@ -4143,8 +4177,19 @@ export class HearthEngine {
         for (const m of p.board) m.divineShield = true;
         break;
       case 'set_enemy_hp_15':
-        if (opp.hp > 15) { opp.hp = 15; this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '적 영웅의 생명력을 15로 설정했습니다!' }); }
-        else if (p.hp < 15) { p.hp = 15; this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '내 영웅의 생명력을 15로 회복했습니다!' }); }
+        if (opp.hp > 15 && !opp.immuneThisTurn) {
+          const prevHp = opp.hp;
+          opp.hp = 15;
+          this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '적 영웅의 생명력을 15로 설정했습니다!' });
+          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${opp.heroName} 생명력 ${prevHp} → 15 설정!`);
+        } else if (opp.hp > 15 && opp.immuneThisTurn) {
+          this.emit({ type: 'shield_pop', side: opp.side, uid: null });
+          this.addHistory(`✨ ${opp.heroName} 면역 상태로 [생명의 어머니 알렉스트라자] 효과 무효!`);
+        } else if (p.hp < 15) {
+          p.hp = 15;
+          this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '내 영웅의 생명력을 15로 회복했습니다!' });
+          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${p.heroName} 생명력 15 회복!`);
+        }
         break;
       case 'shuffle_bombs':
         if (this.isSearchSim) this.damageHero(opp.side, (bc.count || 1) * 3, side);
@@ -4597,10 +4642,10 @@ export class HearthEngine {
     if (effTarget.kind === 'hero' && opp.secrets.includes('astral_mirror_ward')) {
       this.triggerSecret(opp.side, 'astral_mirror_ward', '방어도 +6 & 공격자에게 반사 피해 4!');
       this.gainArmor(opp.side, 6);
-      if (isHeroAtk) this.damageHero(attackerSide, 4, opp.side, '🪞 결계 반사');
+      if (isHeroAtk) this.damageHero(attackerSide, 4, opp.side, '🪞 결계 반사', false, 0, { source: '성계 반사 결계 Ω' });
       else if (attackerMinion && attackerMinion.hp > 0) this.damageMinion(attackerSide, attackerMinion, 4, opp.side, false, '🪞 결계 반사');
       this.resolveDeaths();
-      if (!isHeroAtk && (!attackerMinion || attackerMinion.hp <= 0)) {
+      if ((isHeroAtk && p.hp <= 0) || (!isHeroAtk && (!attackerMinion || attackerMinion.hp <= 0))) {
         this.checkGameOver();
         return this.flushEvents();
       }
@@ -4626,10 +4671,10 @@ export class HearthEngine {
     }
     if (effTarget.kind === 'hero' && opp.secrets.includes('explosive_trap')) {
       this.triggerSecret(opp.side, 'explosive_trap', '모든 적에게 화염 피해 2!');
-      this.damageHero(attackerSide, 2, opp.side);
+      this.damageHero(attackerSide, 2, opp.side, null, false, 0, { source: '폭발의 덫' });
       for (const m of [...p.board]) this.damageMinion(attackerSide, m, 2, opp.side, false);
       this.resolveDeaths();
-      if (!isHeroAtk && (!attackerMinion || attackerMinion.hp <= 0)) {
+      if ((isHeroAtk && p.hp <= 0) || (!isHeroAtk && (!attackerMinion || attackerMinion.hp <= 0))) {
         this.checkGameOver();
         return this.flushEvents();
       }
@@ -4676,9 +4721,14 @@ export class HearthEngine {
       if (w?.onAttackArmor) this.gainArmor(attackerSide, this.critScale(w.onAttackArmor, wCrit));
 
       if (effTarget.kind === 'hero') {
-        this.damageHero(opp.side, strikeDmg, attackerSide, wLbl, false, wBleed);
+        const preHp = opp.hp;
+        const preArm = opp.armor;
+        this.damageHero(opp.side, strikeDmg, attackerSide, wLbl, false, wBleed, { source: w ? w.name : '영웅 공격', isAttack: true, skipHistory: true });
         if (w?.lifesteal && !opp.immuneThisTurn) this.healHero(attackerSide, strikeDmg);
-        this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}-${strikeDmg})`);
+        const abs = Math.max(0, preArm - opp.armor);
+        const hpLost = Math.max(0, preHp - opp.hp);
+        const dmgStr = (abs === 0 && hpLost === 0) ? '✨면역 무효' : abs > 0 ? (hpLost > 0 ? `🛡-${abs} · HP -${hpLost}` : `🛡-${abs} 방어`) : `-${hpLost}`;
+        this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}${dmgStr})`);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
@@ -4689,7 +4739,7 @@ export class HearthEngine {
             const defDmg = this.critScale(defM.atk, defCrit);
             const defBleed = this.critScale(defM.bleed || 0, defCrit);
             if (defCrit) this.emit({ type: 'crit_cast', side: opp.side, cardName: defM.name });
-            this.damageHero(attackerSide, defDmg, opp.side, defCrit ? '💥 치명타' : null, false, defBleed);
+            this.damageHero(attackerSide, defDmg, opp.side, defCrit ? '💥 치명타' : null, false, defBleed, { source: defM.name, isAttack: true, skipHistory: true });
           }
           this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) ⚔ ${defM.name}${wCrit ? ' (💥치명!)' : ''}`);
         }
@@ -4716,10 +4766,15 @@ export class HearthEngine {
         this.emit({ type: 'crit_cast', side: attackerSide, cardName: attackerMinion.name });
       }
       if (effTarget.kind === 'hero') {
-        this.damageHero(opp.side, atkDmg, attackerSide, atkLbl, false, atkBleed);
+        const preHp = opp.hp;
+        const preArm = opp.armor;
+        this.damageHero(opp.side, atkDmg, attackerSide, atkLbl, false, atkBleed, { source: attackerMinion.name, isAttack: true, skipHistory: true });
         if (attackerMinion.lifesteal) this.healHero(attackerSide, atkDmg);
         if (attackerMinion.freezeOnDamage) opp.heroFrozen = true;
-        this.addHistory(`${attackerMinion.name} → ${opp.heroName} (${atkCrit ? '💥치명 ' : ''}-${atkDmg})`);
+        const abs = Math.max(0, preArm - opp.armor);
+        const hpLost = Math.max(0, preHp - opp.hp);
+        const dmgStr = (abs === 0 && hpLost === 0) ? '✨면역 무효' : abs > 0 ? (hpLost > 0 ? `🛡-${abs} · HP -${hpLost}` : `🛡-${abs} 방어`) : `-${hpLost}`;
+        this.addHistory(`${attackerMinion.name} → ${opp.heroName} (${atkCrit ? '💥치명 ' : ''}${dmgStr})`);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
@@ -4828,7 +4883,7 @@ export class HearthEngine {
     // Reflect keyword: reflects 50% (rounded up) of damage taken back to enemy hero!
     if (minion.reflect && amount > 0 && !isReflected && sourceSide && sourceSide !== side) {
       const refDmg = Math.ceil(amount * 0.5);
-      this.damageHero(sourceSide, refDmg, side, '🪞 반사');
+      this.damageHero(sourceSide, refDmg, side, '🪞 반사', false, 0, { source: `${minion.name} 반사` });
     }
     if (bleedAmt > 0 && minion.hp > 0) {
       this.applyBleedMinion(side, minion, bleedAmt);
@@ -4884,7 +4939,7 @@ export class HearthEngine {
     return amount;
   }
 
-  damageHero(side, amount, sourceSide, label = null, ignoreArmor = false, bleedAmt = 0) {
+  damageHero(side, amount, sourceSide, label = null, ignoreArmor = false, bleedAmt = 0, meta = null) {
     if (amount <= 0) return;
     const p = this.players[side];
     if (p.immuneThisTurn) {
@@ -4915,6 +4970,20 @@ export class HearthEngine {
     if (sourceSide && sourceSide !== side) {
       if (!this.isSearchSim && side === 'enemy' && sourceSide === 'player') this.matchStats.heroDamageDealt += amount;
       this.advanceQuest(sourceSide, 'hero_dmg', amount);
+    }
+    if (!this.isSearchSim) {
+      const m = (meta && typeof meta === 'object') ? meta : null;
+      const srcName = m?.source || this._activeDmgContext?.source || label || '직접 피해';
+      if (!Array.isArray(this._turnHeroDmgLog)) this._turnHeroDmgLog = [];
+      this._turnHeroDmgLog.push({ side, source: srcName, amount, absorbed, hpDmg: rem, ignoreArmor, isAttack: !!m?.isAttack });
+      if (!m?.skipHistory) {
+        const dmgPart = absorbed > 0
+          ? (rem > 0 ? `-${amount} (🛡-${absorbed} · HP -${rem})` : `🛡-${absorbed} 방어`)
+          : `-${amount}`;
+        const critTag = isCrit ? '💥치명 ' : '';
+        const modeTag = ignoreArmor ? ' · 방어관통' : (!m?.isAttack && sourceSide && sourceSide !== side ? ' · 도발무시' : '');
+        this.addHistory(`💢 [${srcName}] → ${p.heroName} ${critTag}${dmgPart}${modeTag}`);
+      }
     }
     this.emit({ type: 'damage', targetKind: 'hero', side, amount, absorbed, hpDmg: rem, label, crit: isCrit });
     if (bleedAmt > 0 && p.hp > 0) {
@@ -6430,6 +6499,6 @@ export class HearthEngine {
   addHistory(msg) {
     if (this.isSearchSim) return;
     this.history.unshift({ turn: this.turnNumber, msg });
-    if (this.history.length > 24) this.history.pop();
+    if (this.history.length > 40) this.history.pop();
   }
 }
