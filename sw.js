@@ -1,11 +1,13 @@
-// ASTRAL HEARTH PWA Service Worker (v7.9.10 — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v7910';
+// ASTRAL HEARTH PWA Service Worker (v8.0.0 EXPEDITION & FINALE — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v800';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=7910',
-  './src/main.js?v=7910',
+  './styles/hearth.css?v=800',
+  './src/main.js?v=800',
+  './src/data/expeditionExpansion70.js',
+  './assets/custom/manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];

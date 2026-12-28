@@ -16,7 +16,8 @@ export const BOARD_SKINS = [
   { id: 'blood_arena', name: '🩸 선혈 투기장', desc: '검투사의 붉은 강철 투기장' },
   { id: 'titan_sky', name: '⚜️ 티탄 천공신전', desc: '성좌 천공 대리석과 황금 천구의 전장' },
   { id: 'fel_rift', name: '🟣 지옥불 균열', desc: '검은 사원의 에메랄드 지옥불 균열 전장' },
-  { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', desc: '황동 톱니바퀴와 플라즈마 합체 공방' }
+  { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', desc: '황동 톱니바퀴와 플라즈마 합체 공방' },
+  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', desc: '황금 아제라이트 수정이 빛나는 대발굴 광산 전장' }
 ];
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -40,7 +41,17 @@ const KEYWORD_GLOSSARY = {
   spellburst: { name: '✨ 마법폭주', desc: '내가 주문을 시전하면 1회 한정 강력한 특수 효과를 발동합니다.' },
   location: { name: '🏛️ 장소', desc: '전장에 배치되는 건물입니다. 내 턴에 클릭해 발동 (1턴 쿨타임, 공격받지 않음).' },
   colossal: { name: '⚡ 거수 +2', desc: '본체 소환 시 전용 부속 파츠 하수인 2기가 동시에 소환됩니다!' },
-  tradeable: { name: '🔄 교환성', desc: '1마나로 카드를 덱에 섞어 넣고 새 카드 1장을 뽑을 수 있습니다.' }
+  tradeable: { name: '🔄 교환성', desc: '1마나로 카드를 덱에 섞어 넣고 새 카드 1장을 뽑을 수 있습니다.' },
+  outcast: { name: '🟣 추방자', desc: '손패의 맨 왼쪽이나 맨 오른쪽 끝자리에서 내면 보너스 효과가 발동합니다.' },
+  titan: { name: '⚜️ 티탄', desc: '공격 대신 클릭해 3가지 권능 중 매 턴 1개를 발동합니다.' },
+  magnetic: { name: '🧲 합체', desc: '아군 기계 하수인에게 합체해 스탯과 키워드를 영구 부여합니다.' },
+  frenzy: { name: '🔥 광폭', desc: '처음 피해를 입고 살아남으면 단 1회 특수 효과를 발동합니다.' },
+  dormant: { name: '🌑 휴면', desc: '지정된 턴 수 동안 무적 상태로 잠들었다가 깨어날 때 효과를 발동합니다.' },
+  forge: { name: '⚒️ 제련', desc: '2마나를 사용해 손패의 카드를 영구 강화 버전으로 업그레이드합니다.' },
+  excavate: { name: '⛏️ 발굴', desc: '1→2→3→4단계 아제라이트 보물 카드를 순차 채굴해 손에 얻습니다!' },
+  miniaturize: { name: '🧩 미니미', desc: '카드를 내면 비용 (1)의 1/1(내구도 1) [미니] 복사본을 손에 추가합니다!' },
+  finale: { name: '🎵 피날레', desc: '이 카드를 내고 남은 마나가 정확히 0이 되면 보너스 효과가 발동합니다!' },
+  isMini: { name: '🧩 미니', desc: '미니미로 생성된 1마나 1/1 소형 복사본 카드입니다.' }
 };
 
 const PLAYER_EMOTES = [
@@ -85,6 +96,7 @@ export class BoardUI {
     this.delayEndModalUntil = 0;
     this.emoteMenuOpen = false;
     this.settingsMenuOpen = false;
+    this.mobileToolsOpen = false;
     this.local2PHandoff = false;
     this.showPuzzleHint = false;
     this.coachSuggestion = null;
@@ -95,14 +107,32 @@ export class BoardUI {
     this._suppressClickUntil = 0;
     this._hoverTimer = null;
     this._hoverEl = null;
+    this._longPressTimer = null;
+    this._longPressStart = null;
+    this._longPressTriggered = false;
 
     this.bindGlobalPointer();
   }
 
   bindGlobalPointer() {
+    window.addEventListener('pointerdown', (e) => {
+      if (this._hoverEl && !e.target?.closest?.('.hs-hover-inspector')) {
+        this.hideHoverInspector();
+      }
+    });
+
     window.addEventListener('pointermove', (e) => {
       this.pointerPos.x = e.clientX;
       this.pointerPos.y = e.clientY;
+      if (this._longPressStart) {
+        const ldx = e.clientX - this._longPressStart.x;
+        const ldy = e.clientY - this._longPressStart.y;
+        if (Math.hypot(ldx, ldy) >= 22) {
+          clearTimeout(this._longPressTimer);
+          this._longPressTimer = null;
+          this._longPressStart = null;
+        }
+      }
       if (this.dragState) {
         const dx = e.clientX - this.dragState.startX;
         const dy = e.clientY - this.dragState.startY;
@@ -128,6 +158,16 @@ export class BoardUI {
     });
 
     window.addEventListener('pointerup', (e) => {
+      clearTimeout(this._longPressTimer);
+      this._longPressTimer = null;
+      this._longPressStart = null;
+      if (this._longPressTriggered) {
+        this._longPressTriggered = false;
+        this._suppressClickUntil = Date.now() + 350;
+        this.dragState = null;
+        this.clearArrow();
+        return;
+      }
       if (!this.dragState) return;
       const ds = this.dragState;
       this.dragState = null;
@@ -192,6 +232,10 @@ export class BoardUI {
     });
 
     window.addEventListener('pointercancel', () => {
+      clearTimeout(this._longPressTimer);
+      this._longPressTimer = null;
+      this._longPressStart = null;
+      this._longPressTriggered = false;
       if (this.dragState) {
         this.dragState = null;
         this.clearArrow();
@@ -205,9 +249,10 @@ export class BoardUI {
       const canAct = this.engine.phase === 'playing' && this.engine.activeSide === viewSide && !this.aiRunning && !this.local2PHandoff;
       if (e.code === 'Escape') {
         if (this.targeting) this.cancelTargeting();
-        else if (this.emoteMenuOpen || this.settingsMenuOpen) {
+        else if (this.emoteMenuOpen || this.settingsMenuOpen || this.mobileToolsOpen) {
           this.emoteMenuOpen = false;
           this.settingsMenuOpen = false;
+          this.mobileToolsOpen = false;
           this.render();
         }
       } else if (e.code === 'Space' && canAct) {
@@ -255,6 +300,7 @@ export class BoardUI {
     this.delayEndModalUntil = 0;
     this.emoteMenuOpen = false;
     this.settingsMenuOpen = false;
+    this.mobileToolsOpen = false;
     this.coachSuggestion = null;
     this.titanModalUid = null;
     this.showWinMeter = true;
@@ -340,7 +386,11 @@ export class BoardUI {
       mirror_entity: '거울상 (하수인 복사)',
       noble_sacrifice: '고귀한 희생 (2/1 대신 방어)',
       explosive_trap: '폭발의 덫 (공격 시 전체 2딜)',
-      freezing_trap: '빙결의 덫 (공격 하수인 손으로 +2코)'
+      freezing_trap: '빙결의 덫 (공격 하수인 손으로 +2코)',
+      ambush: '그림자 매복 (적 하수인 시 2/3 독성 소환)',
+      cheat_death: '구사일생 (내 하수인 사망 시 손으로 -2코)',
+      explosive_runes: '폭발 룬 (적 하수인 5딜 · 초과분 영웅 피해)',
+      reckoning_humility: '심판의 성서 (공2+ 적 공격 시 공격력 1로)'
     };
     const customBg = customArt.resolveBoardBg();
     const enPortrait = en.heroCardId
@@ -420,7 +470,18 @@ export class BoardUI {
           <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
           ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" id="btn-hs-concede">${this.confirmConcede ? '항복 확정?' : '🏳 항복'}</button>` : ''}
           <button class="tavern-chip" id="btn-hs-mute">${this.audio.muted ? '🔇 음소거' : '🔊 사운드'}</button>
+          <button class="tavern-chip ${this.mobileToolsOpen ? 'gold' : ''}" id="btn-hs-mobile-tools">⚙️ 도구</button>
           <button class="tavern-chip" id="btn-hs-menu">여관으로</button>
+          ${this.mobileToolsOpen ? `
+            <div class="hs-mobile-tools-pop" id="hs-mobile-tools-pop">
+              ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" data-mt-action="winmeter">📊 승률 게이지 (${this.showWinMeter ? 'ON' : 'OFF'})</button>` : ''}
+              <button class="tavern-chip" data-mt-action="glossary">📖 용어·기믹 사전</button>
+              ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" data-mt-action="emote">💬 영웅 대사</button>` : ''}
+              <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" data-mt-action="settings">🎨 테마·BGM 설정</button>
+              <button class="tavern-chip" data-mt-action="mute">${this.audio.muted ? '🔇 음소거 해제' : '🔊 사운드 끄기'}</button>
+              ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" data-mt-action="concede">${this.confirmConcede ? '🏳 항복 확정?' : '🏳 항복하기'}</button>` : ''}
+            </div>
+          ` : ''}
         </div>
 
         ${this.showWinMeter && e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? (() => {
@@ -513,6 +574,7 @@ export class BoardUI {
               <img src="${enPortrait}" alt="${en.heroName}" draggable="false">
               ${en.secrets?.length ? `<div class="secret-orbs">${en.secrets.map(() => `<span class="secret-orb enemy" title="상대 비밀 발동 대기 중">?</span>`).join('')}</div>` : ''}
               ${en.activeQuest ? `<div class="quest-orb enemy" title="상대 퀘스트 [${en.activeQuest.name}]: ${en.activeQuest.label} ${en.activeQuest.progress}/${en.activeQuest.goal}">📜 ${en.activeQuest.progress}/${en.activeQuest.goal}</div>` : ''}
+              ${((en.excavateCount || 0) > 0 || (en.excavateTier || 0) > 0) ? `<div class="hero-excavate-pill enemy" title="상대 발굴 단계 ${en.excavateTier || 0}/4 (누적 ${en.excavateCount || 0}회)">⛏️ 발굴 ${en.excavateTier || 0}/4</div>` : ''}
               ${en.bleedTurns > 0 && en.bleedDmg > 0 ? `<div class="hero-bleed-pill" title="출혈 상태: 회복 50% 감소 · 상대 턴 끝마다 피해 ${en.bleedDmg} (${en.bleedTurns}턴 남음)">🩸 -${en.bleedDmg}/T (${en.bleedTurns}턴 · 치유½)</div>` : ''}
               <div class="hero-nameplate">${en.heroName}</div>
               ${((en.weapon ? en.weapon.atk : 0) + (en.tempHeroAtk || 0)) > 0 ? `<div class="hero-atk-badge">${(en.weapon ? en.weapon.atk : 0) + (en.tempHeroAtk || 0)}</div>` : ''}
@@ -594,6 +656,7 @@ export class BoardUI {
               <img src="${plPortrait}" alt="${pl.heroName}" draggable="false">
               ${pl.secrets?.length ? `<div class="secret-orbs">${pl.secrets.map(sid => `<span class="secret-orb" title="내 비밀: ${SECRET_LABELS[sid] || sid}">?</span>`).join('')}</div>` : ''}
               ${pl.activeQuest ? `<div class="quest-orb" title="진행 중인 퀘스트 [${pl.activeQuest.name}]: ${pl.activeQuest.label} ${pl.activeQuest.progress}/${pl.activeQuest.goal}">📜 ${pl.activeQuest.progress}/${pl.activeQuest.goal}</div>` : ''}
+              ${((pl.excavateCount || 0) > 0 || (pl.excavateTier || 0) > 0) ? `<div class="hero-excavate-pill" title="현재 발굴 단계 ${pl.excavateTier || 0}/4 · 누적 ${pl.excavateCount || 0}회 (다음 발굴 시 ${((pl.excavateTier || 0) % 4) + 1}단계 보물 획득!)">⛏️ 발굴 ${pl.excavateTier || 0}/4</div>` : ''}
               ${pl.bleedTurns > 0 && pl.bleedDmg > 0 ? `<div class="hero-bleed-pill" title="출혈 상태: 회복 50% 감소 · 내 턴 끝마다 피해 ${pl.bleedDmg} (${pl.bleedTurns}턴 남음)">🩸 -${pl.bleedDmg}/T (${pl.bleedTurns}턴 · 치유½)</div>` : ''}
               <div class="hero-nameplate">${pl.heroName}</div>
               ${plHeroAtkTotal > 0 ? `<div class="hero-atk-badge">${plHeroAtkTotal}</div>` : ''}
@@ -634,10 +697,11 @@ export class BoardUI {
               const canTrade = e.canTradeCard(viewSide, card) && isPlayerTurn;
               const canForge = e.canForgeCard(viewSide, card) && isPlayerTurn;
               const outcastActive = !!(card.def?.outcast && (idx === 0 || idx === n - 1));
+              const finaleActive = isPlayerTurn && !!(e.canTriggerFinale?.(viewSide, card));
               const selected = (this.targeting?.mode === 'spell' && this.targeting?.sourceUid === card.uid) || (this.coachSuggestion?.highlightUid === card.uid);
               return `
                 <div class="hand-fan-slot" style="--rot:${angle}deg; --dy:${liftY}px; --z:${idx + 1}">
-                  ${renderFullCardHTML(card, { playable, canTrade, canForge, outcastActive, selected, extraClass: this.coachSuggestion?.highlightUid === card.uid ? 'coach-highlight' : '', effectiveCost: e.getEffectiveCardCost(viewSide, card), descHTML: e.getDynamicCardDesc(card, viewSide) })}
+                  ${renderFullCardHTML(card, { playable, canTrade, canForge, outcastActive, finaleActive, selected, extraClass: this.coachSuggestion?.highlightUid === card.uid ? 'coach-highlight' : '', effectiveCost: e.getEffectiveCardCost(viewSide, card), descHTML: e.getDynamicCardDesc(card, viewSide) })}
                 </div>
               `;
             }).join('')}
@@ -905,6 +969,58 @@ export class BoardUI {
       this.audio.toggleMute();
       this.render();
     });
+    this.root.querySelector('#btn-hs-mobile-tools')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.mobileToolsOpen = !this.mobileToolsOpen;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelectorAll('#hs-mobile-tools-pop [data-mt-action]').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const act = btn.dataset.mtAction;
+        if (act === 'winmeter') {
+          this.showWinMeter = !this.showWinMeter;
+          this.mobileToolsOpen = false;
+          this.render();
+        } else if (act === 'glossary') {
+          this.mobileToolsOpen = false;
+          this.audio.play('card_draw');
+          this.render();
+          openGlossaryModal();
+        } else if (act === 'emote') {
+          this.mobileToolsOpen = false;
+          this.emoteMenuOpen = !this.emoteMenuOpen;
+          this.audio.play('emote');
+          this.render();
+        } else if (act === 'settings') {
+          this.mobileToolsOpen = false;
+          this.settingsMenuOpen = !this.settingsMenuOpen;
+          this.audio.play('card_draw');
+          this.render();
+        } else if (act === 'mute') {
+          this.audio.toggleMute();
+          this.mobileToolsOpen = false;
+          this.render();
+        } else if (act === 'concede') {
+          if (!this.confirmConcede) {
+            this.confirmConcede = true;
+            this.audio.play('card_draw');
+            this.render();
+            return;
+          }
+          this.confirmConcede = false;
+          this.mobileToolsOpen = false;
+          this.matchToken += 1;
+          this.aiRunning = false;
+          this.targeting = null;
+          this.clearArrow();
+          const evs = this.engine.concede('player');
+          this.render();
+          this.playVisualEvents(evs);
+        }
+      });
+    });
 
     // Interactive Board Corner Toys!
     this.root.querySelectorAll('.board-toy').forEach(btn => {
@@ -1041,6 +1157,10 @@ export class BoardUI {
     // Player Hand Card Clicks + Pointer Drag-and-Drop + Right-Click Quick Forge!
     this.root.querySelectorAll('#hs-player-hand .hs-card').forEach(cardEl => {
       cardEl.addEventListener('contextmenu', (ev) => {
+        if (this._longPressTriggered || Date.now() < this._suppressClickUntil) {
+          ev.preventDefault();
+          return;
+        }
         if (!isPlayerTurn || this.targeting) return;
         const uid = cardEl.dataset.cardUid;
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
@@ -1058,10 +1178,12 @@ export class BoardUI {
         const uid = cardEl.dataset.cardUid;
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
         if (!card || (!e.canPlayCard(viewSide, card) && !e.canForgeCard(viewSide, card) && !e.canTradeCard(viewSide, card))) return;
+        const validTargets = card.def?.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : [];
+        const requiresTarget = !!(card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0));
         this.dragState = {
           kind: 'card', uid: card.uid, startX: ev.clientX, startY: ev.clientY, active: false,
-          needsTarget: !!card.def.needsTarget,
-          validTargets: card.def.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : []
+          needsTarget: requiresTarget,
+          validTargets
         };
       });
       cardEl.addEventListener('click', (ev) => {
@@ -1073,14 +1195,16 @@ export class BoardUI {
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
         if (!card || !e.canPlayCard(viewSide, card)) return;
 
-        if (card.def.needsTarget) {
+        const validTargets = card.def?.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : [];
+        const requiresTarget = !!(card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0));
+        if (requiresTarget) {
           const rect = cardEl.getBoundingClientRect();
           this.targeting = {
             mode: 'spell',
             sourceUid: card.uid,
             originX: rect.left + rect.width / 2,
             originY: rect.top + rect.height / 3,
-            validTargets: e.getValidSpellTargets(viewSide, card.def.targetFilter)
+            validTargets
           };
           this.audio.play('card_draw');
           this.render();
@@ -1199,6 +1323,7 @@ export class BoardUI {
     // Hero Portrait Clicks (Weapon Attack OR Confirm Hero Target!)
     this.root.querySelectorAll('.hs-hero-portrait').forEach(el => {
       el.addEventListener('click', () => {
+        if (Date.now() < this._suppressClickUntil) return;
         if (!isPlayerTurn) return;
         const side = el.dataset.heroSide;
 
@@ -1428,6 +1553,27 @@ export class BoardUI {
       } else if (ev.type === 'outcast_trigger') {
         this.audio.play('outcast_proc');
         this.vfx.burst('outcast', window.innerWidth / 2, window.innerHeight * 0.72, 22);
+      } else if (ev.type === 'excavate') {
+        this.audio.play('excavate');
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('forge', pos.x, pos.y, 26);
+        this.spawnFloatAt(pos.x, pos.y - 24, `⛏️ 발굴 ${ev.tier || 1}단계! [${ev.card?.name || '보물'}]`, 'buff');
+      } else if (ev.type === 'miniaturize') {
+        this.audio.play('miniaturize');
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('heal', pos.x, pos.y - 20, 18);
+        this.spawnFloatAt(pos.x, pos.y - 16, `🧩 미니미! [${ev.card?.name || '미니'}]`, 'buff');
+      } else if (ev.type === 'finale_trigger') {
+        this.audio.play('finale');
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('crit', pos.x, pos.y - 30, 26);
+        this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.56, `🎵 피날레 발동! [${ev.cardName || ''}]`, 'crit-banner');
+      } else if (ev.type === 'secret_trigger') {
+        this.audio.play('secret');
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('outcast', pos.x, pos.y, 24);
+        this.spawnFloatAt(pos.x, pos.y + 18, `❓ 비밀 발동! [${ev.secretName || ev.secretId || ''}]`, 'shield');
+        this.showTurnBanner('❓ 비밀 발동!', `[${ev.secretName || ev.secretId || ''}]`);
       } else if (ev.type === 'attack' && ev.target) {
         this.playAttackClash(ev.attackerSide, ev.attackerRef, ev.target);
       } else if (ev.type === 'damage') {
@@ -1755,56 +1901,132 @@ export class BoardUI {
 
   bindHoverInspector() {
     this.hideHoverInspector();
-    const bindTarget = (el, getModel) => {
-      el.addEventListener('mouseenter', () => {
-        clearTimeout(this._hoverTimer);
-        this._hoverTimer = setTimeout(() => {
-          if (this.targeting) return;
+    clearTimeout(this._longPressTimer);
+    this._longPressTimer = null;
+    this._longPressStart = null;
+    this._longPressTriggered = false;
+
+    const bindLongPress = (el, getModel) => {
+      el.addEventListener('pointerdown', (ev) => {
+        if (ev.button && ev.button !== 0) return;
+        if (ev.target.closest('.hs-trade-btn, .hs-forge-btn')) return;
+        clearTimeout(this._longPressTimer);
+        this._longPressTriggered = false;
+        this._longPressStart = { x: ev.clientX, y: ev.clientY, el };
+        this._longPressTimer = setTimeout(() => {
+          this._longPressTimer = null;
+          this._longPressStart = null;
+          this._longPressTriggered = true;
+          this.dragState = null;
+          this.clearArrow();
+          if (this.targeting) {
+            this.targeting = null;
+          }
+          this._suppressClickUntil = Date.now() + 350;
           const model = getModel();
-          if (model) this.showHoverInspector(el, model.card, model.keywords, model.extraNote);
-        }, 160);
+          if (model) {
+            this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null);
+          }
+        }, 380);
       });
-      el.addEventListener('mouseleave', () => this.hideHoverInspector());
+    };
+
+    const bindTarget = (el, getModel, enableMouseHover = true) => {
+      if (enableMouseHover) {
+        el.addEventListener('mouseenter', () => {
+          clearTimeout(this._hoverTimer);
+          this._hoverTimer = setTimeout(() => {
+            if (this.targeting) return;
+            const model = getModel();
+            if (model) this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null);
+          }, 160);
+        });
+        el.addEventListener('mouseleave', () => this.hideHoverInspector());
+      }
       el.addEventListener('pointerdown', () => this.hideHoverInspector());
+      bindLongPress(el, getModel);
+    };
+
+    const getMinionModel = (el) => {
+      const side = el.dataset.side;
+      const uid = el.dataset.minionUid;
+      const m = this.engine.players[side]?.board.find(x => x.uid === uid);
+      if (!m) return null;
+      const def = m.def || CARDS[m.id] || m;
+      const card = {
+        id: m.id, name: m.name, classId: def.classId || 'neutral', type: m.isLocation ? 'location' : 'minion',
+        rarity: m.rarity || def.rarity || 'common', cost: m.cost ?? def.cost ?? 1, baseCost: def.cost ?? m.cost ?? 1,
+        atk: m.atk, hp: m.hp, dur: m.dur, art: m.art, desc: def.desc || '', keywords: def.keywords || [], bleed: m.bleed || 0,
+        isMini: !!m.isMini, excavate: !!def.excavate, miniaturize: !!def.miniaturize, finale: def.finale || null, def
+      };
+      const kws = [];
+      if (m.isLocation) kws.push('location');
+      if (m.isTitan) kws.push('titan');
+      if (m.taunt) kws.push('taunt');
+      if (m.divineShield) kws.push('divineShield');
+      if (m.charge) kws.push('charge');
+      if (m.rush) kws.push('rush');
+      if (m.windfury) kws.push('windfury');
+      if (m.lifesteal) kws.push('lifesteal');
+      if (m.poisonous) kws.push('poisonous');
+      if (m.stealth) kws.push('stealth');
+      if (m.reflect) kws.push('reflect');
+      if (m.reborn) kws.push('reborn');
+      if (m.spellburst) kws.push('spellburst');
+      if (m.frenzy && !m.frenzyUsed) kws.push('frenzy');
+      if ((m.dormantTurns || 0) > 0) kws.push('dormant');
+      if (def.colossalTokens?.length) kws.push('colossal');
+      if (def.tradeable) kws.push('tradeable');
+      if (def.excavate || def.battlecry?.type === 'excavate') kws.push('excavate');
+      if (def.miniaturize) kws.push('miniaturize');
+      if (def.finale) kws.push('finale');
+      if (m.isMini) kws.push('isMini');
+      if (m.critical) kws.push('critical');
+      if (m.bleed > 0 || (m.bleedTurns > 0 && m.bleedDmg > 0)) kws.push('bleed');
+      if (m.deathrattle) kws.push('deathrattle');
+      if (m.spellDamage > 0) kws.push('spellDamage');
+      if (m.frozen) kws.push('frozen');
+      const note = m.isLocation
+        ? `🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`
+        : (m.bleedTurns > 0 && m.bleedDmg > 0 ? `🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)` : '');
+      return { card, keywords: kws, extraNote: note };
+    };
+
+    const getHandCardModel = (el) => {
+      const uid = el.dataset.cardUid;
+      const viewSide = this.getActiveViewSide();
+      const card = this.engine.players[viewSide]?.hand.find(c => c.uid === uid);
+      if (!card) return null;
+      const def = card.def || CARDS[card.id] || card;
+      const kws = [...(card.keywords || def.keywords || [])];
+      if (def.colossalTokens?.length) kws.push('colossal');
+      if (def.tradeable) kws.push('tradeable');
+      if (def.outcast) kws.push('outcast');
+      if (def.isTitan) kws.push('titan');
+      if (def.magnetic) kws.push('magnetic');
+      if (def.frenzy) kws.push('frenzy');
+      if (def.dormantTurns > 0) kws.push('dormant');
+      if (def.forge && !card.forged) kws.push('forge');
+      if (def.excavate || def.battlecry?.type === 'excavate' || def.effect?.type === 'excavate') kws.push('excavate');
+      if (def.miniaturize) kws.push('miniaturize');
+      if (def.finale) kws.push('finale');
+      if (card.isMini || def.isMini) kws.push('isMini');
+      if ((card.bleed || def.bleed || 0) > 0) kws.push('bleed');
+      const effCost = this.engine.getEffectiveCardCost(viewSide, card);
+      const descHTML = this.engine.getDynamicCardDesc(card, viewSide);
+      const inspCard = { ...card, cost: effCost, baseCost: card.baseCost ?? def.cost ?? card.cost };
+      const notes = [];
+      if (this.engine.canTriggerFinale?.(viewSide, card)) notes.push('🎵 지금 내면 마나 0 — 피날레 즉시 발동!');
+      if (card.isMini || def.isMini) notes.push('🧩 미니미 복사본 (1마나 1/1)');
+      return { card: inspCard, keywords: kws, extraNote: notes.join(' · '), descHTML };
     };
 
     this.root.querySelectorAll('.hs-minion').forEach(el => {
-      bindTarget(el, () => {
-        const side = el.dataset.side;
-        const uid = el.dataset.minionUid;
-        const m = this.engine.players[side]?.board.find(x => x.uid === uid);
-        if (!m) return null;
-        const def = m.def || CARDS[m.id] || m;
-        const card = {
-          id: m.id, name: m.name, classId: def.classId || 'neutral', type: m.isLocation ? 'location' : 'minion',
-          rarity: m.rarity || def.rarity || 'common', cost: m.cost ?? def.cost ?? 1, baseCost: def.cost ?? m.cost ?? 1,
-          atk: m.atk, hp: m.hp, dur: m.dur, art: m.art, desc: def.desc || '', keywords: def.keywords || [], bleed: m.bleed || 0, def
-        };
-        const kws = [];
-        if (m.isLocation) kws.push('location');
-        if (m.taunt) kws.push('taunt');
-        if (m.divineShield) kws.push('divineShield');
-        if (m.charge) kws.push('charge');
-        if (m.rush) kws.push('rush');
-        if (m.windfury) kws.push('windfury');
-        if (m.lifesteal) kws.push('lifesteal');
-        if (m.poisonous) kws.push('poisonous');
-        if (m.stealth) kws.push('stealth');
-        if (m.reflect) kws.push('reflect');
-        if (m.reborn) kws.push('reborn');
-        if (m.spellburst) kws.push('spellburst');
-        if (def.colossalTokens?.length) kws.push('colossal');
-        if (def.tradeable) kws.push('tradeable');
-        if (m.critical) kws.push('critical');
-        if (m.bleed > 0 || (m.bleedTurns > 0 && m.bleedDmg > 0)) kws.push('bleed');
-        if (m.deathrattle) kws.push('deathrattle');
-        if (m.spellDamage > 0) kws.push('spellDamage');
-        if (m.frozen) kws.push('frozen');
-        const note = m.isLocation
-          ? `🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`
-          : (m.bleedTurns > 0 && m.bleedDmg > 0 ? `🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)` : '');
-        return { card, keywords: kws, extraNote: note };
-      });
+      bindTarget(el, () => getMinionModel(el), true);
+    });
+
+    this.root.querySelectorAll('#hs-player-hand .hs-card').forEach(el => {
+      bindTarget(el, () => getHandCardModel(el), false);
     });
 
     this.root.querySelectorAll('.hs-weapon-medallion').forEach(el => {
@@ -1823,23 +2045,24 @@ export class BoardUI {
         if (w.critical) kws.push('critical');
         if (w.bleed > 0) kws.push('bleed');
         return { card, keywords: kws, extraNote: '' };
-      });
+      }, true);
     });
   }
 
-  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '') {
+  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null) {
     this.hideHoverInspector();
     const rect = anchorEl.getBoundingClientRect();
     const showRight = rect.left < window.innerWidth * 0.56;
     const panel = document.createElement('div');
     panel.className = 'hs-hover-inspector';
-    panel.style.top = `${Math.max(70, Math.min(window.innerHeight - 280, rect.top - 40))}px`;
+    const maxTop = Math.max(8, window.innerHeight - (window.innerHeight <= 540 ? 250 : 280));
+    panel.style.top = `${Math.max(8, Math.min(maxTop, rect.top - 40))}px`;
     if (showRight) panel.style.left = `${Math.min(window.innerWidth - 360, rect.right + 16)}px`;
-    else panel.style.left = `${Math.max(14, rect.left - 330)}px`;
+    else panel.style.left = `${Math.max(12, rect.left - 320)}px`;
 
     const uniqueKws = [...new Set(kwKeys)].filter(k => KEYWORD_GLOSSARY[k]).slice(0, 5);
     panel.innerHTML = `
-      <div class="hhi-card-wrap">${renderFullCardHTML(card, { playable: false })}</div>
+      <div class="hhi-card-wrap">${renderFullCardHTML(card, { playable: false, descHTML })}</div>
       ${(uniqueKws.length || extraNote) ? `
         <div class="hhi-glossary">
           ${extraNote ? `<div class="hhi-note">${extraNote}</div>` : ''}

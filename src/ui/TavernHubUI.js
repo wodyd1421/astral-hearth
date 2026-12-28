@@ -64,8 +64,8 @@ export class TavernHubUI {
     this.deckFilter = 'all'; // 'all' | 'class' | 'neutral' | 'expansion' | 'unowned'
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
-    this.deckKwFilter = 'all'; // 'all' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
-    this.packType = 'titan_war';
+    this.deckKwFilter = 'all'; // 'all' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
+    this.packType = 'expedition';
     this.packCards = null;
     this.packBulkSummary = null;
     this.flippedIdx = new Set();
@@ -398,7 +398,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v7.9.10 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v8.0.0 EXPEDITION & FINALE · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -412,7 +412,7 @@ export class TavernHubUI {
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
             <button class="tavern-chip" id="btn-go-glossary" title="티탄·추방자·합체·광폭·휴면·제련·마법폭주·반사·대출혈 등 모든 용어 설명 사전">📖 용어 사전</button>
-            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/50${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
+            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/60${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
             <button class="tavern-chip ${unclaimedCnt > 0 ? 'gold pulse-glow' : ''}" id="btn-go-quests">📜 퀘스트·업적${unclaimedCnt > 0 ? ` (${unclaimedCnt}!)` : ''}</button>
             <button class="tavern-chip" id="btn-go-deck">내 덱 편성 (${deckCount}/30)</button>
             <button class="tavern-chip gold" id="btn-go-packs">카드팩 (${colProg.ownedExp}/${colProg.totalExp})</button>
@@ -430,8 +430,8 @@ export class TavernHubUI {
           <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
           <button class="tavern-chip mode-arena" id="btn-go-arena">🏟️ 투기장${arBadge}</button>
           <button class="tavern-chip mode-dungeon" id="btn-go-dungeon">🗺️ 보스 원정${drBadge}</button>
-          <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/6)</button>
-          <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/15)</button>
+          <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/8)</button>
+          <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/18)</button>
           <button class="tavern-chip mode-local2p" id="btn-go-local2p">🤝 2인 로컬 대전</button>
           <button class="tavern-chip mode-spire" id="btn-go-spire">♾️ 무한 타워 (${sp.bestFloor || 0}F)</button>
           <button class="tavern-chip mode-raid" id="btn-go-raid">🐉 고대신 레이드 (${rp.cleared.length}/3)</button>
@@ -588,6 +588,9 @@ export class TavernHubUI {
     const matchKwFilter = (c, kf) => {
       if (!kf || kf === 'all') return true;
       const kws = c.keywords || [];
+      if (kf === 'excavate') return !!(c.excavate || c.battlecry?.type === 'excavate' || c.effect?.type === 'excavate' || c.finale?.excavate);
+      if (kf === 'miniaturize') return !!c.miniaturize;
+      if (kf === 'finale') return !!c.finale;
       if (kf === 'titan') return !!c.isTitan;
       if (kf === 'low_leg') return c.rarity === 'legendary' && c.cost <= 3;
       if (kf === 'outcast') return !!c.outcast;
@@ -686,7 +689,8 @@ export class TavernHubUI {
 
         <div class="deck-kw-filter-bar">
           ${[
-            ['all', '전체 기믹'], ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
+            ['all', '전체 기믹'], ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
+            ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
             ['magnetic', '🧲 합체'], ['frenzy', '🔥 광폭'], ['dormant', '🌑 휴면'], ['forge', '⚒️ 제련'],
             ['elemental', '🔥 정령연쇄'], ['colossal', '⚡ 거수'], ['location', '🏛️ 장소'], ['critical', '💥 치명'], ['bleed', '🩸 출혈']
           ].map(([k, lbl]) => `<button class="tavern-chip sm ${this.deckKwFilter === k ? 'gold' : ''}" data-kwf="${k}">${lbl}</button>`).join('')}
@@ -719,7 +723,7 @@ export class TavernHubUI {
 
           <div class="deck-sidebar">
             ${(() => {
-              const doc = analyzeDeck(run.deck, run.classId);
+              const doc = analyzeDeck(deck, this.selectedClass);
               return `
                 <div class="deck-doctor-box grade-${doc.grade}">
                   <div class="dd-head">
@@ -1146,7 +1150,8 @@ export class TavernHubUI {
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 팩 (NEW 134종!)</button>
+            <button class="tavern-chip ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 팩 (NEW 70종!)</button>
+            <button class="tavern-chip ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 팩 (134종!)</button>
             <button class="tavern-chip ${this.packType === 'dh_master' ? 'gold' : ''}" data-pt="dh_master">🟣 악마사냥꾼 팩</button>
             <button class="tavern-chip ${this.packType === 'low_leg' ? 'gold' : ''}" data-pt="low_leg">⚡ 저코 전설 팩 (150종+!)</button>
             <button class="tavern-chip ${this.packType === 'twilight60' ? 'gold' : ''}" data-pt="twilight60">🌌 성좌의 황혼 팩</button>
@@ -1167,8 +1172,10 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'titan_war'
+              <div class="sealed-pack-emblem">${this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${this.packType === 'expedition'
+                ? '⛏️ 발굴(4단계 전설 보물) · 🧩 미니미 · 🎵 피날레 · 도적 비밀 포함 성계의 대발굴 신규 70종 총출동! 마지막 칸 전설 65%!'
+                : this.packType === 'titan_war'
                 ? '⚜️ 14종 전설 티탄 + 🧲합체·🔥광폭·🌑휴면·⚒️제련 40종 + 영겁의 티탄 전쟁 80종 총출동! 마지막 칸 전설 65%!'
                 : this.packType === 'dh_master'
                   ? '제11직업 🟣 악마사냥꾼 35종 + 추방자·악마변신 영웅카드·검은사원 장소·아르거스 티탄 대확률 등장!'
@@ -1972,7 +1979,7 @@ export class TavernHubUI {
           </div>
           <div class="deck-sidebar">
             ${(() => {
-              const doc = analyzeDeck(run.deck, run.classId);
+              const doc = analyzeDeck(deck, this.selectedClass);
               return `
                 <div class="deck-doctor-box grade-${doc.grade}">
                   <div class="dd-head">
@@ -2369,6 +2376,8 @@ export class TavernHubUI {
               <div class="es-box"><small>⚔️ 엑스칼리버</small><b>${cs.excaliburUsed}회</b></div>
               <div class="es-box"><small>🏟️ 투기장 최고</small><b>${this.profile.bestArenaWins || 0}승</b></div>
               <div class="es-box"><small>🗺️ 보스 원정 클리어</small><b>${this.profile.dungeonClears || 0}회</b></div>
+              <div class="es-box"><small>⛏️ 발굴 / 🎵 피날레</small><b>${cs.excavates || 0}회 / ${cs.finales || 0}회</b></div>
+              <div class="es-box"><small>🧩 미니미 / ❓ 비밀</small><b>${cs.minisPlayed || 0}회 / ${cs.secretsTriggered || 0}회</b></div>
             </div>
 
             <h3 style="margin-top:12px;">⚔ 직업별 승률 기록</h3>

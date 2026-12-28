@@ -19,9 +19,9 @@ export function renderBrawlScreen(hub) {
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🎪 주간 선술집 난투 (TAVERN BRAWL · 6종 특수 룰)</h2>
+        <h2>🎪 주간 선술집 난투 (TAVERN BRAWL · 8종 특수 룰)</h2>
         <div class="sub-stats">
-          <span class="gold-pill">🏆 클리어 ${bp.cleared.length}/6</span>
+          <span class="gold-pill">🏆 클리어 ${bp.cleared.length}/8</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
         </div>
       </div>
@@ -89,13 +89,13 @@ export function renderPuzzleScreen(hub) {
   const pp = ensurePuzzleProfile(hub.profile);
   const cat = hub.puzzleCategory || 'all';
   const filtered = cat === 'all' ? PUZZLES : PUZZLES.filter(p => p.category === cat);
-  const catLabels = { all: '전체 (15)', lethal: '⚔ 킬각 (5)', survival: '🛡 생존 (5)', synergy: '✨ 시너지 (5)' };
+  const catLabels = { all: '전체 (18)', lethal: '⚔ 킬각 (6)', survival: '🛡 생존 (6)', synergy: '✨ 시너지 (6)' };
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🧩 전술 퍼즐 연구소 (PUZZLE LAB · 15스테이지)</h2>
+        <h2>🧩 전술 퍼즐 연구소 (PUZZLE LAB · 18스테이지)</h2>
         <div class="sub-stats">
           <span class="gold-pill">🧩 완료 ${pp.cleared.length}/${PUZZLES.length}</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>

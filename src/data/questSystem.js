@@ -10,7 +10,9 @@ export const QUEST_POOL = [
   { id: 'q_play_3',   title: '여관 단골 손님',     desc: '대전 3판 완료 (승패 무관)',         stat: 'gamesPlayed',    target: 3,  gold: 130, dust: 40 },
   { id: 'q_dk_1',     title: '어둠의 각성',        desc: '👑 전설 영웅 교체 카드 1회 변신',    stat: 'heroTransforms', target: 1,  gold: 180, dust: 80 },
   { id: 'q_mode_1',   title: '새로운 전장',        desc: '투기장 또는 보스 원정 1회 승리',    stat: 'specialWins',    target: 1,  gold: 180, dust: 80 },
-  { id: 'q_dmg_80',   title: '파괴의 화신',        desc: '적 영웅에게 누적 피해 80 달성',     stat: 'heroDamageDealt',target: 80, gold: 150, dust: 50 }
+  { id: 'q_dmg_80',   title: '파괴의 화신',        desc: '적 영웅에게 누적 피해 80 달성',     stat: 'heroDamageDealt',target: 80, gold: 150, dust: 50 },
+  { id: 'q_excavate_4', title: '성계 광맥 탐사',    desc: '전투 중 ⛏️ 발굴 4회 달성',           stat: 'excavates',      target: 4,  gold: 160, dust: 70 },
+  { id: 'q_finale_4',   title: '완벽한 마나 조율',  desc: '전투 중 🎵 피날레 4회 발동',         stat: 'finales',        target: 4,  gold: 160, dust: 70 }
 ];
 
 export const ACHIEVEMENTS = [
@@ -33,7 +35,10 @@ export const ACHIEVEMENTS = [
   { id: 'ach_tourney_1',  icon: '🏆', name: '그랑프리 챔피언',    desc: '8인 정복전 토너먼트 우승 달성!',     gold: 500, dust: 350, check: (p) => (p.tournament?.totalWins || 0) >= 1 },
   { id: 'ach_elo_2000',   icon: '⚡', name: '그랜드마스터 각성',  desc: '최고 ELO 2000 이상 돌파!',           gold: 500, dust: 350, check: (p) => (p.peakElo || 0) >= 2000 },
   { id: 'ach_master_1',   icon: '🌟', name: '직업 마스터리',      desc: '아무 직업이나 누적 10승 달성!',      gold: 300, dust: 200, check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 10) },
-  { id: 'ach_golden_hero',icon: '👑', name: '황금 영웅 탄생',     desc: '아무 직업이나 누적 50승 황금 영웅!', gold: 1000, dust: 800, check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) }
+  { id: 'ach_golden_hero',icon: '👑', name: '황금 영웅 탄생',     desc: '아무 직업이나 누적 50승 황금 영웅!', gold: 1000, dust: 800, check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) },
+  { id: 'ach_excavate_4', icon: '⛏️', name: '아제라이트 채굴왕',  desc: '누적 ⛏️ 발굴 4회 달성',              gold: 260, dust: 160, check: (p) => (p.combatStats.excavates || 0) >= 4 },
+  { id: 'ach_finale_5',   icon: '🎵', name: '피날레 거장',        desc: '누적 🎵 피날레 5회 발동',            gold: 260, dust: 160, check: (p) => (p.combatStats.finales || 0) >= 5 },
+  { id: 'ach_col_850',    icon: '🏛️', name: '태고의 대수집가',    desc: '수집 가능 카드 850종 이상 보유!',    gold: 900, dust: 700, check: (p) => getCollectionProgress(p).ownedAll >= 850 }
 ];
 
 export const PROFILE_TITLES = [
@@ -51,7 +56,9 @@ export const PROFILE_TITLES = [
   { id: 'gm_rank', label: '⚡ 그랜드마스터', check: (p) => (p.peakElo || 0) >= 1950 },
   { id: 'celestial_rank', label: '⚜️ 성계의 신', check: (p) => (p.peakElo || 0) >= 3000 },
   { id: 'librarian', label: '📚 우주 대도서관장', check: (p) => getCollectionProgress(p).ownedAll >= 600 },
-  { id: 'golden_lord', label: '✨ 황금 영웅 군주', check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) }
+  { id: 'golden_lord', label: '✨ 황금 영웅 군주', check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) },
+  { id: 'expedition_miner', label: '⛏️ 성계 대발굴가', check: (p) => (p.combatStats?.excavates || 0) >= 4 },
+  { id: 'finale_maestro', label: '🎵 피날레 마에스트로', check: (p) => (p.combatStats?.finales || 0) >= 5 }
 ];
 
 export function getClassMastery(profile, classId) {
@@ -72,8 +79,13 @@ export function ensureMetaProfile(profile) {
     profile.combatStats = {
       gamesPlayed: 0, wins: 0, crits: 0, bleeds: 0, hemoKills: 0,
       voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0,
-      specialWins: 0, heroDamageDealt: 0, byClass: {}
+      specialWins: 0, heroDamageDealt: 0,
+      excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0,
+      byClass: {}
     };
+  }
+  for (const k of ['excavates', 'minisPlayed', 'finales', 'secretsTriggered']) {
+    if (typeof profile.combatStats[k] !== 'number') profile.combatStats[k] = 0;
   }
   if (!profile.combatStats.byClass) profile.combatStats.byClass = {};
   if (!Array.isArray(profile.activeQuests)) profile.activeQuests = [];
@@ -134,7 +146,11 @@ export function applyMatchStatsToQuests(profile, matchStats = {}, didWin = false
     heroTransforms: matchStats.heroTransforms || 0,
     spellsCast: matchStats.spellsCast || 0,
     excaliburUsed: matchStats.excaliburUsed || 0,
-    heroDamageDealt: matchStats.heroDamageDealt || 0
+    heroDamageDealt: matchStats.heroDamageDealt || 0,
+    excavates: matchStats.excavates || 0,
+    minisPlayed: matchStats.minisPlayed || 0,
+    finales: matchStats.finales || 0,
+    secretsTriggered: matchStats.secretsTriggered || 0
   };
   for (const [k, v] of Object.entries(delta)) {
     cs[k] = (cs[k] || 0) + v;

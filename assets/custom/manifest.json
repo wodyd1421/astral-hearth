@@ -1,0 +1,3 @@
+{
+  "_comment": "assets/custom/ 폴더에 이미지를 넣고 아래처럼 키를 매핑하면 자동 적용됩니다. 예: \"hero:mage\": \"my_mage.png\", \"card:m_fireball\": \"fireball.jpg\", \"board:bg\": \"table.jpg\""
+}

@@ -1,5 +1,5 @@
-// ASTRAL HEARTH — Update 7 (v5.6): Tactical Puzzle Lab (15 Curated 1-Turn Puzzles!)
-// 5 Lethal + 5 Survival + 5 Synergy — every puzzle has a verified 100% deterministic solution!
+// ASTRAL HEARTH — Update 7 (v5.6 -> v8.0.0): Tactical Puzzle Lab (18 Curated 1-Turn Puzzles!)
+// 6 Lethal + 6 Survival + 6 Synergy — every puzzle has a verified 100% deterministic solution!
 
 export const PUZZLES = [
   // ==================== CATEGORY 1: LETHAL (킬각 5종) ====================
@@ -63,6 +63,19 @@ export const PUZZLES = [
       heroTransformId: 'dk_priest',
       playerHand: ['the_coin', 'pr_mind_blast'],
       playerBoard: [], enemyBoard: []
+    },
+    checkWin: (e) => e.players.enemy.hp <= 0
+  },
+  {
+    id: 'puz_v8_1', category: 'lethal', name: '16. 피날레 0마나 대폭발',
+    classId: 'mage', enemyClass: 'warrior',
+    goal: '🎵 피날레 효과를 정확히 발동시켜 이번 턴 안에 적 영웅(HP 11)을 처치하세요!',
+    hint: '먼저 [별무리 협주곡](4코)으로 적 영웅에게 피해 4를 주고, 남은 2마나로 [황혼의 마에스트로 카야](2코)를 내어 마나 0 피날레(적 영웅 피해 3)를 터뜨린 뒤 4/5 설인으로 마무리하세요!',
+    setup: {
+      mana: 6, playerHp: 15, enemyHp: 11, enemyArmor: 0,
+      playerHand: ['exp_m4', 'exp_nl04'],
+      playerDeck: ['m_frostbolt', 'n_squire'],
+      playerBoard: [{ id: 'n_chillwind', ready: true }], enemyBoard: []
     },
     checkWin: (e) => e.players.enemy.hp <= 0
   },
@@ -136,6 +149,20 @@ export const PUZZLES = [
     },
     checkWin: (e) => e.players.player.hp >= 28 && e.players.player.board.some(m => m.taunt)
   },
+  {
+    id: 'puz_v8_2', category: 'survival', name: '17. 성광의 피날레 철벽 수비',
+    classId: 'warrior', enemyClass: 'hunter',
+    goal: '내 총 유효 체력(생명력+방어도)을 16 이상으로 올리고 도발 하수인을 세우세요!',
+    hint: '순서가 핵심입니다! 먼저 1코 [아제라이트 요정 피피]를 내어 남은 마나를 3으로 맞춘 뒤, 3코 [황금 트롬본 수호병]을 내면 마나 0 피날레(방어도 +6)가 발동해 유효 체력 16 + 도발을 달성합니다!',
+    setup: {
+      mana: 4, playerHp: 10, enemyHp: 25, enemyArmor: 0,
+      playerHand: ['exp_nl02', 'exp_w2'],
+      playerDeck: ['w_shield_slam', 'n_senjin'],
+      playerBoard: [],
+      enemyBoard: [{ id: 'n_dr_boom' }, { id: 'n_dr_boom' }]
+    },
+    checkWin: (e) => (e.players.player.hp + e.players.player.armor) >= 16 && e.players.player.board.some(m => m.taunt && !m.isLocation)
+  },
 
   // ==================== CATEGORY 3: SYNERGY (특수 시너지 5종) ====================
   {
@@ -204,6 +231,21 @@ export const PUZZLES = [
       playerHand: ['s1_royal_librarian'],
       playerDeck: ['m_fireball'],
       playerBoard: [], enemyBoard: []
+    },
+    checkWin: (e) => e.players.enemy.hp <= 0
+  },
+  {
+    id: 'puz_v8_3', category: 'synergy', name: '18. 4단계 아제라이트 대발굴!',
+    classId: 'mage', enemyClass: 'warrior',
+    goal: '⛏️ 4단계 전설 보물을 발굴해 이번 턴에 적 영웅(HP 6)을 처치하세요!',
+    hint: '이미 발굴 3단계입니다! [코볼트 탐사꾼](2코)을 내면 4단계 전설 보물을 얻습니다. 3종의 4단계 보물 중 무엇이 나와도 남은 4마나로 적 도발(3/3)을 돌파해 킬각을 낼 수 있습니다!',
+    setup: {
+      mana: 6, playerHp: 15, enemyHp: 6, enemyArmor: 0,
+      playerExcavateTier: 3, playerExcavateCount: 3,
+      playerHand: ['exp_n01'],
+      playerDeck: ['n_squire', 'n_leper', 'n_loot_hoarder'],
+      playerBoard: [{ id: 'n_chillwind', ready: true }, { id: 'n_spider_tank', ready: true }],
+      enemyBoard: [{ id: 'n_senjin', hp: 3 }]
     },
     checkWin: (e) => e.players.enemy.hp <= 0
   }

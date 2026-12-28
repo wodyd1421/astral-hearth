@@ -2749,7 +2749,7 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 28;
   display: flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 999px;
   background: rgba(14, 10, 22, 0.86); border: 1px solid rgba(255, 210, 77, 0.38);
-  font-size: 0.74rem; font-weight: 800; pointer-events: auto;
+  font-size: 0.74rem; font-weight: 800; pointer-events: none;
 }
 .wm-me { color: #67d7ff; }
 .wm-en { color: #ff7e7e; }
@@ -2862,6 +2862,78 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .tb-match .win { color: #6effb0; font-weight: 900; }
 
 /* ==================== ANDROID / GALAXY S25 LANDSCAPE & TOUCH OPTIMIZATION ==================== */
+#btn-hs-mobile-tools,
+#hs-mobile-tools-pop {
+  display: none;
+}
+
+/* v8.0.0 EXPEDITION & FINALE: Excavate, Miniaturize, Finale, Mine Skin & Azerite Card Back */
+.hs-exc-tag { background: linear-gradient(135deg, #5c3a0a, #b87616); color: #ffe7a8; border: 1px solid #ffd166; padding: 1px 4px; border-radius: 5px; font-size: 0.6rem; font-weight: 900; }
+.hs-mini-tag, .hs-mini-copy-tag { background: linear-gradient(135deg, #1b4d6e, #3794cc); color: #dff6ff; border: 1px solid #7cdbff; padding: 1px 4px; border-radius: 5px; font-size: 0.6rem; font-weight: 800; }
+.hs-fin-tag { background: linear-gradient(135deg, #6b1457, #c23aa0); color: #ffe0f7; border: 1px solid #ff9de2; padding: 1px 4px; border-radius: 5px; font-size: 0.6rem; font-weight: 800; }
+.hs-fin-tag.glow { box-shadow: 0 0 10px #ff9de2; color: #fff; }
+.hs-card.finale-ready {
+  box-shadow: 0 0 20px 4px rgba(255, 157, 226, 0.88), 0 0 34px rgba(255, 214, 92, 0.65) !important;
+  border-color: #ff9de2 !important;
+}
+.hs-finale-ready-pill {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: linear-gradient(90deg, #a61c82, #ff6bd6, #ffd24d);
+  color: #1c0516;
+  border: 1.5px solid #fff3ff;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.58rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(255, 110, 220, 0.8);
+}
+.hs-card.rarity-legendary .hs-finale-ready-pill {
+  top: -23px;
+}
+.hs-card.is-mini-card {
+  border-style: dashed;
+}
+.mb-icon.mini {
+  background: linear-gradient(135deg, #1b4d6e, #3794cc);
+  border-color: #7cdbff;
+}
+.hero-excavate-pill {
+  position: absolute;
+  bottom: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, rgba(64, 38, 8, 0.96), rgba(140, 86, 16, 0.96));
+  border: 1.5px solid #ffd166;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: #fff2c4;
+  white-space: nowrap;
+  z-index: 12;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.72);
+}
+.hs-hero-portrait.is-bleeding .hero-excavate-pill {
+  bottom: -44px;
+}
+.hs-tabletop.skin-expedition_mine {
+  background: radial-gradient(circle at 50% 45%, #3d2a12 0%, #1d1626 56%, #0c0912 100%) !important;
+}
+.hs-tabletop.skin-expedition_mine .hs-battlefield {
+  border-color: #ffd166;
+  box-shadow: inset 0 0 60px rgba(255, 209, 102, 0.24), 0 8px 34px rgba(0, 0, 0, 0.75);
+}
+.cb-expedition_gold .hs-card-back,
+.cb-expedition_gold .hs-deck-pile {
+  background: radial-gradient(circle, #ffd166, #6b3c0a, #1d2a4d) !important;
+  border-color: #ffe899 !important;
+}
+
 @media (pointer: coarse) {
   body, .hs-tabletop, .tavern-lobby, .tavern-subscreen {
     -webkit-user-select: none;
@@ -2887,11 +2959,73 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   .hs-top-controls {
     top: 2px; right: max(6px, env(safe-area-inset-right));
     gap: 3px; flex-wrap: nowrap;
+    max-width: calc(100vw - 12px);
   }
   .hs-top-controls .tavern-chip, .tavern-elo-pill, .tavern-turn-pill {
-    font-size: 0.6rem; padding: 2px 6px;
+    font-size: 0.6rem; padding: 2px 6px; white-space: nowrap;
   }
-  .hs-winmeter-bar { top: 26px; padding: 1px 8px; font-size: 0.6rem; }
+  #btn-hs-winmeter,
+  #btn-hs-glossary,
+  #btn-hs-emote,
+  #btn-hs-settings,
+  #btn-hs-concede,
+  #btn-hs-mute {
+    display: none !important;
+  }
+  #btn-hs-mobile-tools {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 3px;
+  }
+  #hs-mobile-tools-pop {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 168px;
+    padding: 8px;
+    background: rgba(20, 12, 7, 0.97);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88);
+    z-index: 45;
+  }
+  #hs-mobile-tools-pop .tavern-chip {
+    display: block !important;
+    width: 100%;
+    text-align: left;
+    font-size: 0.72rem;
+    padding: 5px 9px;
+  }
+  .hs-hover-inspector {
+    gap: 6px;
+  }
+  .hs-hover-inspector .hhi-card-wrap {
+    transform: scale(0.92);
+  }
+  .hs-hover-inspector .hhi-glossary {
+    margin-left: 0;
+    width: 168px;
+  }
+  .hs-finale-ready-pill {
+    font-size: 0.44rem;
+    padding: 0 5px;
+    top: -9px;
+  }
+  .hs-card.rarity-legendary .hs-finale-ready-pill {
+    top: -16px;
+  }
+  .hero-excavate-pill {
+    font-size: 0.48rem;
+    padding: 1px 5px;
+    bottom: -16px;
+  }
+  .hs-winmeter-bar {
+    top: 3px; left: max(6px, env(safe-area-inset-left)); transform: none;
+    padding: 1px 8px; font-size: 0.6rem; pointer-events: none;
+  }
   .wm-track { width: 82px; height: 5px; }
   .hs-history-rail { display: none; }
   .board-toy { display: none; }

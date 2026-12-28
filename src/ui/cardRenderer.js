@@ -22,7 +22,7 @@ const TRIBE_LABELS = {
 };
 
 export function renderFullCardHTML(card, opts = {}) {
-  const { playable = false, selected = false, descHTML = null, compact = false, extraClass = '', effectiveCost = null, canTrade = false, isGolden = false, outcastActive = false, canForge = false } = opts;
+  const { playable = false, selected = false, descHTML = null, compact = false, extraClass = '', effectiveCost = null, canTrade = false, isGolden = false, outcastActive = false, canForge = false, finaleActive = false } = opts;
   const cls = CLASSES[card.classId];
   const frameCol = cls ? cls.color : '#8a7b66';
   const gem = RARITY_GEMS[card.rarity] || RARITY_GEMS.common;
@@ -46,14 +46,22 @@ export function renderFullCardHTML(card, opts = {}) {
   const hasFrenzy = !!(card.frenzy || card.def?.frenzy);
   const dormantN = card.dormantTurns || card.def?.dormantTurns || 0;
   const hasForge = !!(card.def?.forge && !card.forged);
+  const hasExcavate = !!(card.excavate || card.def?.excavate || card.battlecry?.type === 'excavate' || card.def?.battlecry?.type === 'excavate' || card.effect?.type === 'excavate' || card.def?.effect?.type === 'excavate');
+  const hasMiniaturize = !!(card.miniaturize || card.def?.miniaturize);
+  const hasFinale = !!(card.finale || card.def?.finale);
+  const isMini = !!(card.isMini || card.def?.isMini);
 
   return `
-    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
+    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
          data-card-uid="${card.uid || card.id}" style="--cls-col:${frameCol}; --gem-col:${gem.color}">
       ${isTitan ? '<div class="hs-leg-dragon titan-crest">⚜️ TITAN ⚜️</div>' : (isLeg ? '<div class="hs-leg-dragon">✦ LEGENDARY ✦</div>' : '')}
-      ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge) ? `
+      ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge || hasExcavate || hasMiniaturize || hasFinale || isMini) ? `
         <div class="hs-kw-tags">
           ${isTitan ? '<span class="hs-titan-tag" data-kw-id="titan">⚜️티탄</span>' : ''}
+          ${hasExcavate ? '<span class="hs-exc-tag" data-kw-id="excavate">⛏️발굴</span>' : ''}
+          ${hasMiniaturize ? '<span class="hs-mini-tag" data-kw-id="miniaturize">🧩미니미</span>' : ''}
+          ${isMini ? '<span class="hs-mini-copy-tag" data-kw-id="miniaturize">🧩미니</span>' : ''}
+          ${hasFinale ? `<span class="hs-fin-tag ${finaleActive ? 'glow' : ''}" data-kw-id="finale">🎵피날레</span>` : ''}
           ${isMagnetic ? '<span class="hs-mag-tag" data-kw-id="magnetic">🧲합체</span>' : ''}
           ${hasFrenzy ? '<span class="hs-frz-tag" data-kw-id="frenzy">🔥광폭</span>' : ''}
           ${dormantN > 0 ? `<span class="hs-drm-tag" data-kw-id="dormant">🌑휴면${dormantN}</span>` : ''}
@@ -65,6 +73,7 @@ export function renderFullCardHTML(card, opts = {}) {
           ${isTradeable && !canTrade ? '<span class="hs-trade-tag" data-kw-id="tradeable">🔄교환</span>' : ''}
         </div>
       ` : ''}
+      ${finaleActive ? '<div class="hs-finale-ready-pill" data-kw-id="finale">🎵 피날레 활성!</div>' : ''}
       ${canTrade ? `<button type="button" class="hs-trade-btn" data-trade-uid="${card.uid}" data-kw-id="tradeable">🔄 1코 교환</button>` : ''}
       ${canForge ? `<button type="button" class="hs-forge-btn" data-forge-uid="${card.uid}" data-kw-id="forge" title="클릭(또는 우클릭/덱으로 드래그)하여 2마나로 영구 제련 강화!">⚒️ 2코 제련</button>` : ''}
       <div class="hs-mana-gem ${costClass}">${shownCost}</div>
@@ -125,12 +134,13 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
   if (m.bleed > 0) badges.push(`<span class="mb-icon bleed" data-kw-id="bleed">🩸${m.bleed}</span>`);
   if (m.spellDamage > 0) badges.push(`<span class="mb-icon sp" data-kw-id="spellDamage">✦+${m.spellDamage}</span>`);
   if (m.endOfTurnDmg > 0) badges.push('<span class="mb-icon eot" title="턴 종료 시 피해">🔥</span>');
+  if (m.isMini) badges.push('<span class="mb-icon mini" data-kw-id="miniaturize">🧩</span>');
   const isBleeding = (m.bleedTurns || 0) > 0 && (m.bleedDmg || 0) > 0;
   const titanRem = m.isTitan ? (m.titanAbilities?.length || 3) - (m.titanUsed?.length || 0) : 0;
   const isDormant = (m.dormantTurns || 0) > 0;
 
   return `
-    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'legendary' ? 'is-legendary' : ''}"
+    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'legendary' ? 'is-legendary' : ''}"
          data-minion-uid="${m.uid}" data-side="${side}" title="${m.name} (${m.atk}/${m.hp})${isDormant ? ` · 🌑 휴면 (${m.dormantTurns}턴 후 각성 · 무적)` : ''}${m.isTitan ? ` · ⚜️ 티탄 (남은 권능 ${titanRem}/3 — 클릭해 발동!)` : ''}${isBleeding ? ` · 🩸 출혈 -${m.bleedDmg}/턴 (${m.bleedTurns}턴, 회복 -50%)` : ''}">
       ${isDormant ? `<div class="dormant-badge" data-kw-id="dormant">🌑 휴면 ${m.dormantTurns}T</div>` : ''}
       ${m.isTitan && !isDormant ? `<div class="titan-pip-bar" data-kw-id="titan">⚜️ ${'●'.repeat(Math.max(0, titanRem))}${'○'.repeat(Math.max(0, 3 - titanRem))}</div>` : ''}

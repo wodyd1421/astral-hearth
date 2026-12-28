@@ -3,7 +3,7 @@ import { COLLECTIBLE_CARDS } from './cards.js';
 import { getOwnedCount } from './collectionSystem.js';
 
 export const XP_PER_LEVEL = 100;
-export const MAX_PASS_LEVEL = 50;
+export const MAX_PASS_LEVEL = 60;
 
 export const SEASON_PASS_TIERS = Array.from({ length: MAX_PASS_LEVEL }, (_, idx) => {
   const lv = idx + 1;
@@ -26,6 +26,8 @@ export const SEASON_PASS_TIERS = Array.from({ length: MAX_PASS_LEVEL }, (_, idx)
   if (lv === 46) return { level: lv, type: 'skin', skinId: 'clockwork_forge', label: '⚙️ 전장 스킨: 기계 태엽공방' };
   if (lv === 48) return { level: lv, type: 'cardback', cardBackId: 'grand_prix', label: '🏆 카드 뒷면: 그랑프리 트로피' };
   if (lv === 50) return { level: lv, type: 'grand', gold: 1200, dust: 900, label: '⚜️ Lv.50 GENESIS 최종 보상: 1,200G + 900가루 + 전설 카드!' };
+  if (lv === 55) return { level: lv, type: 'skin', skinId: 'expedition_mine', label: '⛏️ 전장 스킨: 성계 수정 광산' };
+  if (lv === 60) return { level: lv, type: 'grand', gold: 1500, dust: 1000, cardBackId: 'expedition_gold', label: '⛏️ Lv.60 EXPEDITION 최종 보상: 1,500G + 1,000가루 + 아제라이트 보물 뒷면 + 전설 카드!' };
   if (lv % 4 === 0) return { level: lv, type: 'ticket', amount: 1, gold: 100, label: '🎟️ 무료 투기장 티켓 + 🪙 100G' };
   if (lv % 2 === 0) return { level: lv, type: 'dust', amount: 60 + lv * 5, label: `✨ 가루 +${60 + lv * 5}` };
   return { level: lv, type: 'gold', amount: 80 + lv * 6, label: `🪙 골드 +${80 + lv * 6}G` };
@@ -117,8 +119,12 @@ export function claimSeasonPassTier(profile, level) {
   } else if (tier.type === 'grand') {
     profile.gold += tier.gold;
     profile.dust += tier.dust;
+    if (tier.cardBackId) {
+      if (!profile.cosmetics.ownedCardBacks.includes(tier.cardBackId)) profile.cosmetics.ownedCardBacks.push(tier.cardBackId);
+      profile.cosmetics.cardBack = tier.cardBackId;
+    }
     const leg = grantRandomLegendary(profile);
-    msg += `👑 500G + 400가루 + 전설 [${leg?.name || '보너스'}]!`;
+    msg += `👑 ${tier.gold}G + ${tier.dust}가루${tier.cardBackId ? ' + 카드 뒷면' : ''} + 전설 [${leg?.name || '보너스'}]!`;
   }
   return { ok: true, msg };
 }

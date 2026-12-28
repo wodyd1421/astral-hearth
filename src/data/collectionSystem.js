@@ -37,7 +37,8 @@ export const CARD_BACKS = [
   { id: 'illidari', name: '🟣 일리다리 문장', price: 400, desc: '악마사냥꾼 지옥불 에메랄드 쌍날검 문양 (시즌패스 Lv.33)' },
   { id: 'titan_awake', name: '⚜️ 티탄 각성', price: 500, desc: '천공의 3대 권능 성좌 링 카드 뒷면 (시즌패스 Lv.38)' },
   { id: 'bg_champ', name: '♟️ 전장 챔피언', price: 500, desc: '선술집 전장 8인 오토배틀러 1위 영예 뒷면 (시즌패스 Lv.44)' },
-  { id: 'grand_prix', name: '🏆 그랑프리 트로피', price: 600, desc: '아스트랄 그랑프리 토너먼트 챔피언 카드 뒷면 (시즌패스 Lv.48)' }
+  { id: 'grand_prix', name: '🏆 그랑프리 트로피', price: 600, desc: '아스트랄 그랑프리 토너먼트 챔피언 카드 뒷면 (시즌패스 Lv.48)' },
+  { id: 'expedition_gold', name: '⛏️ 아제라이트 보물', price: 550, desc: '성계 대발굴 아제라이트 전설 보물 문양 카드 뒷면 (시즌패스 Lv.60 해금 가능)' }
 ];
 
 export const BOARD_SKIN_SHOP = [
@@ -48,7 +49,8 @@ export const BOARD_SKIN_SHOP = [
   { id: 'blood_arena', name: '🩸 선혈 투기장', price: 450 },
   { id: 'titan_sky', name: '⚜️ 티탄 천공신전', price: 500 },
   { id: 'fel_rift', name: '🟣 지옥불 균열', price: 500 },
-  { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', price: 500 }
+  { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', price: 500 },
+  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', price: 550 }
 ];
 export function getCardCap(card) {
   return card?.rarity === 'legendary' ? 1 : 2;
@@ -139,6 +141,14 @@ export function ensureCollectionProfile(profile) {
     profile.freeArenaTickets = (profile.freeArenaTickets || 0) + 2;
   }
 
+  // One-time v8.0.0 EXPEDITION & FINALE Celebration Gift: +3,000G · +3,000 Dust · +2 Arena Tickets!
+  if (!profile.v80ExpeditionGrant) {
+    profile.v80ExpeditionGrant = true;
+    profile.gold = (profile.gold || 0) + 3000;
+    profile.dust = (profile.dust || 0) + 3000;
+    profile.freeArenaTickets = (profile.freeArenaTickets || 0) + 2;
+  }
+
   // Clean up deprecated orb_nameless if present from earlier test
   if (profile.collection.orb_nameless) delete profile.collection.orb_nameless;
   for (const d of Object.values(profile.customDecks)) {
@@ -178,21 +188,23 @@ export function getCollectionProgress(profile) {
 }
 
 export function rollPackCards(profile, packType = 'mega300') {
-  const basePool = packType === 'titan_war'
-    ? COLLECTIBLE_CARDS.filter(c => c.set === 'titan_war' || c.isTitan || c.magnetic || c.frenzy || c.dormantTurns || c.forge)
-    : packType === 'dh_master'
-      ? COLLECTIBLE_CARDS.filter(c => c.classId === 'demonhunter' || (c.classId === 'neutral' && c.set === 'titan_war'))
-      : packType === 'low_leg'
-        ? COLLECTIBLE_CARDS.filter(c => c.set === 'low_leg' || (c.cost <= 3 && c.isExpansion))
-        : packType === 'twilight60'
-          ? COLLECTIBLE_CARDS.filter(c => c.set === 'twilight60' || c.set === 'season1' || c.set === 'low_leg')
-          : packType === 'hero_dk'
-            ? COLLECTIBLE_CARDS.filter(c => c.set === 'hero_dk' || c.isExpansion)
-            : packType === 'mega300'
-              ? COLLECTIBLE_CARDS.filter(c => c.set === 'mega300' || c.set === 'hero_dk')
-              : packType === 'expansion'
-                ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && !c.isCustomForged)
-                : COLLECTIBLE_CARDS.filter(c => !c.isCustomForged);
+  const basePool = packType === 'expedition'
+    ? COLLECTIBLE_CARDS.filter(c => c.set === 'expedition' || c.excavate || c.miniaturize || !!c.finale)
+    : packType === 'titan_war'
+      ? COLLECTIBLE_CARDS.filter(c => c.set === 'titan_war' || c.isTitan || c.magnetic || c.frenzy || c.dormantTurns || c.forge)
+      : packType === 'dh_master'
+        ? COLLECTIBLE_CARDS.filter(c => c.classId === 'demonhunter' || (c.classId === 'neutral' && c.set === 'titan_war'))
+        : packType === 'low_leg'
+          ? COLLECTIBLE_CARDS.filter(c => c.set === 'low_leg' || (c.cost <= 3 && c.isExpansion))
+          : packType === 'twilight60'
+            ? COLLECTIBLE_CARDS.filter(c => c.set === 'twilight60' || c.set === 'season1' || c.set === 'low_leg')
+            : packType === 'hero_dk'
+              ? COLLECTIBLE_CARDS.filter(c => c.set === 'hero_dk' || c.isExpansion)
+              : packType === 'mega300'
+                ? COLLECTIBLE_CARDS.filter(c => c.set === 'mega300' || c.set === 'hero_dk')
+                : packType === 'expansion'
+                  ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && !c.isCustomForged)
+                  : COLLECTIBLE_CARDS.filter(c => !c.isCustomForged);
 
   const commons = basePool.filter(c => c.rarity === 'common');
   const rares = basePool.filter(c => c.rarity === 'rare');
@@ -216,7 +228,7 @@ export function rollPackCards(profile, packType = 'mega300') {
     const r = Math.random();
     let card;
     const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
-      : packType === 'titan_war' ? (i === 4 ? 0.65 : 0.30)
+      : (packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.30)
         : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
           : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
     if (r < legChance) card = pickSmart(legs);

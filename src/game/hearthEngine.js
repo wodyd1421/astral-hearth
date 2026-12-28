@@ -1,5 +1,19 @@
 // Complete Deterministic Hearthstone Rules Engine & Elo-Calibrated Tactical AI
 import { CARDS, CLASSES, DEFAULT_DECKS, COLLECTIBLE_CARDS, buildAiDeckForTier } from '../data/cards.js';
+import { EXPEDITION_TREASURES } from '../data/expeditionExpansion70.js';
+
+const SECRET_NAMES = {
+  ice_block: '얼음 방패',
+  counterspell: '마법 차단',
+  mirror_entity: '거울상',
+  noble_sacrifice: '고귀한 희생',
+  explosive_trap: '폭발의 덫',
+  freezing_trap: '빙결의 덫',
+  ambush: '그림자 매복',
+  cheat_death: '구사일생',
+  explosive_runes: '폭발 룬',
+  reckoning_humility: '심판의 성서'
+};
 
 // Calibrated 10-Tier AI Skill, Beam Search & Ascension Boss Profiles (930 -> 3000 ELO)
 // Every tier's Elo is empirically calibrated via Chained Bradley-Terry MLE Monte Carlo!
@@ -104,7 +118,7 @@ export class HearthEngine {
     this.raidPhase = 1;
     this.puzzleConfig = null;
     this.local2P = false;
-    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0 };
+    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0 };
     this.history = [];
     this.replayFrames = [];
     this.aiDifficulty = 'silver';
@@ -165,8 +179,36 @@ export class HearthEngine {
       art: def.art,
       desc: def.desc || '',
       keywords: kws,
+      isMini: false,
       def
     };
+  }
+
+  makeBouncedCardInstance(m, costOverride = null) {
+    const baseDef = CARDS[m.id];
+    if (!baseDef) return null;
+    if (m.isMini) {
+      const miniDef = {
+        ...baseDef,
+        name: `${baseDef.name} (미니)`,
+        miniaturize: false,
+        cost: 1,
+        atk: 1,
+        hp: 1,
+        dur: baseDef.type === 'weapon' ? 1 : (baseDef.dur || 0)
+      };
+      const c = this.makeCardInstance(m.id, costOverride !== null ? costOverride : 1);
+      if (!c) return null;
+      c.name = miniDef.name;
+      c.baseCost = 1;
+      c.atk = 1;
+      c.hp = 1;
+      c.dur = miniDef.dur;
+      c.isMini = true;
+      c.def = miniDef;
+      return c;
+    }
+    return this.makeCardInstance(m.id, costOverride);
   }
 
   makeMinionInstance(cardInst, side = null) {
@@ -186,6 +228,7 @@ export class HearthEngine {
       rarity: def.rarity,
       cost: def.cost,
       isLocation: false,
+      isMini: !!cardInst.isMini,
       isTitan: !!def.isTitan,
       titanAbilities: def.titanAbilities ? def.titanAbilities.map(a => ({ ...a })) : null,
       titanUsed: [],
@@ -333,6 +376,9 @@ export class HearthEngine {
         secrets: [],
         graveyard: [],
         corpses: 0,
+        excavateTier: 0,
+        excavateCount: 0,
+        finaleManiaUsedThisTurn: false,
         activeQuest: null,
         deck: deckIds.map(id => this.makeCardInstance(id)).filter(Boolean),
         hand: [],
@@ -427,6 +473,9 @@ export class HearthEngine {
         heroPowerUsed: false, cardsPlayedThisTurn: 0, spellsCastTotal: 0,
         nextSpellDiscount: 0, enemySpellTax: 0, jadeCounter: 0, cthunBonus: 0,
         secrets: [], graveyard: [], corpses: side === 'player' ? (st.playerCorpses || 0) : 0,
+        excavateTier: side === 'player' ? (st.playerExcavateTier || 0) : 0,
+        excavateCount: side === 'player' ? (st.playerExcavateCount || 0) : 0,
+        finaleManiaUsedThisTurn: false,
         activeQuest: null, deck: [], hand: [], board: [], _deckLeft: 0, _virtualDraws: 0
       };
     };
@@ -1106,7 +1155,168 @@ export class HearthEngine {
     if (card.def?.costReducePerMissingHp) {
       cost -= Math.max(0, p.maxHp - p.hp) * card.def.costReducePerMissingHp;
     }
+    if (this.brawlRule === 'finale_mania') {
+      cost -= 1;
+    }
     return Math.max(0, cost);
+  }
+
+  canTriggerFinale(side, card) {
+    if (!card?.def?.finale) return false;
+    const p = this.players[side];
+    if (!p) return false;
+    return p.mana - this.getEffectiveCardCost(side, card) === 0;
+  }
+
+  excavate(side) {
+    const p = this.players[side];
+    if (!p) return null;
+    const nextTier = ((p.excavateTier || 0) % 4) + 1;
+    const pool = Object.values(EXPEDITION_TREASURES).filter(t => t.excavateTier === nextTier);
+    if (pool.length === 0) return null;
+    const pick = this.isSearchSim ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
+    const card = this.makeCardInstance(pick.id);
+    if (!card) return null;
+    p.excavateCount = (p.excavateCount || 0) + 1;
+    p.excavateTier = nextTier >= 4 ? 0 : nextTier;
+    if (p.hand.length < 10) {
+      p.hand.push(card);
+    } else {
+      this.emit({ type: 'burn_card', side, card });
+      this.addHistory(`${p.heroName}: 손패 초과로 발굴 보물 [${card.name}] 소실!`);
+    }
+    if (!this.isSearchSim && side === 'player') {
+      this.matchStats.excavates += 1;
+    }
+    this.emit({ type: 'excavate', side, tier: nextTier, card });
+    this.addHistory(`⛏️ 발굴 ${nextTier}단계! ${p.heroName} → [${card.name}] 획득!`);
+    if (nextTier === 4) {
+      this.emit({ type: 'banner', text: '⛏️ 4단계 전설 보물 발굴!', subtext: `[${card.name}]을(를) 손에 얻었습니다!` });
+    }
+    return card;
+  }
+
+  createMiniCopy(side, card) {
+    if (!card?.def?.miniaturize || card.isMini) return null;
+    const p = this.players[side];
+    if (!p) return null;
+    const miniDef = {
+      ...card.def,
+      miniaturize: false,
+      cost: 1,
+      atk: (card.type === 'minion' || card.type === 'weapon') ? 1 : (card.def.atk || 0),
+      hp: card.type === 'minion' ? 1 : (card.def.hp || 0),
+      dur: card.type === 'weapon' ? 1 : (card.def.dur || 0)
+    };
+    const isCritCarnival = this.brawlRule === 'crit_carnival';
+    const kws = [...(miniDef.keywords || [])];
+    if (isCritCarnival && !kws.includes('critical')) kws.push('critical');
+    const miniCard = {
+      uid: nextUid('card'),
+      id: card.id,
+      name: `${card.def.name} (미니)`,
+      classId: card.classId,
+      type: card.type,
+      rarity: card.rarity,
+      cost: 1,
+      baseCost: 1,
+      atk: (card.type === 'minion' || card.type === 'weapon') ? 1 : 0,
+      hp: card.type === 'minion' ? 1 : 0,
+      dur: card.type === 'weapon' ? 1 : 0,
+      art: card.art,
+      desc: card.desc || '',
+      keywords: kws,
+      isMini: true,
+      def: miniDef
+    };
+    miniDef.name = miniCard.name;
+    if (p.hand.length < 10) {
+      p.hand.push(miniCard);
+      this.emit({ type: 'miniaturize', side, card: miniCard });
+      this.addHistory(`🧩 미니미! ${p.heroName} → [${miniCard.name}] (1코 1/1) 획득!`);
+      return miniCard;
+    }
+    this.emit({ type: 'burn_card', side, card: miniCard });
+    return null;
+  }
+
+  resolveFinale(side, card, minion, finaleSpec, target = null) {
+    if (!finaleSpec) return;
+    const p = this.players[side];
+    const opp = this.players[this.otherSide(side)];
+    if (!p || !opp) return;
+    if (finaleSpec.draw) {
+      for (let i = 0; i < finaleSpec.draw; i++) this.drawCard(side, false);
+    }
+    if (finaleSpec.gainArmor) {
+      this.gainArmor(side, finaleSpec.gainArmor);
+    }
+    if (finaleSpec.healHero) {
+      this.healHero(side, finaleSpec.healHero);
+    }
+    if (finaleSpec.dmgEnemyHero) {
+      this.damageHero(opp.side, finaleSpec.dmgEnemyHero, side);
+    }
+    if (finaleSpec.aoe) {
+      for (const em of [...opp.board]) {
+        if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, finaleSpec.aoe, side, false);
+      }
+    }
+    if (finaleSpec.buffSelf && minion && minion.hp > 0) {
+      const ba = finaleSpec.buffSelf.atk || 0;
+      const bh = finaleSpec.buffSelf.hp || 0;
+      minion.atk += ba;
+      minion.hp += bh;
+      minion.maxHp += bh;
+      this.emit({ type: 'buff', side, uid: minion.uid, text: `🎵 +${ba}/+${bh}` });
+    }
+    if (finaleSpec.buffAll) {
+      const ba = finaleSpec.buffAll.atk || 0;
+      const bh = finaleSpec.buffAll.hp || 0;
+      for (const am of p.board) {
+        if (!am.isLocation && !am.dormantTurns && (!minion || am.uid !== minion.uid)) {
+          am.atk += ba;
+          am.hp += bh;
+          am.maxHp += bh;
+          this.emit({ type: 'buff', side, uid: am.uid, text: `🎵 +${ba}/+${bh}` });
+        }
+      }
+    }
+    if (finaleSpec.summonToken) {
+      this.summonToken(side, finaleSpec.summonToken);
+    }
+    if (finaleSpec.excavate) {
+      this.excavate(side);
+    }
+    if (!this.isSearchSim && side === 'player') {
+      this.matchStats.finales += 1;
+    }
+    this.emit({ type: 'finale_trigger', side, cardName: card.name });
+    this.addHistory(`🎵 피날레 발동! [${card.name}]`);
+  }
+
+  triggerSecret(ownerSide, secretId, bannerSubtext = null) {
+    const p = this.players[ownerSide];
+    if (!p) return false;
+    const idx = p.secrets.indexOf(secretId);
+    if (idx < 0) return false;
+    p.secrets.splice(idx, 1);
+    const secretName = SECRET_NAMES[secretId] || secretId;
+    if (!this.isSearchSim) this.matchStats.secretsTriggered += 1;
+    this.emit({ type: 'secret_trigger', side: ownerSide, secretId, secretName });
+    if (bannerSubtext !== null) {
+      this.emit({ type: 'banner', text: `비밀 발동: ${secretName}!`, subtext: bannerSubtext });
+    }
+    return true;
+  }
+
+  silenceMinion(side, t) {
+    if (!t || t.isLocation) return;
+    t.taunt = false; t.divineShield = false; t.windfury = false; t.lifesteal = false; t.poisonous = false; t.critical = false;
+    t.stealth = false; t.reflect = false; t.reborn = false; t.spellburst = null;
+    t.bleed = 0; t.bleedDmg = 0; t.bleedTurns = 0;
+    t.spellDamage = 0; t.deathrattle = null; t.endOfTurnDmg = 0; t.silenced = true;
+    this.emit({ type: 'buff', side, uid: t.uid, text: '침묵!' });
   }
 
   isHighlanderActive(side) {
@@ -1133,11 +1343,12 @@ export class HearthEngine {
     p.mana = p.maxMana;
     p.heroPowerUsed = false;
     p.cardsPlayedThisTurn = 0;
+    p.finaleManiaUsedThisTurn = false;
     p.tempHeroAtk = 0;
     p.nextSpellDiscount = 0;
     p.immuneThisTurn = false;
     p.heroAttackedThisTurn = false;
-    p.heroAttacksLeft = p.weapon && !p.heroFrozen ? 1 : 0;
+    p.heroAttacksLeft = p.weapon && !p.heroFrozen ? (p.weapon.windfury ? 2 : 1) : 0;
     p.playedElementalLastTurn = !!p.playedElementalThisTurn;
     p.playedElementalThisTurn = false;
 
@@ -1183,6 +1394,9 @@ export class HearthEngine {
     const every = p.perks?.extraDrawEvery || 0;
     if (every > 0 && p.turnsTaken % every === 0 && (this.isSearchSim ? p._deckLeft > 0 : p.deck.length > 0)) {
       this.drawCard(side, false);
+    }
+    if (this.brawlRule === 'excavate_rush') {
+      this.excavate(side);
     }
     this.recordReplayFrame(`턴 ${this.turnNumber} 시작 (${p.heroName}, 마나 ${p.mana})`);
     this.checkGameOver();
@@ -1458,7 +1672,7 @@ export class HearthEngine {
       }
     }
     if (card.def?.effect?.type === 'secret' && p.secrets.includes(card.def.effect.secretId)) return false;
-    if (card.def?.needsTarget && this.getValidSpellTargets(side, card.def.targetFilter).length === 0) return false;
+    if (card.def?.needsTarget && card.type !== 'minion' && this.getValidSpellTargets(side, card.def.targetFilter).length === 0) return false;
     return true;
   }
 
@@ -1570,6 +1784,9 @@ export class HearthEngine {
         if (card.id === 'sp_excalibur') this.matchStats.excaliburUsed += 1;
       }
     }
+    if (!this.isSearchSim && side === 'player' && card.isMini) {
+      this.matchStats.minisPlayed += 1;
+    }
 
     this.emit({ type: 'play_card', side, card, target });
     this.addHistory(`${p.heroName} → [${card.name}] (${effCost} 마나)`);
@@ -1598,6 +1815,16 @@ export class HearthEngine {
           this.emit({ type: 'magnetic_fuse', side, uid: host.uid, sourceName: m.name, hostName: host.name });
           this.emit({ type: 'buff', side, uid: host.uid, text: `🧲 +${m.atk}/+${m.hp} 합체!` });
           this.addHistory(`🧲 합체! [${m.name}] → [${host.name}] (${host.atk}/${host.hp})`);
+          if (card.def?.miniaturize) this.createMiniCopy(side, card);
+          if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, host, card.def.finale, target);
+          if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+            p.finaleManiaUsedThisTurn = true;
+            this.gainArmor(side, 2);
+            this.drawCard(side, false);
+            this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+          }
+          const curHpDefMag = this.getHeroPower(side);
+          if (curHpDefMag?.resetOnCardPlay) p.heroPowerUsed = false;
           this.resolveDeaths();
           this.recordReplayFrame(`🧲 합체: [${m.name}] → [${host.name}]`);
           this.checkGameOver();
@@ -1630,8 +1857,8 @@ export class HearthEngine {
 
       const repeat = (p.board.some(x => x.doubleBattlecry) || this.hasRelic(side, 'rel_double_bc')) ? 2 : 1;
       for (let r = 0; r < repeat; r++) {
-        if (card.def.battlecry) this.resolveBattlecry(side, m, card.def.battlecry);
-        if (isCombo && card.def.comboBattlecry) this.resolveBattlecry(side, m, card.def.comboBattlecry);
+        if (card.def.battlecry) this.resolveBattlecry(side, m, card.def.battlecry, false, card.name, target);
+        if (isCombo && card.def.comboBattlecry) this.resolveBattlecry(side, m, card.def.comboBattlecry, false, card.name, target);
       }
 
       // 🔥 Elemental Chain Synergy (played an Elemental last turn!)
@@ -1665,13 +1892,35 @@ export class HearthEngine {
       }
       if (m.tribe === 'elemental') p.playedElementalThisTurn = true;
 
+      if (card.def?.miniaturize) this.createMiniCopy(side, card);
+      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, m, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+        p.finaleManiaUsedThisTurn = true;
+        this.gainArmor(side, 2);
+        this.drawCard(side, false);
+        this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+      }
+
+      // Enemy Secret: Explosive Runes! (after Battlecry & Elemental Chain, BEFORE Mirror Entity!)
+      if (opp.secrets.includes('explosive_runes') && m.hp > 0) {
+        const excess = Math.max(0, 5 - Math.max(0, m.hp));
+        this.triggerSecret(oppSide, 'explosive_runes', `[${m.name}]에게 피해 5${excess > 0 ? ` (초과 피해 ${excess} → 적 영웅!)` : '!'}`);
+        this.damageMinion(side, m, 5, oppSide, false);
+        if (excess > 0) this.damageHero(side, excess, oppSide);
+        if (m.hp <= 0) this.resolveDeaths();
+      }
+
+      // Enemy Secret: Ambush!
+      if (opp.secrets.includes('ambush') && opp.board.length < 7) {
+        this.triggerSecret(oppSide, 'ambush', '2/3 독성 그림자 매복자가 습격합니다!');
+        this.summonToken(oppSide, 'tok_ambush_assassin');
+      }
+
       // Enemy Secret: Mirror Entity!
-      const miIdx = opp.secrets.indexOf('mirror_entity');
-      if (miIdx >= 0 && opp.board.length < 7 && m.hp > 0) {
-        opp.secrets.splice(miIdx, 1);
+      if (opp.secrets.includes('mirror_entity') && opp.board.length < 7 && m.hp > 0) {
+        this.triggerSecret(oppSide, 'mirror_entity', `[${m.name}]의 복사본을 소환했습니다!`);
         const copy = { ...m, uid: nextUid('m'), summoningSick: true, attacksLeft: 0 };
         opp.board.push(copy);
-        this.emit({ type: 'banner', text: '비밀 발동: 거울상!', subtext: `[${m.name}]의 복사본을 소환했습니다!` });
         this.onMinionSummoned(oppSide, copy);
       }
     } else if (card.type === 'location') {
@@ -1679,6 +1928,13 @@ export class HearthEngine {
       p.board.push(loc);
       this.emit({ type: 'summon', side, minion: loc });
       this.addHistory(`🏛️ 장소 배치: [${loc.name}] (내구도 ${loc.dur})`);
+      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+        p.finaleManiaUsedThisTurn = true;
+        this.gainArmor(side, 2);
+        this.drawCard(side, false);
+        this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+      }
     } else if (card.type === 'weapon') {
       const wKw = card.keywords || card.def?.keywords || [];
       p.weapon = {
@@ -1688,14 +1944,27 @@ export class HearthEngine {
         dur: card.dur,
         art: card.art,
         onAttackHeal: card.def.onAttackHeal || 0,
+        onAttackArmor: card.def.onAttackArmor || 0,
         gorehowl: !!card.def.gorehowl,
+        lifesteal: wKw.includes('lifesteal'),
+        windfury: wKw.includes('windfury'),
         critical: wKw.includes('critical') || !!(isOutcast && card.def?.outcast?.grantCrit),
         bleed: card.def.bleed || 0,
         deathrattle: card.def.deathrattle ? { ...card.def.deathrattle } : null
       };
-      if (!p.heroFrozen && !p.heroAttackedThisTurn && p.heroAttacksLeft === 0) p.heroAttacksLeft = 1;
+      if (!p.heroFrozen && !p.heroAttackedThisTurn) {
+        p.heroAttacksLeft = Math.max(p.heroAttacksLeft, p.weapon.windfury ? 2 : 1);
+      }
       this.emit({ type: 'weapon_equip', side, weapon: p.weapon });
-      if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, p.weapon.critical, card.name);
+      if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, p.weapon.critical, card.name, target);
+      if (card.def?.miniaturize) this.createMiniCopy(side, card);
+      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+        p.finaleManiaUsedThisTurn = true;
+        this.gainArmor(side, 2);
+        this.drawCard(side, false);
+        this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+      }
     } else if (card.type === 'hero') {
       // Legendary Hero Card Transformation (Death Knight / Astral Awakening!)
       const armGain = card.def.armorGain || 5;
@@ -1710,18 +1979,23 @@ export class HearthEngine {
       p.heroPowerUsed = false;
       p.heroAttackedThisTurn = false;
       if (((p.weapon ? p.weapon.atk : 0) + (p.tempHeroAtk || 0)) > 0 && !p.heroFrozen) {
-        p.heroAttacksLeft = 1;
+        p.heroAttacksLeft = p.weapon?.windfury ? 2 : 1;
       }
       this.emit({ type: 'hero_transform', side, card, armorGain: armGain });
       if (!this.isSearchSim && side === 'player') this.matchStats.heroTransforms += 1;
       this.addHistory(`👑 영웅 각성 변신! [${card.name}] (+방어도 ${armGain})`);
-      if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, false, card.name);
+      if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, false, card.name, target);
+      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+        p.finaleManiaUsedThisTurn = true;
+        this.gainArmor(side, 2);
+        this.drawCard(side, false);
+        this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+      }
     } else if (card.type === 'spell') {
       // Enemy Secret: Counterspell!
-      const csIdx = opp.secrets.indexOf('counterspell');
-      if (csIdx >= 0) {
-        opp.secrets.splice(csIdx, 1);
-        this.emit({ type: 'banner', text: '비밀 발동: 마법 차단!', subtext: `[${card.name}] 주문이 무효화되었습니다!` });
+      if (opp.secrets.includes('counterspell')) {
+        this.triggerSecret(oppSide, 'counterspell', `[${card.name}] 주문이 무효화되었습니다!`);
         this.addHistory(`비밀 [마법 차단] → [${card.name}] 무효화!`);
         return this.flushEvents();
       }
@@ -1767,6 +2041,14 @@ export class HearthEngine {
         }
       }
       this.resolveSpellEffect(side, card, card.def.effect, target, isCombo, isOutcast);
+      if (card.def?.miniaturize) this.createMiniCopy(side, card);
+      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+        p.finaleManiaUsedThisTurn = true;
+        this.gainArmor(side, 2);
+        this.drawCard(side, false);
+        this.emit({ type: 'banner', text: '🎵 피날레 광시곡!', subtext: '마나 0 달성 보너스: 방어도 +2 & 1드로우!' });
+      }
     }
 
     // Universal Outcast post-bonuses (draw, aoe, heroAtk, healHero, dmgEnemyHero, gainArmor, summonToken)
@@ -2187,7 +2469,9 @@ export class HearthEngine {
         if (idx >= 0) {
           const m = p.board.splice(idx, 1)[0];
           if (p.hand.length < 10 && CARDS[m.id]) {
-            p.hand.push(this.makeCardInstance(m.id, Math.max(0, CARDS[m.id].cost - (ef.costReduce || 0))));
+            const origCost = m.isMini ? 1 : CARDS[m.id].cost;
+            const bounced = this.makeBouncedCardInstance(m, Math.max(0, origCost - (ef.costReduce || 0)));
+            if (bounced) p.hand.push(bounced);
           }
         }
         break;
@@ -2201,7 +2485,9 @@ export class HearthEngine {
         if (idx >= 0) {
           const m = opp.board.splice(idx, 1)[0];
           if (opp.hand.length < 10 && CARDS[m.id]) {
-            opp.hand.push(this.makeCardInstance(m.id, Math.min(10, CARDS[m.id].cost + (ef.costIncrease || 0))));
+            const origCost = m.isMini ? 1 : CARDS[m.id].cost;
+            const bounced = this.makeBouncedCardInstance(m, Math.min(10, origCost + (ef.costIncrease || 0)));
+            if (bounced) opp.hand.push(bounced);
           }
         }
         break;
@@ -2223,7 +2509,10 @@ export class HearthEngine {
           const spObj = this.players[s];
           const units = spObj.board.splice(0);
           for (const m of units) {
-            if (spObj.hand.length < 10 && CARDS[m.id]) spObj.hand.push(this.makeCardInstance(m.id));
+            if (spObj.hand.length < 10 && CARDS[m.id]) {
+              const bounced = this.makeBouncedCardInstance(m);
+              if (bounced) spObj.hand.push(bounced);
+            }
           }
         }
         this.emit({ type: 'banner', text: '소멸!', subtext: '모든 하수인이 손으로 되돌아갔습니다!' });
@@ -2809,19 +3098,52 @@ export class HearthEngine {
         for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, aoe, side, false, critLbl, spBleed, false); }
         break;
       }
+      case 'excavate': {
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
+        this.excavate(side);
+        break;
+      }
+      case 'draw_discount': {
+        const amt = mul(ef.amount || 2);
+        const disc = ef.discount || 1;
+        for (let i = 0; i < amt; i++) {
+          const drawn = this.drawCard(side, false);
+          if (drawn) drawn.cost = Math.max(0, drawn.cost - disc);
+        }
+        break;
+      }
+      case 'piercing_and_armor': {
+        const amt = mul((ef.amount || 8) + sp);
+        const arm = mul(ef.armor || 8);
+        this.damageHero(opp.side, amt, side, isCrit ? '💥 치명타' : '방어관통', true, spBleed);
+        this.gainArmor(side, arm);
+        break;
+      }
     }
   }
 
-  resolveBattlecry(side, minion, bc, sourceCrit = false, sourceName = null) {
+  resolveBattlecry(side, minion, bc, sourceCrit = false, sourceName = null, target = null) {
     const p = this.players[side];
     const opp = this.players[this.otherSide(side)];
     const hasCrit = !!(minion?.critical || sourceCrit);
-    const critEligible = ['draw', 'heal_hero', 'drain_hero', 'random_enemy_dmg_draw', 'vancleef_combo', 'gain_armor', 'armor_and_summon', 'buff_tribe', 'buff_random_beast', 'heal_and_draw', 'buff_all_allies', 'random_enemy_dmg', 'damage_enemy_hero', 'damage_all_minions', 'damage_enemies_aoe', 'buff_hand_all', 'heal_all_allies'].includes(bc.type);
+    const critEligible = ['draw', 'heal_hero', 'drain_hero', 'random_enemy_dmg_draw', 'vancleef_combo', 'gain_armor', 'armor_and_summon', 'buff_tribe', 'buff_random_beast', 'heal_and_draw', 'buff_all_allies', 'random_enemy_dmg', 'damage_enemy_hero', 'damage_all_minions', 'damage_enemies_aoe', 'buff_hand_all', 'heal_all_allies', 'buff_all_and_heal', 'aoe_and_draw', 'target_dmg', 'target_buff', 'target_heal', 'target_freeze'].includes(bc.type);
     const isCrit = critEligible && this.rollCritical(hasCrit, side);
     const mul = (n) => this.critScale(n, isCrit);
     const critLbl = isCrit ? '💥 치명타' : null;
     const rawBcBleed = minion?.bleed || 0;
     const bcBleed = rawBcBleed > 0 ? mul(rawBcBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0)) : 0;
+    const resolveLiveTarget = (tgt) => {
+      if (!tgt) return null;
+      if (tgt.kind === 'hero') {
+        const hpObj = this.players[tgt.side];
+        return (hpObj && hpObj.hp > 0) ? { kind: 'hero', side: tgt.side, player: hpObj } : null;
+      }
+      if (tgt.kind === 'minion') {
+        const tm = this.players[tgt.side]?.board.find(x => x.uid === tgt.uid && !x.isLocation && x.hp > 0);
+        return tm ? { kind: 'minion', side: tgt.side, minion: tm } : null;
+      }
+      return null;
+    };
     if (isCrit) {
       const nm = minion?.name || sourceName || '전투의 함성';
       this.emit({ type: 'crit_cast', side, cardName: nm });
@@ -2863,11 +3185,7 @@ export class HearthEngine {
         if (opp.board.some(x => !x.isLocation)) {
           const oppMins = opp.board.filter(x => !x.isLocation);
           const t = oppMins.find(x => x.taunt || x.divineShield || x.deathrattle || x.reflect || x.reborn || x.spellburst) || oppMins[0];
-          t.taunt = false; t.divineShield = false; t.windfury = false; t.lifesteal = false; t.poisonous = false; t.critical = false;
-          t.stealth = false; t.reflect = false; t.reborn = false; t.spellburst = null;
-          t.bleed = 0; t.bleedDmg = 0; t.bleedTurns = 0;
-          t.spellDamage = 0; t.deathrattle = null; t.endOfTurnDmg = 0; t.silenced = true;
-          this.emit({ type: 'buff', side: opp.side, uid: t.uid, text: '침묵!' });
+          this.silenceMinion(opp.side, t);
         }
         break;
       case 'summon_multiple':
@@ -3328,6 +3646,76 @@ export class HearthEngine {
         opp.heroFrozen = true;
         this.gainCorpses(side, bc.corpses || 4);
         break;
+      case 'excavate':
+        this.excavate(side);
+        break;
+      case 'buff_all_and_heal': {
+        const ba = mul(bc.atk || 0);
+        const bh = mul(bc.hp || 0);
+        for (const m of p.board) {
+          if (m.isLocation || (minion && m.uid === minion.uid)) continue;
+          m.atk += ba; m.hp += bh; m.maxHp += bh;
+          this.emit({ type: 'buff', side, uid: m.uid, text: `${isCrit ? '💥' : ''}+${ba}/+${bh}` });
+        }
+        if (bc.heal) this.healHero(side, mul(bc.heal));
+        break;
+      }
+      case 'aoe_and_draw': {
+        const dmg = mul(bc.dmg || 4);
+        for (const em of [...opp.board]) {
+          if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, dmg, side, false, critLbl, bcBleed, false);
+        }
+        for (let i = 0; i < mul(bc.draw || 2); i++) this.drawCard(side, false);
+        break;
+      }
+      case 'target_dmg': {
+        const lt = resolveLiveTarget(target);
+        if (!lt) break;
+        const amt = mul(bc.amount || 2);
+        if (lt.kind === 'hero') this.damageHero(lt.side, amt, side, critLbl, false, bcBleed);
+        else this.damageMinion(lt.side, lt.minion, amt, side, false, critLbl, bcBleed, false);
+        break;
+      }
+      case 'target_buff': {
+        const lt = resolveLiveTarget(target);
+        if (!lt || lt.kind !== 'minion') break;
+        const ba = mul(bc.atk || 0);
+        const bh = mul(bc.hp || 0);
+        const tm = lt.minion;
+        tm.atk += ba; tm.hp += bh; tm.maxHp += bh;
+        if (bc.shield) tm.divineShield = true;
+        if (bc.taunt) tm.taunt = true;
+        this.emit({ type: 'buff', side: lt.side, uid: tm.uid, text: `${isCrit ? '💥' : ''}+${ba}/+${bh}${bc.shield ? ' ✨' : ''}` });
+        break;
+      }
+      case 'target_heal': {
+        const lt = resolveLiveTarget(target);
+        if (!lt) break;
+        const amt = mul(bc.amount || 3);
+        if (lt.kind === 'hero') this.healHero(lt.side, amt);
+        else this.healMinion(lt.side, lt.minion, amt);
+        break;
+      }
+      case 'target_silence': {
+        const lt = resolveLiveTarget(target);
+        if (!lt || lt.kind !== 'minion') break;
+        this.silenceMinion(lt.side, lt.minion);
+        break;
+      }
+      case 'target_freeze': {
+        const lt = resolveLiveTarget(target);
+        if (!lt) break;
+        const amt = mul(bc.amount || 1);
+        if (lt.kind === 'hero') {
+          if (amt > 0) this.damageHero(lt.side, amt, side, critLbl, false, bcBleed);
+          this.players[lt.side].heroFrozen = true;
+        } else {
+          if (amt > 0) this.damageMinion(lt.side, lt.minion, amt, side, false, critLbl, bcBleed, false);
+          lt.minion.frozen = true;
+          lt.minion.attacksLeft = 0;
+        }
+        break;
+      }
     }
   }
 
@@ -3520,8 +3908,7 @@ export class HearthEngine {
     // Check Opponent Secrets on Attack!
     let effTarget = target;
     if (effTarget.kind === 'hero' && opp.secrets.includes('explosive_trap')) {
-      opp.secrets.splice(opp.secrets.indexOf('explosive_trap'), 1);
-      this.emit({ type: 'banner', text: '비밀 발동: 폭발의 덫!', subtext: '모든 적에게 화염 피해 2!' });
+      this.triggerSecret(opp.side, 'explosive_trap', '모든 적에게 화염 피해 2!');
       this.damageHero(attackerSide, 2, opp.side);
       for (const m of [...p.board]) this.damageMinion(attackerSide, m, 2, opp.side, false);
       this.resolveDeaths();
@@ -3531,21 +3918,26 @@ export class HearthEngine {
       }
     }
     if (!isHeroAtk && opp.secrets.includes('freezing_trap')) {
-      opp.secrets.splice(opp.secrets.indexOf('freezing_trap'), 1);
+      this.triggerSecret(opp.side, 'freezing_trap', `[${attackerMinion.name}]이(가) 비용 +2로 손으로 되돌아갔습니다!`);
       const bIdx = p.board.findIndex(x => x.uid === attackerMinion.uid);
       if (bIdx >= 0) p.board.splice(bIdx, 1);
       if (p.hand.length < 10 && CARDS[attackerMinion.id]) {
-        p.hand.push(this.makeCardInstance(attackerMinion.id, Math.min(10, CARDS[attackerMinion.id].cost + 2)));
+        const origCost = attackerMinion.isMini ? 1 : CARDS[attackerMinion.id].cost;
+        const bounced = this.makeBouncedCardInstance(attackerMinion, Math.min(10, origCost + 2));
+        if (bounced) p.hand.push(bounced);
       }
-      this.emit({ type: 'banner', text: '비밀 발동: 빙결의 덫!', subtext: `[${attackerMinion.name}]이(가) 비용 +2로 손으로 되돌아갔습니다!` });
       return this.flushEvents();
     }
+    if (!isHeroAtk && attackerMinion && attackerMinion.hp > 0 && attackerMinion.atk > 1 && opp.secrets.includes('reckoning_humility')) {
+      this.triggerSecret(opp.side, 'reckoning_humility', `[${attackerMinion.name}]의 공격력이 1로 변경되었습니다!`);
+      attackerMinion.atk = 1;
+      this.emit({ type: 'buff', side: attackerSide, uid: attackerMinion.uid, text: '공격력 → 1' });
+    }
     if (opp.secrets.includes('noble_sacrifice') && opp.board.length < 7) {
-      opp.secrets.splice(opp.secrets.indexOf('noble_sacrifice'), 1);
       const def = this.summonToken(opp.side, 'tok_defender');
       if (def) {
         effTarget = { kind: 'minion', side: opp.side, uid: def.uid };
-        this.emit({ type: 'banner', text: '비밀 발동: 고귀한 희생!', subtext: '2/1 수호병이 공격을 대신 막아냅니다!' });
+        this.triggerSecret(opp.side, 'noble_sacrifice', '2/1 수호병이 공격을 대신 막아냅니다!');
       }
     }
 
@@ -3564,14 +3956,17 @@ export class HearthEngine {
         this.emit({ type: 'crit_cast', side: attackerSide, cardName: w.name });
       }
       if (w?.onAttackHeal) this.healHero(attackerSide, this.critScale(w.onAttackHeal, wCrit));
+      if (w?.onAttackArmor) this.gainArmor(attackerSide, this.critScale(w.onAttackArmor, wCrit));
 
       if (effTarget.kind === 'hero') {
         this.damageHero(opp.side, strikeDmg, attackerSide, wLbl, false, wBleed);
+        if (w?.lifesteal && !opp.immuneThisTurn) this.healHero(attackerSide, strikeDmg);
         this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}-${strikeDmg})`);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
-          this.damageMinion(opp.side, defM, strikeDmg, attackerSide, false, wLbl, wBleed, false);
+          const wDealt = this.damageMinion(opp.side, defM, strikeDmg, attackerSide, false, wLbl, wBleed, false);
+          if (w?.lifesteal && wDealt > 0) this.healHero(attackerSide, wDealt);
           if (defM.atk > 0) {
             const defCrit = this.rollCritical(defM.critical);
             const defDmg = this.critScale(defM.atk, defCrit);
@@ -3668,9 +4063,8 @@ export class HearthEngine {
     const execRoll = this.isSearchSim ? (this._forceHemoExec === true) : (Math.random() < execChance);
     if (wasAliveAfterHit && targetObj.hp > 0 && execRoll) {
       if (isHero && targetObj.secrets?.includes('ice_block')) {
-        targetObj.secrets.splice(targetObj.secrets.indexOf('ice_block'), 1);
+        this.triggerSecret(side, 'ice_block', '대출혈 즉사를 막고 이번 턴 면역이 되었습니다!');
         targetObj.immuneThisTurn = true;
-        this.emit({ type: 'banner', text: '비밀 발동: 얼음 방패!', subtext: '대출혈 즉사를 막고 이번 턴 면역이 되었습니다!' });
       } else {
         targetObj.hp = 0;
         executed = true;
@@ -3758,9 +4152,8 @@ export class HearthEngine {
     let rem = amount;
     const effAfter = ignoreArmor ? (p.hp - rem) : (p.hp - Math.max(0, rem - p.armor));
     if (effAfter <= 0 && p.secrets.includes('ice_block')) {
-      p.secrets.splice(p.secrets.indexOf('ice_block'), 1);
+      this.triggerSecret(side, 'ice_block', '치명 피해를 막고 이번 턴 면역이 되었습니다!');
       p.immuneThisTurn = true;
-      this.emit({ type: 'banner', text: '비밀 발동: 얼음 방패!', subtext: '치명 피해를 막고 이번 턴 면역이 되었습니다!' });
       return;
     }
     if (!ignoreArmor && p.armor > 0) {
@@ -3840,9 +4233,18 @@ export class HearthEngine {
             const killer = this.otherSide(side);
             if (this.hasRelic(killer, 'rel_soul_siphon')) this.healHero(killer, 2);
             if (m.deathrattle) this.resolveDeathrattle(side, m.deathrattle, m);
+            // Secret: Cheat Death! (opponent's turn only, before Reborn revival!)
+            if (side !== this.activeSide && p.secrets.includes('cheat_death') && p.hand.length < 10 && CARDS[m.id]) {
+              const origCost = m.isMini ? 1 : CARDS[m.id].cost;
+              const bounced = this.makeBouncedCardInstance(m, Math.max(0, origCost - 2));
+              if (bounced) {
+                p.hand.push(bounced);
+                this.triggerSecret(side, 'cheat_death', `[${bounced.name}]이(가) 비용 (${bounced.cost})으로 손에 돌아왔습니다!`);
+              }
+            }
             // Reborn keyword: revives once with 1 HP!
             if (m.reborn && !m.silenced && p.board.length < 7 && CARDS[m.id]) {
-              const ci = this.makeCardInstance(m.id);
+              const ci = this.makeBouncedCardInstance(m);
               if (ci) {
                 const rm = this.makeMinionInstance(ci, side);
                 rm.hp = 1;
@@ -3975,9 +4377,11 @@ export class HearthEngine {
         return ((cardsPlayed > 0 && ef.comboAmount) ? ef.comboAmount : ef.amount) + sp;
       }
       if (ef.type === 'aoe_all_enemies') return ef.amount + sp;
+      if (ef.type === 'piercing_and_armor') return (ef.amount || 8) + sp;
       if (ef.type === 'equip_weapon_and_armor') return ef.atk || 0;
     } else if (card.type === 'minion') {
       if (card.def.battlecry?.type === 'drain_hero') return card.def.battlecry.amount;
+      if (card.def.battlecry?.type === 'target_dmg' && card.def.targetFilter !== 'enemy_minion') return card.def.battlecry.amount || 0;
       const kw = card.keywords || [];
       if (kw.includes('charge')) return card.atk * (kw.includes('windfury') ? 2 : 1);
     }
@@ -4128,16 +4532,22 @@ export class HearthEngine {
             const score = (c) => {
               let s = c.cost * 10;
               const ef = c.def.effect;
+              const bc = c.def.battlecry;
               if (ef?.type?.startsWith('aoe')) {
                 const kills = pl.board.filter(m => !m.divineShield && m.hp <= (ef.amount + sp)).length;
                 s += smart ? (kills * 18 + pl.board.length * 10 - 12) : (pl.board.length >= 2 ? 35 : -25);
               }
-              if (ef?.type === 'draw' || ef?.type === 'discover') s += smart ? (ai.hand.length <= 4 ? 14 : 4) : 4;
+              if (ef?.type === 'draw' || ef?.type === 'discover' || ef?.type === 'draw_discount') s += smart ? (ai.hand.length <= 4 ? 14 : 4) : 4;
+              if (ef?.type === 'secret') s += 16;
+              if (ef?.type === 'excavate' || bc?.type === 'excavate') s += 14 + (ai.excavateTier || 0) * 5;
+              if (c.def?.miniaturize) s += 12;
+              if (this.canTriggerFinale(side, c)) s += 18;
+              if (c.def?.isTreasure) s += (c.def.excavateTier || 1) * 8;
               if (c.type === 'minion') s += 12 + (c.keywords?.includes('taunt') && ai.hp <= 15 ? 14 : 0) + (c.keywords?.includes('lifesteal') && ai.hp <= 20 ? 14 : 0);
               if (c.type === 'weapon') s += !ai.weapon ? 20 : -30;
               if (ef?.type === 'equip_weapon_and_armor') s += (!ai.weapon || ai.weapon.atk < ef.atk) ? 34 : 8;
               if (smart && c.id === 'n_acidic_ooze' && pl.weapon) s += 38;
-              if (smart && c.def.battlecry?.type === 'silence_random' && pl.board.some(m => m.taunt || m.divineShield || m.deathrattle || m.endOfTurnDmg > 0)) s += 24;
+              if (smart && (bc?.type === 'silence_random' || bc?.type === 'target_silence') && pl.board.some(m => m.taunt || m.divineShield || m.deathrattle || m.endOfTurnDmg > 0)) s += 24;
               if (smart && c.id === 'r_backstab' && pl.board.some(m => !m.divineShield && m.hp <= 2 + sp)) s += 26;
               return s;
             };
@@ -4149,16 +4559,25 @@ export class HearthEngine {
         let target = null;
         if (pick.def.needsTarget) {
           const valid = this.getValidSpellTargets(side, pick.def.targetFilter);
-          if (pick.def.targetFilter === 'friendly_minion') {
+          if (valid.length === 0) {
+            target = null;
+          } else if (pick.def.battlecry?.type === 'target_heal') {
+            const hurtAlly = [...ai.board].filter(m => !m.isLocation && m.hp < m.maxHp).sort((a, b) => this.scoreMinionThreat(b) - this.scoreMinionThreat(a))[0];
+            if (hurtAlly) target = { kind: 'minion', side, uid: hurtAlly.uid };
+            else target = { kind: 'hero', side };
+          } else if (pick.def.targetFilter === 'friendly_minion') {
+            const ownValidMinions = ai.board.filter(m => valid.some(v => v.kind === 'minion' && v.uid === m.uid));
             const bestAlly = pick.def.effect?.type === 'human_sacrifice'
-              ? [...ai.board].sort((a, b) => (a.atk - b.atk) || (b.hp - a.hp))[0]
-              : [...ai.board].sort((a, b) => (b.divineShield ? 6 : 0) + (b.attacksLeft > 0 ? 5 : 0) + b.atk - ((a.divineShield ? 6 : 0) + (a.attacksLeft > 0 ? 5 : 0) + a.atk))[0];
-            target = bestAlly ? { kind: 'minion', side, uid: bestAlly.uid } : valid[0];
+              ? [...ownValidMinions].sort((a, b) => (a.atk - b.atk) || (b.hp - a.hp))[0]
+              : [...ownValidMinions].sort((a, b) => (b.divineShield ? 6 : 0) + (b.attacksLeft > 0 ? 5 : 0) + b.atk - ((a.divineShield ? 6 : 0) + (a.attacksLeft > 0 ? 5 : 0) + a.atk))[0];
+            target = bestAlly ? { kind: 'minion', side, uid: bestAlly.uid } : (valid[0] || null);
           } else {
             const ef = pick.def.effect;
+            const bc = pick.def.battlecry;
             const dmgAmt = ef?.type === 'damage'
               ? ((ai.cardsPlayedThisTurn > 0 && ef.comboAmount) ? ef.comboAmount : ef.amount) + sp
-              : ef?.type === 'shield_slam' ? ai.armor + 3 + sp : 99;
+              : ef?.type === 'shield_slam' ? ai.armor + 3 + sp
+              : (bc?.type === 'target_dmg' || bc?.type === 'target_freeze') ? (bc.amount || 2) : 99;
             const oppMinions = pl.board.filter(m => valid.some(v => v.kind === 'minion' && v.uid === m.uid));
 
             if (smart && oppMinions.length > 0) {
@@ -4166,8 +4585,9 @@ export class HearthEngine {
               const scored = oppMinions.map(m => {
                 let sc = this.scoreMinionThreat(m);
                 const canKill = ef?.type === 'destroy' || (!m.divineShield && m.hp <= dmgAmt);
-                if (canKill) sc += 14;
-                if (m.divineShield && dmgAmt >= 3 && ef?.type !== 'destroy') sc -= 12;
+                if (canKill && bc?.type !== 'target_silence') sc += 14;
+                if (m.divineShield && dmgAmt >= 3 && ef?.type !== 'destroy' && bc?.type !== 'target_silence') sc -= 12;
+                if (bc?.type === 'target_silence' && (m.taunt || m.divineShield || m.deathrattle || m.reborn || m.reflect || m.endOfTurnDmg > 0)) sc += 20;
                 if (dmgAmt >= 5 && m.hp <= 2 && m.atk <= 2) sc -= 14;
                 return { m, sc };
               }).sort((a, b) => b.sc - a.sc);
@@ -4368,6 +4788,9 @@ export class HearthEngine {
       secrets: [...(p.secrets || [])],
       graveyard: [...(p.graveyard || [])],
       corpses: p.corpses || 0,
+      excavateTier: p.excavateTier || 0,
+      excavateCount: p.excavateCount || 0,
+      finaleManiaUsedThisTurn: !!p.finaleManiaUsedThisTurn,
       activeQuest: p.activeQuest ? { ...p.activeQuest } : null,
       deck: [], // never peeked in search!
       hand: p.hand.map(card => ({ ...card, def: card.def })),
@@ -4466,14 +4889,19 @@ export class HearthEngine {
     }
 
     // 4. Weapon & Hero Bleed valuation
-    if (me.weapon) score += me.weapon.atk * (me.weapon.dur * 1.45 + 0.4) + (me.weapon.onAttackHeal ? me.weapon.dur * 1.3 : 0) + (me.weapon.critical ? me.weapon.atk * me.weapon.dur * 0.16 : 0) + ((me.weapon.bleed || 0) * me.weapon.dur * 1.35);
-    if (opp.weapon) score -= opp.weapon.atk * (opp.weapon.dur * 1.4 + 0.4) + (opp.weapon.critical ? opp.weapon.atk * opp.weapon.dur * 0.16 : 0) + ((opp.weapon.bleed || 0) * opp.weapon.dur * 1.35);
+    if (me.weapon) score += me.weapon.atk * (me.weapon.dur * 1.45 + 0.4) + (me.weapon.onAttackHeal ? me.weapon.dur * 1.3 : 0) + (me.weapon.onAttackArmor ? me.weapon.dur * 1.15 : 0) + (me.weapon.lifesteal ? me.weapon.atk * me.weapon.dur * 0.55 : 0) + (me.weapon.windfury ? me.weapon.atk * me.weapon.dur * 0.85 : 0) + (me.weapon.critical ? me.weapon.atk * me.weapon.dur * 0.16 : 0) + ((me.weapon.bleed || 0) * me.weapon.dur * 1.35);
+    if (opp.weapon) score -= opp.weapon.atk * (opp.weapon.dur * 1.4 + 0.4) + (opp.weapon.lifesteal ? opp.weapon.atk * opp.weapon.dur * 0.5 : 0) + (opp.weapon.windfury ? opp.weapon.atk * opp.weapon.dur * 0.8 : 0) + (opp.weapon.critical ? opp.weapon.atk * opp.weapon.dur * 0.16 : 0) + ((opp.weapon.bleed || 0) * opp.weapon.dur * 1.35);
     if (opp.bleedTurns > 0 && opp.bleedDmg > 0) score += opp.bleedDmg * opp.bleedTurns * 1.15;
     if (me.bleedTurns > 0 && me.bleedDmg > 0) score -= me.bleedDmg * me.bleedTurns * 1.15;
 
-    // 5. Card & Hand Advantage, Secrets, Ramp & Spell-Tax valuation
+    // 5. Card & Hand Advantage, Excavate, Secrets, Ramp & Spell-Tax valuation
     score += (me.hand.length + (me._virtualDraws || 0)) * 2.85;
     score -= (opp.hand.length + (opp._virtualDraws || 0)) * 2.4;
+    for (const hc of me.hand) {
+      if (hc.def?.isTreasure) score += (hc.def.excavateTier || 1) * 2.1;
+      if (hc.isMini) score += 0.9;
+    }
+    score += (me.excavateTier || 0) * 2.6 - (opp.excavateTier || 0) * 2.0;
     // Conservation of Option Value during Expectimax: unspent Critical/Bleed cards in hand retain
     // their expected Crit/Hemorrhage bonus so AI doesn't dump burn spells prematurely!
     if (this._searchStochastic === 'expectimax' || this._searchStochastic === true) {
@@ -4756,7 +5184,7 @@ export class HearthEngine {
     const seenCardKey = new Set();
     for (const card of me.hand) {
       if (!this.canPlayCard(side, card)) continue;
-      const ck = `${card.id}:${card.cost}`;
+      const ck = `${card.id}:${card.cost}:${card.isMini ? 1 : 0}:${card.forged ? 1 : 0}`;
       if (seenCardKey.has(ck)) continue;
       seenCardKey.add(ck);
 
@@ -4770,16 +5198,30 @@ export class HearthEngine {
         }
       } else {
         const valid = this.getValidSpellTargets(side, card.def.targetFilter);
-        if (card.def.targetFilter === 'friendly_minion') {
+        if (card.type === 'minion' && valid.length === 0) {
+          out.push({ kind: 'play_card', cardUid: card.uid, target: null, cardId: card.id });
+        } else if (card.def.battlecry?.type === 'target_heal') {
+          const hurtAllies = [...me.board]
+            .filter(m => !m.isLocation && !m.dormantTurns && m.hp < m.maxHp)
+            .sort((a, b) => this.scoreMinionThreat(b) - this.scoreMinionThreat(a))
+            .slice(0, 2);
+          for (const ally of hurtAllies) {
+            out.push({ kind: 'play_card', cardUid: card.uid, target: { kind: 'minion', side, uid: ally.uid }, cardId: card.id });
+          }
+          if (me.hp < me.maxHp || hurtAllies.length === 0) {
+            out.push({ kind: 'play_card', cardUid: card.uid, target: { kind: 'hero', side }, cardId: card.id });
+          }
+        } else if (card.def.targetFilter === 'friendly_minion') {
+          const ownValid = me.board.filter(m => valid.some(v => v.kind === 'minion' && v.uid === m.uid));
           if (card.def.effect?.type === 'human_sacrifice') {
             if (this.voidField) continue;
-            const sacCand = [...me.board].sort((a, b) => (a.atk - b.atk) || (b.hp - a.hp)).slice(0, 1);
+            const sacCand = [...ownValid].sort((a, b) => (a.atk - b.atk) || (b.hp - a.hp)).slice(0, 1);
             for (const ally of sacCand) {
               out.push({ kind: 'play_card', cardUid: card.uid, target: { kind: 'minion', side, uid: ally.uid }, cardId: card.id });
             }
             continue;
           }
-          const topAllies = [...me.board]
+          const topAllies = [...ownValid]
             .sort((a, b) => ((b.attacksLeft > 0 ? 8 : 0) + (b.divineShield ? 6 : 0) + b.atk) - ((a.attacksLeft > 0 ? 8 : 0) + (a.divineShield ? 6 : 0) + a.atk))
             .slice(0, 2);
           for (const ally of topAllies) {
@@ -4986,8 +5428,10 @@ export class HearthEngine {
     const ef = c.def.effect?.type;
     const bc = c.def.battlecry?.type;
     const cbc = c.def.comboBattlecry?.type;
-    return ['draw', 'armor_draw', 'aoe_draw', 'discover', 'brawl', 'heal_and_draw', 'buff_and_draw', 'mortal_coil', 'quick_shot', 'ultimate_infestation', 'animal_companion', 'human_sacrifice'].includes(ef)
-      || ['draw', 'discover', 'humility_random', 'silence_random', 'add_card', 'heal_and_draw', 'highlander_wish', 'highlander_dragons', 'yogg_storm', 'cthun_blast'].includes(bc)
+    const finDrawOrEx = !!(c.def?.finale && (c.def.finale.draw || c.def.finale.excavate) && this.canTriggerFinale(side, c));
+    return finDrawOrEx
+      || ['draw', 'armor_draw', 'aoe_draw', 'discover', 'brawl', 'heal_and_draw', 'buff_and_draw', 'mortal_coil', 'quick_shot', 'ultimate_infestation', 'animal_companion', 'human_sacrifice', 'draw_discount', 'excavate'].includes(ef)
+      || ['draw', 'discover', 'humility_random', 'silence_random', 'add_card', 'heal_and_draw', 'highlander_wish', 'highlander_dragons', 'yogg_storm', 'cthun_blast', 'excavate', 'aoe_and_draw'].includes(bc)
       || ['random_enemy_dmg_draw'].includes(cbc);
   }
 

@@ -1,4 +1,4 @@
-// ASTRAL HEARTH — Update 6 (v5.5): Weekly Tavern Brawl (6 Special Rule Modes!)
+// ASTRAL HEARTH — Update 6 (v5.5 -> v8.0.0): Weekly Tavern Brawl (8 Special Rule Modes!)
 import { COLLECTIBLE_CARDS, DEFAULT_DECKS } from './cards.js';
 
 export const TAVERN_BRAWLS = [
@@ -61,6 +61,26 @@ export const TAVERN_BRAWLS = [
     aiDiff: 'diamond',
     firstWinGold: 150,
     firstWinDust: 100
+  },
+  {
+    id: 'finale_mania',
+    name: '🎵 피날레 광시곡',
+    badge: 'RULE 07',
+    color: '#ff9de2',
+    desc: '모든 카드의 비용이 (1) 감소(최소 0)하며, 마나 0 달성 시 추가 방어도 +2 & 카드 1장 드로우(턴당 1회)!',
+    aiDiff: 'platinum',
+    firstWinGold: 150,
+    firstWinDust: 100
+  },
+  {
+    id: 'excavate_rush',
+    name: '⛏️ 황금 광맥 러시',
+    badge: 'RULE 08',
+    color: '#ffd166',
+    desc: '매 내 턴 시작 시 자동으로 ⛏️ 발굴을 1회 진행합니다! 4단계 아제라이트 전설 보물로 전장을 지배하세요!',
+    aiDiff: 'diamond',
+    firstWinGold: 180,
+    firstWinDust: 120
   }
 ];
 

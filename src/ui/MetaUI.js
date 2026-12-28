@@ -9,7 +9,7 @@ import {
   buyOrEquipCardBack, buyOrEquipBoardSkin
 } from '../data/collectionSystem.js';
 import {
-  SEASON_PASS_TIERS, ensureSeasonPassProfile, getSeasonPassLevel, claimSeasonPassTier
+  SEASON_PASS_TIERS, MAX_PASS_LEVEL, ensureSeasonPassProfile, getSeasonPassLevel, claimSeasonPassTier
 } from '../data/seasonPassSystem.js';
 import { BGM_TRACKS } from '../audio/TavernAudio.js';
 import { renderFullCardHTML } from './cardRenderer.js';
@@ -428,7 +428,7 @@ export function exportProfileJson(profile, opts = {}) {
     ? profile
     : { ...profile, replays: undefined, matchReplays: undefined };
   const payload = {
-    version: '7.9.7',
+    version: '8.0.0',
     exportedAt: new Date().toISOString(),
     profile: profCopy,
     customCards: Array.isArray(customCards) ? customCards : []
@@ -532,7 +532,7 @@ export function renderSeasonPassScreen(hub) {
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🎖️ 여관 시즌 패스 (Lv.${info.level}/50) & 💾 데이터 백업·이전</h2>
+        <h2>🎖️ 여관 시즌 패스 (Lv.${info.level}/${MAX_PASS_LEVEL}) & 💾 데이터 백업·이전</h2>
         <div class="sub-stats">
           <span class="gold-pill">⭐ Lv.${info.level} (${info.currXp}/${info.nextXp} XP)</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>

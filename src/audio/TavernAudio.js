@@ -21,7 +21,10 @@ export const BGM_TRACKS = [
     bass: [130.81, 130.81, 196.0, 196.0, 174.61, 174.61, 196.0, 130.81] },
   { id: 'bg_accordion', name: '♟️ 전장 선술집 아코디언', tempoMs: 290, wave: 'square', cutoff: 1350,
     melody: [392.0, 440.0, 493.88, 523.25, 493.88, 440.0, 392.0, 329.63, 349.23, 392.0, 440.0, 493.88, 440.0, 392.0, 349.23, 329.63],
-    bass: [196.0, 146.83, 196.0, 146.83, 174.61, 130.81, 196.0, 146.83] }
+    bass: [196.0, 146.83, 196.0, 146.83, 174.61, 130.81, 196.0, 146.83] },
+  { id: 'expedition_delve', name: '⛏️ 성계 수정 광산', tempoMs: 310, wave: 'triangle', cutoff: 1680,
+    melody: [293.66, 369.99, 440.0, 587.33, 523.25, 440.0, 392.0, 329.63, 293.66, 369.99, 440.0, 659.25, 587.33, 493.88, 440.0, 369.99],
+    bass: [146.83, 220.0, 196.0, 146.83, 164.81, 220.0, 196.0, 146.83] }
 ];
 
 export class TavernAudio {
@@ -218,6 +221,27 @@ export class TavernAudio {
       case 'triple_golden':
         [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) =>
           this.tone(f, f * 1.02, 0.52, 'triangle', 0.2, idx * 0.06)
+        );
+        break;
+      case 'excavate':
+        this.noise(0.11, 3200, 0.22);
+        this.tone(980, 540, 0.12, 'square', 0.14);
+        [587.33, 880, 1174.66].forEach((f, idx) =>
+          this.tone(f, f * 1.02, 0.28, 'sine', 0.15, 0.04 + idx * 0.05)
+        );
+        break;
+      case 'finale':
+        [392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, idx) =>
+          this.tone(f, f * 1.015, 0.48, 'triangle', 0.18, idx * 0.045)
+        );
+        break;
+      case 'miniaturize':
+        this.tone(740, 1320, 0.12, 'sine', 0.14);
+        this.tone(1046.5, 1567.98, 0.16, 'triangle', 0.12, 0.05);
+        break;
+      case 'secret':
+        [329.63, 415.30, 523.25, 659.25].forEach((f, idx) =>
+          this.tone(f, f * 1.03, 0.34, 'sine', 0.14, idx * 0.05)
         );
         break;
       case 'board_click':
