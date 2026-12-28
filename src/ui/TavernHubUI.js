@@ -66,7 +66,8 @@ export class TavernHubUI {
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
     this.deckKwFilter = 'all'; // 'all' | 'starship' | 'infuse' | 'overkill' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
-    this.packType = 'shadows60';
+    this.packType = 'pantheon1000';
+    this.deckRenderLimit = 150;
     this.packCards = null;
     this.packBulkSummary = null;
     this.flippedIdx = new Set();
@@ -408,7 +409,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v10.2.0 SHADOWS & SECRETS · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v11.0.0 INFINITE PANTHEON 1000 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -727,7 +728,7 @@ export class TavernHubUI {
 
         <div class="deck-builder-layout">
           <div class="collection-grid">
-            ${pool.map(c => {
+            ${pool.slice(0, this.deckRenderLimit || 150).map(c => {
               const curQty = counts[c.id] || 0;
               const cap = getCardCap(c);
               const owned = getOwnedCount(this.profile, c.id);
@@ -748,6 +749,12 @@ export class TavernHubUI {
                 </div>
               `;
             }).join('')}
+            ${pool.length > (this.deckRenderLimit || 150) ? `
+              <div style="grid-column:1/-1;display:flex;justify-content:center;gap:8px;padding:10px 0;">
+                <button class="tavern-gold-btn sm" id="btn-deck-load-more">📄 카드 더 보기 (+150장 · 남은 ${pool.length - (this.deckRenderLimit || 150)}장)</button>
+                <button class="tavern-chip" id="btn-deck-load-all">전체 ${pool.length}장 모두 펼치기</button>
+              </div>
+            ` : ''}
           </div>
 
           <div class="deck-sidebar">
@@ -1130,7 +1137,8 @@ export class TavernHubUI {
         })
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
 
-      gridEl.innerHTML = filteredPool.map(c => {
+      const renderLim = this.deckRenderLimit || 150;
+      gridEl.innerHTML = filteredPool.slice(0, renderLim).map(c => {
         const curQty = liveCounts[c.id] || 0;
         const cap = getCardCap(c);
         const owned = getOwnedCount(this.profile, c.id);
@@ -1150,14 +1158,38 @@ export class TavernHubUI {
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + (filteredPool.length > renderLim ? `
+        <div style="grid-column:1/-1;display:flex;justify-content:center;gap:8px;padding:10px 0;">
+          <button class="tavern-gold-btn sm" id="btn-deck-load-more">📄 카드 더 보기 (+150장 · 남은 ${filteredPool.length - renderLim}장)</button>
+          <button class="tavern-chip" id="btn-deck-load-all">전체 ${filteredPool.length}장 모두 펼치기</button>
+        </div>
+      ` : '');
       const cntLbl = this.root.querySelector('.search-cnt-lbl');
       if (cntLbl) cntLbl.textContent = `표시: ${filteredPool.length}종`;
       gridEl.scrollTop = 0;
       bindCollectionGridHandlers(gridEl);
+      bindLoadMoreHandlers(gridEl);
+    };
+
+    const bindLoadMoreHandlers = (scope) => {
+      scope.querySelector('#btn-deck-load-more')?.addEventListener('click', () => {
+        this.deckRenderLimit = (this.deckRenderLimit || 150) + 150;
+        const gridEl = this.root.querySelector('.collection-grid');
+        const prevScroll = gridEl ? gridEl.scrollTop : 0;
+        rebuildCollectionGridInPlace();
+        if (gridEl) gridEl.scrollTop = prevScroll;
+      });
+      scope.querySelector('#btn-deck-load-all')?.addEventListener('click', () => {
+        this.deckRenderLimit = 5000;
+        const gridEl = this.root.querySelector('.collection-grid');
+        const prevScroll = gridEl ? gridEl.scrollTop : 0;
+        rebuildCollectionGridInPlace();
+        if (gridEl) gridEl.scrollTop = prevScroll;
+      });
     };
 
     bindCollectionGridHandlers(this.root);
+    bindLoadMoreHandlers(this.root);
     bindDeckRowJumpHandlers();
   }
 
@@ -1176,7 +1208,8 @@ export class TavernHubUI {
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 팩 (NEW 60종!)</button>
+            <button class="tavern-chip ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000 팩 (NEW 1,000종!)</button>
+            <button class="tavern-chip ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 팩 (60종)</button>
             <button class="tavern-chip ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 팩 (주문 100종)</button>
             <button class="tavern-chip ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300 팩 (300종)</button>
             <button class="tavern-chip ${this.packType === 'great_dark' ? 'gold' : ''}" data-pt="great_dark">🌌 끝없는 어둠 팩 (70종)</button>
@@ -1202,8 +1235,10 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'shadows60'
+              <div class="sealed-pack-emblem">${this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${this.packType === 'pantheon1000'
+                ? '🌠 사상 최대 규모 1,000장 대형 확장팩! 전 11직업×75장 + 중립 175장 (신규 주문 350장 · 하수인 553장 · 무기 52장 · 장소 45장 · 전설 120종+)! 전 슬롯 전설 35% · 마지막 칸 65%!'
+                : this.packType === 'shadows60'
                 ? '🔮 신규 비밀 15종(전용 엔진 트리거!) + 전 11직업·중립 전설 주문 24종 + 추방자 21종 = 총 60종! 전 슬롯 전설 35% · 마지막 칸 65%!'
                 : this.packType === 'grimoire100'
                 ? '📖 100% 주문 카드만 등장하는 비전 마도서 100 팩! 11직업×8장 + 중립 12장 = 총 100종 신규 주문(제련·주입·압살·피날레·발굴·추방자·우주선·전설 주문 12종)! 마지막 칸 전설 65%!'
@@ -1232,6 +1267,7 @@ export class TavernHubUI {
                 <button class="tavern-gold-btn xl" id="btn-open-pack" ${this.profile.gold < 100 ? 'disabled' : ''}>1팩 개봉 (100G)</button>
                 <button class="tavern-chip lg gold" id="btn-open-5packs" ${this.profile.gold < 500 ? 'disabled' : ''}>⚡ 5팩 연속 (500G)</button>
                 <button class="tavern-chip lg art-btn" id="btn-open-10packs" ${this.profile.gold < 1000 ? 'disabled' : ''}>🔥 10팩 폭풍 개봉 (1,000G)</button>
+                <button class="tavern-chip lg gold" id="btn-open-20packs" ${this.profile.gold < 2000 ? 'disabled' : ''}>💥 20팩 대폭발 (2,000G)</button>
               </div>
             </div>
           ` : `
@@ -1262,6 +1298,7 @@ export class TavernHubUI {
                   <button class="tavern-gold-btn" id="btn-open-another" ${this.profile.gold < 100 ? 'disabled' : ''}>1팩 더 개봉 (100G)</button>
                   <button class="tavern-chip gold" id="btn-open-5more" ${this.profile.gold < 500 ? 'disabled' : ''}>⚡ 5팩 연속 (500G)</button>
                   <button class="tavern-chip art-btn" id="btn-open-10more" ${this.profile.gold < 1000 ? 'disabled' : ''}>🔥 10팩 개봉 (1,000G)</button>
+                  <button class="tavern-chip gold" id="btn-open-20more" ${this.profile.gold < 2000 ? 'disabled' : ''}>💥 20팩 대폭발 (2,000G)</button>
                   <button class="tavern-chip" id="btn-pack-to-deck">덱 편성하러 가기</button>
                 `}
             </div>
@@ -1322,6 +1359,8 @@ export class TavernHubUI {
     this.root.querySelector('#btn-open-5more')?.addEventListener('click', () => openBulkPacks(5));
     this.root.querySelector('#btn-open-10packs')?.addEventListener('click', () => openBulkPacks(10));
     this.root.querySelector('#btn-open-10more')?.addEventListener('click', () => openBulkPacks(10));
+    this.root.querySelector('#btn-open-20packs')?.addEventListener('click', () => openBulkPacks(20));
+    this.root.querySelector('#btn-open-20more')?.addEventListener('click', () => openBulkPacks(20));
 
     this.root.querySelectorAll('[data-flip]').forEach(b => {
       b.addEventListener('click', () => {

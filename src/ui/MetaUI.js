@@ -272,7 +272,7 @@ export function renderCosmeticsScreen(hub) {
           <button class="tavern-chip sm ${clsFilter === 'neutral' ? 'gold' : ''}" data-ecls="neutral">중립</button>
         </div>
         <div class="collection-grid" id="enc-col-grid" style="flex:1;overflow-y:auto;padding-top:8px">
-          ${list.slice(0, 120).map(c => {
+          ${list.slice(0, hub.encycLimit || 120).map(c => {
             const owned = getOwnedCount(hub.profile, c.id);
             const cap = getCardCap(c);
             const isGolden = !!hub.profile.goldenCards?.[c.id];
@@ -291,6 +291,11 @@ export function renderCosmeticsScreen(hub) {
               </div>
             `;
           }).join('')}
+          ${list.length > (hub.encycLimit || 120) ? `
+            <div style="grid-column:1/-1;display:flex;justify-content:center;padding:10px 0;">
+              <button class="tavern-gold-btn sm" id="btn-enc-more">📄 도감 더 보기 (+120장 · 남은 ${list.length - (hub.encycLimit || 120)}장)</button>
+            </div>
+          ` : ''}
         </div>
       `}
     </div>
@@ -352,7 +357,8 @@ export function renderCosmeticsScreen(hub) {
       bindEncButtons(grid);
     });
   }
-  hub.root.querySelectorAll('[data-ecls]').forEach(b => b.addEventListener('click', () => { hub.encycClass = b.dataset.ecls; hub.render(); }));
+  hub.root.querySelectorAll('[data-ecls]').forEach(b => b.addEventListener('click', () => { hub.encycClass = b.dataset.ecls; hub.encycLimit = 120; hub.render(); }));
+  hub.root.querySelector('#btn-enc-more')?.addEventListener('click', () => { hub.encycLimit = (hub.encycLimit || 120) + 120; hub.render(); });
   const patchEncCard = (cid) => {
     const c = CARDS[cid];
     const wrap = hub.root.querySelector(`.col-card-wrap[data-enc-wrap="${cid}"]`);
