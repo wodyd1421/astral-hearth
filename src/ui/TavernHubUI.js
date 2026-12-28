@@ -398,7 +398,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v7.9.9 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v7.9.10 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -552,6 +552,13 @@ export class TavernHubUI {
     this.root.querySelector('#btn-go-local2p').addEventListener('click', () => { this.audio.play('card_draw'); this.open('local2p'); });
     this.root.querySelector('#btn-go-spire').addEventListener('click', () => { this.audio.play('card_draw'); this.open('spire'); });
     this.root.querySelector('#btn-go-raid').addEventListener('click', () => { this.audio.play('card_draw'); this.open('raid'); });
+    const modesStrip = this.root.querySelector('.modes-strip');
+    modesStrip?.addEventListener('wheel', (ev) => {
+      if (modesStrip.scrollWidth > modesStrip.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        modesStrip.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
     this.root.querySelector('#btn-go-quests').addEventListener('click', () => { this.audio.play('card_draw'); this.open('quests'); });
     this.root.querySelector('#btn-go-glossary').addEventListener('click', () => { this.audio.play('card_draw'); openGlossaryModal(); });
     this.root.querySelector('#btn-go-pass').addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = false; this.open('seasonpass'); });
