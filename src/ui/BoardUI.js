@@ -206,9 +206,20 @@ export class BoardUI {
         if (e.clientY < window.innerHeight * 0.74) {
           const card = this.engine.players[viewSide]?.hand.find(c => c.uid === ds.uid);
           if (card && this.engine.canPlayCard(viewSide, card)) {
+            let playTarget = null;
+            if (card.type === 'minion' && card.def?.magnetic) {
+              const dropMinEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('.hs-minion');
+              if (dropMinEl && dropMinEl.dataset.side === viewSide) {
+                const mech = this.engine.players[viewSide].board.find(m => m.uid === dropMinEl.dataset.minionUid && !m.isLocation && !m.dormantTurns && m.tribe === 'mech');
+                if (mech) playTarget = { kind: 'minion', side: viewSide, uid: mech.uid };
+              }
+              if (!playTarget && this.engine.players[viewSide].board.length >= 7) {
+                return;
+              }
+            }
             this.coachSuggestion = null;
             this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
-            const evs = this.engine.playCard(viewSide, card.uid, null);
+            const evs = this.engine.playCard(viewSide, card.uid, playTarget);
             this.render();
             this.playVisualEvents(evs);
           }
@@ -1178,8 +1189,19 @@ export class BoardUI {
         const uid = cardEl.dataset.cardUid;
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
         if (!card || (!e.canPlayCard(viewSide, card) && !e.canForgeCard(viewSide, card) && !e.canTradeCard(viewSide, card))) return;
-        const validTargets = card.def?.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : [];
-        const requiresTarget = !!(card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0));
+        const mechTargets = (card.type === 'minion' && card.def?.magnetic)
+          ? e.players[viewSide].board
+              .filter(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech')
+              .map(m => ({ kind: 'minion', side: viewSide, uid: m.uid }))
+          : [];
+        const fullBoardMagnetic = e.players[viewSide].board.length >= 7 && mechTargets.length > 0;
+        const validTargets = card.def?.needsTarget
+          ? e.getValidSpellTargets(viewSide, card.def.targetFilter)
+          : (fullBoardMagnetic ? mechTargets : []);
+        const requiresTarget = !!(
+          (card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0)) ||
+          fullBoardMagnetic
+        );
         this.dragState = {
           kind: 'card', uid: card.uid, startX: ev.clientX, startY: ev.clientY, active: false,
           needsTarget: requiresTarget,

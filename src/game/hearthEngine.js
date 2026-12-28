@@ -1766,6 +1766,10 @@ export class HearthEngine {
     if (!this.canPlayCard(side, card)) return [];
 
     const effCost = this.getEffectiveCardCost(side, card);
+    const magHost = (card.type === 'minion' && card.def?.magnetic && target?.kind === 'minion' && target.side === side)
+      ? p.board.find(x => x.uid === target.uid && !x.isLocation && !x.dormantTurns && x.tribe === 'mech')
+      : null;
+    if (card.type === 'minion' && p.board.length >= 7 && !magHost) return false;
     const isCombo = p.cardsPlayedThisTurn > 0;
     const isOutcast = !!(card.def?.outcast && (idx === 0 || idx === p.hand.length - 1));
     p.mana -= effCost;
@@ -4557,7 +4561,13 @@ export class HearthEngine {
         }
 
         let target = null;
-        if (pick.def.needsTarget) {
+        if (pick.type === 'minion' && pick.def?.magnetic) {
+          const mechs = ai.board.filter(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech');
+          if (mechs.length > 0 && (ai.board.length >= 7 || mechs.some(m => m.attacksLeft > 0))) {
+            const bestMech = [...mechs].sort((a, b) => ((b.attacksLeft > 0 ? 10 : 0) + b.atk + b.hp) - ((a.attacksLeft > 0 ? 10 : 0) + a.atk + a.hp))[0];
+            target = { kind: 'minion', side, uid: bestMech.uid };
+          }
+        } else if (pick.def.needsTarget) {
           const valid = this.getValidSpellTargets(side, pick.def.targetFilter);
           if (valid.length === 0) {
             target = null;
@@ -5370,6 +5380,11 @@ export class HearthEngine {
     if (act.kind === 'play_card') {
       const c = me.hand.find(x => x.uid === act.cardUid);
       if (!c || !this.canPlayCard(side, c)) return false;
+      if (c.type === 'minion' && me.board.length >= 7) {
+        const hasMagHost = !!(c.def?.magnetic && act.target?.kind === 'minion' && act.target.side === side
+          && me.board.some(m => m.uid === act.target.uid && !m.isLocation && !m.dormantTurns && m.tribe === 'mech'));
+        if (!hasMagHost) return false;
+      }
       if (c.def.needsTarget && act.target?.kind === 'minion') {
         const tgtSide = this.players[act.target.side];
         if (!tgtSide?.board.some(m => m.uid === act.target.uid && !m.isLocation)) return false;

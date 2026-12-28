@@ -1715,7 +1715,7 @@ export class TavernHubUI {
           zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('dragover'); handleFile(zone.dataset.dropKey, e.dataTransfer?.files?.[0]); });
         });
         grid.querySelectorAll('[data-reset-key]').forEach(btn => btn.addEventListener('click', async () => {
-          await customArt.resetKey(btn.dataset.resetKey);
+          await customArt.removeImage(btn.dataset.resetKey);
           this.audio.play('card_draw');
           this.render();
         }));
@@ -1979,7 +1979,7 @@ export class TavernHubUI {
           </div>
           <div class="deck-sidebar">
             ${(() => {
-              const doc = analyzeDeck(deck, this.selectedClass);
+              const doc = analyzeDeck(run.deck, run.classId);
               return `
                 <div class="deck-doctor-box grade-${doc.grade}">
                   <div class="dd-head">
