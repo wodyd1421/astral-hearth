@@ -387,6 +387,7 @@ export class HearthEngine {
         perks,
         weapon: null, // { id, name, atk, dur, art, onAttackHeal, gorehowl, deathrattle, overkill }
         tempHeroAtk: 0,
+        nextTurnHeroAtk: 0,
         heroAttacksLeft: 0,
         heroAttackedThisTurn: false,
         heroFrozen: false,
@@ -548,7 +549,7 @@ export class HearthEngine {
         mana: st.mana ?? 10, maxMana: st.mana ?? 10,
         turnsTaken: 1, fatigue: 0,
         perks: { bonusStartMana: 0, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 },
-        weapon: null, tempHeroAtk: 0, heroAttacksLeft: 0, heroAttackedThisTurn: false,
+        weapon: null, tempHeroAtk: 0, nextTurnHeroAtk: 0, heroAttacksLeft: 0, heroAttackedThisTurn: false,
         heroFrozen: false, bleedDmg: 0, bleedTurns: 0, immuneThisTurn: false,
         heroPowerUsed: false, cardsPlayedThisTurn: 0, spellsCastTotal: 0,
         nextSpellDiscount: 0, enemySpellTax: 0, jadeCounter: 0, cthunBonus: 0,
@@ -1760,8 +1761,12 @@ export class HearthEngine {
     const idx = p.secrets.indexOf(secretId);
     if (idx < 0) return false;
     p.secrets.splice(idx, 1);
+    this._planCache = null;
     const secretName = SECRET_NAMES[secretId] || secretId;
-    if (!this.isSearchSim) this.matchStats.secretsTriggered += 1;
+    if (!this.isSearchSim) {
+      this.matchStats.secretsTriggered += 1;
+      this.addHistory(`❓ 비밀 발동! [${secretName}]${bannerSubtext ? ` — ${bannerSubtext}` : ''}`);
+    }
     this.emit({ type: 'secret_trigger', side: ownerSide, secretId, secretName });
     if (bannerSubtext !== null) {
       this.emit({ type: 'banner', text: `비밀 발동: ${secretName}!`, subtext: bannerSubtext });
@@ -1803,11 +1808,13 @@ export class HearthEngine {
     p.heroPowerUsed = false;
     p.cardsPlayedThisTurn = 0;
     p.finaleManiaUsedThisTurn = false;
-    p.tempHeroAtk = 0;
+    p.tempHeroAtk = p.nextTurnHeroAtk || 0;
+    p.nextTurnHeroAtk = 0;
     p.nextSpellDiscount = 0;
     p.immuneThisTurn = false;
     p.heroAttackedThisTurn = false;
-    p.heroAttacksLeft = p.weapon && !p.heroFrozen ? (p.weapon.windfury ? 2 : 1) : 0;
+    const startHeroAtk = (p.weapon ? p.weapon.atk : 0) + p.tempHeroAtk;
+    p.heroAttacksLeft = (startHeroAtk > 0 && !p.heroFrozen) ? (p.weapon?.windfury ? 2 : 1) : 0;
     p.playedElementalLastTurn = !!p.playedElementalThisTurn;
     p.playedElementalThisTurn = false;
 
@@ -2451,9 +2458,9 @@ export class HearthEngine {
 
       // Enemy Secret: Fel Sigil Trap! (Demon Hunter)
       if (opp.secrets.includes('fel_sigil_trap')) {
-        this.triggerSecret(oppSide, 'fel_sigil_trap', '모든 적 하수인 피해 2 & 내 영웅 공격력 +2!');
+        this.triggerSecret(oppSide, 'fel_sigil_trap', '모든 적 하수인 피해 2 & 다음 내 턴 영웅 공격력 +2!');
         for (const pm of [...p.board]) { if (!pm.isLocation && !pm.dormantTurns) this.damageMinion(side, pm, 2, oppSide, false); }
-        opp.tempHeroAtk = (opp.tempHeroAtk || 0) + 2;
+        opp.nextTurnHeroAtk = (opp.nextTurnHeroAtk || 0) + 2;
         this.resolveDeaths();
       }
 
@@ -2544,7 +2551,6 @@ export class HearthEngine {
       // Enemy Secret: Counterspell!
       if (opp.secrets.includes('counterspell')) {
         this.triggerSecret(oppSide, 'counterspell', `[${card.name}] 주문이 무효화되었습니다!`);
-        this.addHistory(`비밀 [마법 차단] → [${card.name}] 무효화!`);
         return this.flushEvents();
       }
 
@@ -5572,6 +5578,7 @@ export class HearthEngine {
       perks: p.perks,
       weapon: p.weapon ? { ...p.weapon, overkill: p.weapon.overkill ? { ...p.weapon.overkill } : null } : null,
       tempHeroAtk: p.tempHeroAtk || 0,
+      nextTurnHeroAtk: p.nextTurnHeroAtk || 0,
       heroAttacksLeft: p.heroAttacksLeft,
       heroAttackedThisTurn: !!p.heroAttackedThisTurn,
       heroFrozen: p.heroFrozen,
@@ -5587,7 +5594,7 @@ export class HearthEngine {
       enemySpellTax: p.enemySpellTax || 0,
       jadeCounter: p.jadeCounter || 0,
       cthunBonus: p.cthunBonus || 0,
-      secrets: [...(p.secrets || [])],
+      secrets: p.side === c._searchSide ? [...(p.secrets || [])] : [], // Zero-peek: NEVER cheat by reading opponent's hidden secrets!
       graveyard: [...(p.graveyard || [])],
       corpses: p.corpses || 0,
       excavateTier: p.excavateTier || 0,

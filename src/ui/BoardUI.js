@@ -432,16 +432,16 @@ export class BoardUI {
       ice_barrier: '만년설 얼음 보호막 (영웅 피격 시 방어도 +8)',
       spellbender_ward: '주문 복사 결계 (적 주문 시전 시 1장 복사)',
       potion_of_polymorph: '양 변이 물약 (적 하수인 소환 시 1/1 양 변이)',
-      avenge: '성전의 복수 (아군 사망 시 무작위 아군 +3/+2)',
-      oh_my_yogg: '이럴 수가! (적 주문 무효화 & 무작위 변질)',
-      redemption: '천상의 구원 (아군 사망 시 체력 1로 즉시 부활)',
+      avenge: '성전의 복수 (아군 사망 시 무작위 아군 +3/+2 & 천보)',
+      oh_my_yogg: '이럴 수가! (적 주문 시 적 영웅 3딜 & 아군 전체 +1/+1)',
+      redemption: '천상의 구원 (아군 사망 시 체력 1·천보로 즉시 부활)',
       snipe: '정밀 저격 사격 (적 하수인 소환 시 4피해)',
       cat_trick: '그림자 표범 마술 (적 주문 시 4/2 은신 소환)',
       venomstrike_trap: '맹독 뱀 함정 (하수인 피격 시 2/3 독성 소환)',
-      plagiarize: '암시장 표절술 (상대 카드 1장 복사 획득)',
+      plagiarize: '암시장 표절술 (적 주문 시 상대 직업 카드 2장 강탈 · 비용 -1)',
       bamboozle: '환영 기만술 (아군 하수인 피격 시 +3/+3 & 천보)',
-      evasion_veil: '회피의 그림자 장막 (영웅 피격 시 이번 턴 면역)',
-      fel_sigil_trap: '지옥 인장 함정 (적 하수인 소환 시 적 전체 3딜)',
+      evasion_veil: '회피의 그림자 장막 (영웅 피해 직후 이번 턴 면역 & 1드로우)',
+      fel_sigil_trap: '지옥 인장 함정 (적 하수인 시 적 전체 2딜 & 다음 내 턴 영웅 공+2)',
       astral_mirror_ward: '성계 반사 결계 (영웅 피격 시 방어도 +6 & 4반사)'
     };
     const customBg = customArt.resolveBoardBg();
@@ -604,7 +604,7 @@ export class BoardUI {
           </div>
           <div class="hr-list">
             ${e.history.slice(0, this.historyExpanded ? 28 : 9).map(h => {
-              const ic = h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
+              const ic = h.msg.includes('비밀') ? '❓' : h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
               const isEnemyAct = h.msg.startsWith(en.heroName);
               const isHpAct = h.msg.includes('영웅 능력');
               return `<div class="hr-item ${isEnemyAct ? 'is-enemy' : 'is-player'} ${isHpAct ? 'is-hp' : ''}" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
