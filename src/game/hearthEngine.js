@@ -2206,8 +2206,14 @@ export class HearthEngine {
 
   summonJadeGolem(side) {
     const p = this.players[side];
+    if (p.board.length >= 7) {
+      if (!this.isSearchSim) {
+        this.emit({ type: 'board_full_summon', side, name: '비취 골렘' });
+        this.addHistory(`⚠️ 전장이 가득 차서 [비취 골렘] 소환 실패! (7/7)`);
+      }
+      return null;
+    }
     p.jadeCounter = Math.min(30, (p.jadeCounter || 0) + 1);
-    if (p.board.length >= 7) return null;
     const sz = p.jadeCounter;
     const ci = this.makeCardInstance('tok_jade');
     ci.cost = Math.min(10, sz);
@@ -4521,7 +4527,13 @@ export class HearthEngine {
 
   summonToken(side, tokenId) {
     const p = this.players[side];
-    if (p.board.length >= 7) return null;
+    if (p.board.length >= 7) {
+      if (!this.isSearchSim) {
+        const tokName = CARDS[tokenId]?.name || '하수인';
+        this.emit({ type: 'board_full_summon', side, name: tokName });
+      }
+      return null;
+    }
     const ci = this.makeCardInstance(tokenId);
     if (!ci) return null;
     const m = this.makeMinionInstance(ci, side);

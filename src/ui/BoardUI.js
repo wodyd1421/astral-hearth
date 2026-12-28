@@ -107,6 +107,7 @@ export class BoardUI {
     this.showPuzzleHint = false;
     this.coachSuggestion = null;
     this.titanModalUid = null;
+    this.confirmFullBoardLocUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
@@ -323,6 +324,7 @@ export class BoardUI {
     this.mobileToolsOpen = false;
     this.coachSuggestion = null;
     this.titanModalUid = null;
+    this.confirmFullBoardLocUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
@@ -694,11 +696,14 @@ export class BoardUI {
           <div class="hs-board-row player" id="hs-board-player">
             ${pl.board.length ? pl.board.map(m => {
               const canLoc = isPlayerTurn && e.canActivateLocation(viewSide, m);
+              const locWarn = canLoc ? this.getLocationSummonWarning(m, pl.board.length) : null;
               const canTitan = isPlayerTurn && e.canUseTitanAbility(viewSide, m);
               const canAtk = isPlayerTurn && !m.isLocation && !canTitan && m.attacksLeft > 0 && !m.frozen && m.atk > 0 && e.getValidAttackTargets(viewSide, m.rushTurnOnly).length > 0;
               return renderBoardMinionHTML(m, viewSide, {
                 canAttack: canAtk,
                 canActivateLoc: canLoc,
+                locFullWarn: locWarn,
+                locConfirming: canLoc && this.confirmFullBoardLocUid === m.uid,
                 canUseTitan: canTitan,
                 isTargetable: isTargetable('minion', viewSide, m.uid),
                 isSelected: (this.targeting?.mode === 'attack_minion' && this.targeting?.sourceUid === m.uid) || (this.coachSuggestion?.highlightUid === m.uid)
@@ -1427,6 +1432,15 @@ export class BoardUI {
         if (side === viewSide && el.classList.contains('is-location')) {
           const loc = e.players[viewSide].board.find(x => x.uid === uid);
           if (loc && e.canActivateLocation(viewSide, loc)) {
+            const warnName = this.getLocationSummonWarning(loc, e.players[viewSide].board.length);
+            if (warnName && this.confirmFullBoardLocUid !== loc.uid) {
+              this.confirmFullBoardLocUid = loc.uid;
+              this.audio.play('shield_pop');
+              this.showBoardToast(`⚠️ 전장이 가득 찼습니다 (${e.players[viewSide].board.length}/7)! 지금 [${loc.name}] 발동 시 [${warnName}]이(가) 소환되지 않습니다. 그래도 발동하려면 한 번 더 클릭!`, 'warn');
+              this.render();
+              return;
+            }
+            this.confirmFullBoardLocUid = null;
             this.audio.play('spell_cast');
             const evs = e.activateLocation(viewSide, uid);
             this.render();
@@ -1434,6 +1448,7 @@ export class BoardUI {
           }
           return;
         }
+        if (this.confirmFullBoardLocUid) this.confirmFullBoardLocUid = null;
 
         // Titan Ability Modal Click!
         if (side === viewSide) {
@@ -1538,6 +1553,7 @@ export class BoardUI {
   async onClickEndTurn() {
     const viewSide = this.getActiveViewSide();
     if (this.engine.phase !== 'playing' || this.engine.activeSide !== viewSide || this.aiRunning || this.local2PHandoff) return;
+    this.confirmFullBoardLocUid = null;
     this.cancelTargeting();
 
     // In 1-turn Puzzle Lab, ending turn without solving = defeat!
@@ -1825,6 +1841,12 @@ export class BoardUI {
       } else if (ev.type === 'buff') {
         const pos = this.findTargetCenter('minion', ev.side, ev.uid);
         this.spawnFloatAt(pos.x, pos.y, ev.text, 'buff');
+      } else if (ev.type === 'board_full_summon') {
+        if (ev.side === this.getActiveViewSide()) {
+          const pos = this.findTargetCenter('hero', ev.side);
+          this.spawnFloatAt(pos.x, pos.y - 46, `⚠️ 전장 가득! [${ev.name}] 소환 불가`, 'shield');
+          this.showBoardToast(`⚠️ 전장이 가득 차서 (7/7) [${ev.name}]이(가) 소환되지 않았습니다!`, 'warn');
+        }
       } else if (ev.type === 'banner') {
         this.showTurnBanner(ev.text, ev.subtext);
       }
@@ -2191,6 +2213,10 @@ export class BoardUI {
       const mNotes = [];
       if (m.isLocation) {
         mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`);
+        const locWarn = this.getLocationSummonWarning(m, this.engine.players[side]?.board?.length || 0);
+        if (locWarn && side === this.getActiveViewSide()) {
+          mNotes.push(`⚠️ 전장 가득 (${this.engine.players[side].board.length}/7)! 지금 발동 시 [${locWarn}]이(가) 소환되지 않습니다!`);
+        }
       }
       if (isJadeRelated) {
         const nextJade = Math.min(30, (this.engine.players[side]?.jadeCounter || 0) + 1);
@@ -2341,6 +2367,20 @@ export class BoardUI {
         return { card, keywords: kws, extraNote: '' };
       }, true);
     });
+  }
+
+  getLocationSummonWarning(loc, boardLen) {
+    if (!loc?.isLocation) return null;
+    const t = loc.locEffect?.type;
+    if (t === 'loc_world_tree' && boardLen >= 7) return '비취 골렘';
+    if (t === 'loc_beast_nest' && boardLen >= 7) return '2/1 돌진 사냥개';
+    if (t === 'loc_void_portal' && boardLen >= 7) return '3/2 임프';
+    if (t === 'loc_icecrown_spire' && boardLen >= 7) return '2/2 해골 기사';
+    if (t === 'loc_black_temple') {
+      if (boardLen >= 7) return '1/1 일리다리 2기';
+      if (boardLen === 6) return '1/1 일리다리 1기 (빈칸 1칸뿐)';
+    }
+    return null;
   }
 
   toggleAiSpeed() {

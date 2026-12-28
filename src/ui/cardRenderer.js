@@ -112,14 +112,24 @@ export function renderFullCardHTML(card, opts = {}) {
 }
 
 export function renderBoardMinionHTML(m, side, opts = {}) {
-  const { canAttack = false, isTargetable = false, isSelected = false, canActivateLoc = false, canUseTitan = false } = opts;
+  const { canAttack = false, isTargetable = false, isSelected = false, canActivateLoc = false, canUseTitan = false, locFullWarn = null, locConfirming = false } = opts;
   if (m.isLocation) {
     const ready = canActivateLoc && m.cooldown === 0 && m.dur > 0;
+    const topLabel = m.cooldown > 0
+      ? '⏳ 쿨타임'
+      : (ready && locConfirming)
+        ? '⚠️ 재클릭 발동'
+        : (ready && locFullWarn)
+          ? '⚠️ 전장 가득!'
+          : '⚡ 클릭 발동';
+    const warnTip = (ready && locFullWarn)
+      ? ` · ⚠️ 전장이 가득 차서 지금 발동 시 [${locFullWarn}] 소환 불가!`
+      : '';
     return `
-      <div class="hs-minion is-location ${ready ? 'loc-ready can-attack' : 'loc-cooling'}"
+      <div class="hs-minion is-location ${ready ? 'loc-ready can-attack' : 'loc-cooling'} ${ready && locFullWarn ? 'loc-full-warn' : ''} ${ready && locConfirming ? 'loc-confirming' : ''}"
            data-minion-uid="${m.uid}" data-loc-uid="${m.uid}" data-side="${side}"
-           title="🏛️ 장소 [${m.name}] (남은 내구도 ${m.dur}/${m.maxDur}) — ${m.cooldown > 0 ? '다음 턴 재사용 가능' : '클릭하여 장소 효과 발동!'}">
-        <div class="loc-frame-top">🏛️ ${m.cooldown > 0 ? '⏳ 쿨타임' : '⚡ 클릭 발동'}</div>
+           title="🏛️ 장소 [${m.name}] (남은 내구도 ${m.dur}/${m.maxDur}) — ${m.cooldown > 0 ? '다음 턴 재사용 가능' : '클릭하여 장소 효과 발동!'}${warnTip}">
+        <div class="loc-frame-top">🏛️ ${topLabel}</div>
         <div class="hs-minion-oval loc-oval">
           <img src="${customArt.resolveCardArt(m.id, m.art)}" alt="${m.name}" draggable="false">
         </div>

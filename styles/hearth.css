@@ -3714,3 +3714,26 @@ input[type="range"]::-moz-range-thumb {
   .lobby-matchup-bar { padding: 4px 8px; font-size: 0.66rem; gap: 5px; }
   .strip-nav-btn { width: 24px; height: 28px; font-size: 0.95rem; }
 }
+
+/* Full-Board Location Summon Warning Highlight */
+.hs-minion.is-location.loc-full-warn .hs-minion-oval {
+  border-color: #ffae2b !important;
+  box-shadow: 0 0 18px rgba(255, 174, 43, 0.78) !important;
+}
+.hs-minion.is-location.loc-full-warn .loc-frame-top {
+  background: linear-gradient(90deg, #8a4208, #e68a14);
+  color: #fff6d6;
+  border-color: #ffd670;
+}
+.hs-minion.is-location.loc-confirming {
+  animation: tauntBlockShake 0.45s ease;
+}
+.hs-minion.is-location.loc-confirming .hs-minion-oval {
+  border-color: #ff5268 !important;
+  box-shadow: 0 0 24px rgba(255, 82, 104, 0.92) !important;
+}
+.hs-minion.is-location.loc-confirming .loc-frame-top {
+  background: linear-gradient(90deg, #9c1428, #e63950);
+  color: #fff;
+  border-color: #ffb8c2;
+}
