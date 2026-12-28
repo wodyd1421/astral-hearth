@@ -118,7 +118,7 @@ export function buildBrawlDeck(brawlId, classId, playerDeckIds = null) {
     }
     return out;
   }
-  if (playerDeckIds && playerDeckIds.length >= 10) {
+  if (playerDeckIds && playerDeckIds.length >= 1) {
     return [...playerDeckIds];
   }
   const deck = [...(DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage)];

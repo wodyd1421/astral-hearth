@@ -408,7 +408,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v10.0.0 COSMOS 300 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v10.0.1 COSMOS 300 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -424,7 +424,7 @@ export class TavernHubUI {
             <button class="tavern-chip" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
             <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/80${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
             <button class="tavern-chip ${unclaimedCnt > 0 ? 'gold pulse-glow' : ''}" id="btn-go-quests">📜 퀘스트·업적${unclaimedCnt > 0 ? ` (${unclaimedCnt}!)` : ''}</button>
-            <button class="tavern-chip" id="btn-go-deck">내 덱 편성 (${deckCount}/30)</button>
+            <button class="tavern-chip ${deckCount < 30 ? 'gold' : ''}" id="btn-go-deck">내 덱 편성 (${deckCount}/30)</button>
             <button class="tavern-chip gold" id="btn-go-packs">카드팩 (${colProg.ownedExp}/${colProg.totalExp})</button>
             <button class="tavern-chip" id="btn-go-cosmetics">📚 도감·뒷면</button>
             <button class="tavern-chip" id="btn-go-replay">🎞️ 리플레이 (${replayCnt})</button>
@@ -582,6 +582,13 @@ export class TavernHubUI {
     this.root.querySelector('#btn-go-forge').addEventListener('click', () => { this.audio.play('card_draw'); this.open('forge'); });
     this.root.querySelector('#btn-go-art').addEventListener('click', () => { this.audio.play('card_draw'); this.open('art'); });
     this.root.querySelector('#btn-start-duel').addEventListener('click', () => {
+      const activeDeck = this.profile.customDecks[this.selectedClass] || [];
+      if (activeDeck.length === 0) {
+        this.deckCodeMsg = '⚠️ 덱에 카드가 0장입니다! 카드를 1장 이상 넣은 뒤 대전해 주세요.';
+        this.audio.play('card_draw');
+        this.open('deck');
+        return;
+      }
       this.audio.init();
       this.audio.play('legendary');
       this.onStartMatch(this.createMatchOptions());
@@ -884,11 +891,8 @@ export class TavernHubUI {
       this.render();
     });
     this.root.querySelector('#btn-deck-done').addEventListener('click', () => {
-      if (curSlot.cards.length !== 30) {
-        curSlot.cards = autoFillDeck(this.profile, this.selectedClass, curSlot.cards);
-        this.profile.customDecks[this.selectedClass] = curSlot.cards;
-        this.saveProfile();
-      }
+      this.profile.customDecks[this.selectedClass] = curSlot.cards;
+      this.saveProfile();
       this.deckCodeMsg = '';
       this.audio.play('end_turn');
       this.open('lobby');

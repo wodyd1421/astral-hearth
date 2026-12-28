@@ -111,7 +111,7 @@ export function ensureMetaProfile(profile) {
   for (const [clsId, defDeck] of Object.entries(DEFAULT_DECKS)) {
     if (clsId === 'boss_lich') continue;
     if (!Array.isArray(profile.deckSlots[clsId]) || profile.deckSlots[clsId].length < 3) {
-      const existing = Array.isArray(profile.customDecks?.[clsId]) && profile.customDecks[clsId].length === 30
+      const existing = Array.isArray(profile.customDecks?.[clsId])
         ? [...profile.customDecks[clsId]]
         : [...defDeck];
       profile.deckSlots[clsId] = [

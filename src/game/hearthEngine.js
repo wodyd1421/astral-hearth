@@ -343,7 +343,7 @@ export class HearthEngine {
       const defaultIds = prof
         ? buildAiDeckForTier(classId, prof.deckTier || 'gold')
         : (DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage);
-      const deckIds = shuffle(customDeck && customDeck.length >= 10 ? customDeck : defaultIds);
+      const deckIds = shuffle(customDeck && customDeck.length >= 1 ? customDeck : defaultIds);
       const isBoss = cls.id === 'boss_lich' || !!bossOv;
       const perks = prof?.perks ? { ...prof.perks } : { bonusStartMana: 0, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 };
       const relSet = new Set(relicsList || []);

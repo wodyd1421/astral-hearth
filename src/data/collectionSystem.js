@@ -78,7 +78,7 @@ export function ensureCollectionProfile(profile) {
   if (!profile.customDecks) profile.customDecks = {};
   for (const [clsId, deck] of Object.entries(DEFAULT_DECKS)) {
     if (clsId === 'boss_lich') continue;
-    if (!Array.isArray(profile.customDecks[clsId]) || profile.customDecks[clsId].length !== 30) {
+    if (!Array.isArray(profile.customDecks[clsId])) {
       profile.customDecks[clsId] = [...deck];
     }
   }

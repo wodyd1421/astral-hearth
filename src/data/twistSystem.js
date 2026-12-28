@@ -62,7 +62,7 @@ export function ensureTwistProfile(profile) {
 }
 
 export function buildTwistDeck(formatId, classId = 'mage', customDeckIds = null) {
-  const base = (Array.isArray(customDeckIds) && customDeckIds.length >= 10)
+  const base = (Array.isArray(customDeckIds) && customDeckIds.length >= 1)
     ? [...customDeckIds]
     : [...(DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage)];
 
