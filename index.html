@@ -12,17 +12,27 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles/hearth.css?v=797" />
+  <link rel="stylesheet" href="./styles/hearth.css?v=798" />
 </head>
 <body>
   <div id="app-root"></div>
-  <script type="module" src="./src/main.js?v=797"></script>
+  <script type="module" src="./src/main.js?v=798"></script>
   <script>
     if ('serviceWorker' in navigator &&
         location.protocol === 'https:' &&
         location.hostname !== 'appassets.astralhearth.local') {
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) {
+          reloaded = true;
+          location.reload();
+        }
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=798', { updateViaCache: 'none' })
+          .then((reg) => reg.update().catch(() => {}))
+          .catch(() => {});
       });
     }
   </script>

@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v7.9.7)
-const CACHE_NAME = 'astral-hearth-v797';
+// ASTRAL HEARTH PWA Service Worker (v7.9.8 — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v798';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=797',
-  './src/main.js?v=797',
+  './styles/hearth.css?v=798',
+  './src/main.js?v=798',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];
@@ -13,7 +13,9 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+      .then((cache) => Promise.all(
+        CORE_ASSETS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => r.ok && cache.put(u, r)).catch(() => {}))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -26,7 +28,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for HTML/JS/CSS (always fresh updates), Cache-first for images (fast & offline!)
+// Images: Cache-first (fast & offline). HTML/JS/CSS/JSON: Network-first with cache:'no-cache' (bypasses GH Pages 10-min HTTP cache!)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -51,7 +53,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(req)
+    fetch(new Request(req.url, { cache: 'no-cache' }))
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
