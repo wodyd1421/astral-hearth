@@ -11,8 +11,10 @@ export const QUEST_POOL = [
   { id: 'q_dk_1',     title: '어둠의 각성',        desc: '👑 전설 영웅 교체 카드 1회 변신',    stat: 'heroTransforms', target: 1,  gold: 180, dust: 80 },
   { id: 'q_mode_1',   title: '새로운 전장',        desc: '투기장 또는 보스 원정 1회 승리',    stat: 'specialWins',    target: 1,  gold: 180, dust: 80 },
   { id: 'q_dmg_80',   title: '파괴의 화신',        desc: '적 영웅에게 누적 피해 80 달성',     stat: 'heroDamageDealt',target: 80, gold: 150, dust: 50 },
-  { id: 'q_excavate_4', title: '성계 광맥 탐사',    desc: '전투 중 ⛏️ 발굴 4회 달성',           stat: 'excavates',      target: 4,  gold: 160, dust: 70 },
-  { id: 'q_finale_4',   title: '완벽한 마나 조율',  desc: '전투 중 🎵 피날레 4회 발동',         stat: 'finales',        target: 4,  gold: 160, dust: 70 }
+  { id: 'q_excavate_4', title: '성계 광맥 탐사',    desc: '전투 중 ⛏️ 발굴 4회 달성',           stat: 'excavates',         target: 4,  gold: 160, dust: 70 },
+  { id: 'q_finale_4',   title: '완벽한 마나 조율',  desc: '전투 중 🎵 피날레 4회 발동',         stat: 'finales',           target: 4,  gold: 160, dust: 70 },
+  { id: 'q_starship_2', title: '성계 함대 사령관',  desc: '전투 중 🚀 우주선 2회 발사',         stat: 'starshipsLaunched', target: 2,  gold: 180, dust: 80 },
+  { id: 'q_infuse_3',   title: '나스리아 영혼 주입', desc: '전투 중 🩸✨ 주입 3회 완료',        stat: 'infusedTriggered',  target: 3,  gold: 170, dust: 80 }
 ];
 
 export const ACHIEVEMENTS = [
@@ -38,7 +40,11 @@ export const ACHIEVEMENTS = [
   { id: 'ach_golden_hero',icon: '👑', name: '황금 영웅 탄생',     desc: '아무 직업이나 누적 50승 황금 영웅!', gold: 1000, dust: 800, check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) },
   { id: 'ach_excavate_4', icon: '⛏️', name: '아제라이트 채굴왕',  desc: '누적 ⛏️ 발굴 4회 달성',              gold: 260, dust: 160, check: (p) => (p.combatStats.excavates || 0) >= 4 },
   { id: 'ach_finale_5',   icon: '🎵', name: '피날레 거장',        desc: '누적 🎵 피날레 5회 발동',            gold: 260, dust: 160, check: (p) => (p.combatStats.finales || 0) >= 5 },
-  { id: 'ach_col_850',    icon: '🏛️', name: '태고의 대수집가',    desc: '수집 가능 카드 850종 이상 보유!',    gold: 900, dust: 700, check: (p) => getCollectionProgress(p).ownedAll >= 850 }
+  { id: 'ach_col_850',    icon: '🏛️', name: '태고의 대수집가',    desc: '수집 가능 카드 850종 이상 보유!',    gold: 900, dust: 700, check: (p) => getCollectionProgress(p).ownedAll >= 850 },
+  { id: 'ach_starship_1', icon: '🚀', name: '엑소다르 출격!',     desc: '🚀 성계 우주선 1회 발사 성공!',      gold: 250, dust: 150, check: (p) => (p.combatStats.starshipsLaunched || 0) >= 1 },
+  { id: 'ach_infuse_5',   icon: '🩸', name: '영혼 주입 대가',     desc: '누적 🩸✨ 주입 5회 완료!',           gold: 280, dust: 180, check: (p) => (p.combatStats.infusedTriggered || 0) >= 5 },
+  { id: 'ach_overkill_5', icon: '💥', name: '압도적 압살자',      desc: '누적 💥⚔️ 압살 5회 발동!',          gold: 280, dust: 180, check: (p) => (p.combatStats.overkillsTriggered || 0) >= 5 },
+  { id: 'ach_col_920',    icon: '🌠', name: '끝없는 어둠 마스터', desc: '수집 가능 카드 920종 이상 보유!',    gold: 1000, dust: 800, check: (p) => getCollectionProgress(p).ownedAll >= 920 }
 ];
 
 export const PROFILE_TITLES = [
@@ -58,7 +64,10 @@ export const PROFILE_TITLES = [
   { id: 'librarian', label: '📚 우주 대도서관장', check: (p) => getCollectionProgress(p).ownedAll >= 600 },
   { id: 'golden_lord', label: '✨ 황금 영웅 군주', check: (p) => Object.values(p.combatStats?.byClass || {}).some(c => (c.wins || 0) >= 50) },
   { id: 'expedition_miner', label: '⛏️ 성계 대발굴가', check: (p) => (p.combatStats?.excavates || 0) >= 4 },
-  { id: 'finale_maestro', label: '🎵 피날레 마에스트로', check: (p) => (p.combatStats?.finales || 0) >= 5 }
+  { id: 'finale_maestro', label: '🎵 피날레 마에스트로', check: (p) => (p.combatStats?.finales || 0) >= 5 },
+  { id: 'starship_captain', label: '🚀 성계 우주선 선장', check: (p) => (p.combatStats?.starshipsLaunched || 0) >= 1 },
+  { id: 'soul_infuser', label: '🩸 나스리아 영혼 주입가', check: (p) => (p.combatStats?.infusedTriggered || 0) >= 5 },
+  { id: 'twist_master', label: '🌌 아스트랄 트위스트 거장', check: (p) => (p.twist?.wins || 0) >= 1 }
 ];
 
 export function getClassMastery(profile, classId) {
@@ -81,10 +90,11 @@ export function ensureMetaProfile(profile) {
       voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0,
       specialWins: 0, heroDamageDealt: 0,
       excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0,
+      starshipsLaunched: 0, infusedTriggered: 0, overkillsTriggered: 0,
       byClass: {}
     };
   }
-  for (const k of ['excavates', 'minisPlayed', 'finales', 'secretsTriggered']) {
+  for (const k of ['excavates', 'minisPlayed', 'finales', 'secretsTriggered', 'starshipsLaunched', 'infusedTriggered', 'overkillsTriggered']) {
     if (typeof profile.combatStats[k] !== 'number') profile.combatStats[k] = 0;
   }
   if (!profile.combatStats.byClass) profile.combatStats.byClass = {};
@@ -150,7 +160,10 @@ export function applyMatchStatsToQuests(profile, matchStats = {}, didWin = false
     excavates: matchStats.excavates || 0,
     minisPlayed: matchStats.minisPlayed || 0,
     finales: matchStats.finales || 0,
-    secretsTriggered: matchStats.secretsTriggered || 0
+    secretsTriggered: matchStats.secretsTriggered || 0,
+    starshipsLaunched: matchStats.starshipsLaunched || 0,
+    infusedTriggered: matchStats.infusedTriggered || 0,
+    overkillsTriggered: matchStats.overkillsTriggered || 0
   };
   for (const [k, v] of Object.entries(delta)) {
     cs[k] = (cs[k] || 0) + v;

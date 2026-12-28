@@ -3,7 +3,7 @@ import { COLLECTIBLE_CARDS } from './cards.js';
 import { getOwnedCount } from './collectionSystem.js';
 
 export const XP_PER_LEVEL = 100;
-export const MAX_PASS_LEVEL = 60;
+export const MAX_PASS_LEVEL = 80;
 
 export const SEASON_PASS_TIERS = Array.from({ length: MAX_PASS_LEVEL }, (_, idx) => {
   const lv = idx + 1;
@@ -28,6 +28,10 @@ export const SEASON_PASS_TIERS = Array.from({ length: MAX_PASS_LEVEL }, (_, idx)
   if (lv === 50) return { level: lv, type: 'grand', gold: 1200, dust: 900, label: '⚜️ Lv.50 GENESIS 최종 보상: 1,200G + 900가루 + 전설 카드!' };
   if (lv === 55) return { level: lv, type: 'skin', skinId: 'expedition_mine', label: '⛏️ 전장 스킨: 성계 수정 광산' };
   if (lv === 60) return { level: lv, type: 'grand', gold: 1500, dust: 1000, cardBackId: 'expedition_gold', label: '⛏️ Lv.60 EXPEDITION 최종 보상: 1,500G + 1,000가루 + 아제라이트 보물 뒷면 + 전설 카드!' };
+  if (lv === 65) return { level: lv, type: 'skin', skinId: 'great_dark_nebula', label: '🌌 전장 스킨: 끝없는 어둠 성운' };
+  if (lv === 70) return { level: lv, type: 'legendary', label: '🌟 무작위 미보유 전설(끝없는 어둠 포함!) 1장!' };
+  if (lv === 75) return { level: lv, type: 'cardback', cardBackId: 'starship_admiral', label: '🚀 카드 뒷면: 성계 제독 함선' };
+  if (lv === 80) return { level: lv, type: 'grand', gold: 2000, dust: 1500, cardBackId: 'great_dark', label: '🌌 Lv.80 GREAT DARK 최종 보상: 2,000G + 1,500가루 + 끝없는 어둠 뒷면 + 전설 카드!' };
   if (lv % 4 === 0) return { level: lv, type: 'ticket', amount: 1, gold: 100, label: '🎟️ 무료 투기장 티켓 + 🪙 100G' };
   if (lv % 2 === 0) return { level: lv, type: 'dust', amount: 60 + lv * 5, label: `✨ 가루 +${60 + lv * 5}` };
   return { level: lv, type: 'gold', amount: 80 + lv * 6, label: `🪙 골드 +${80 + lv * 6}G` };

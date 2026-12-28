@@ -24,7 +24,13 @@ export const BGM_TRACKS = [
     bass: [196.0, 146.83, 196.0, 146.83, 174.61, 130.81, 196.0, 146.83] },
   { id: 'expedition_delve', name: '⛏️ 성계 수정 광산', tempoMs: 310, wave: 'triangle', cutoff: 1680,
     melody: [293.66, 369.99, 440.0, 587.33, 523.25, 440.0, 392.0, 329.63, 293.66, 369.99, 440.0, 659.25, 587.33, 493.88, 440.0, 369.99],
-    bass: [146.83, 220.0, 196.0, 146.83, 164.81, 220.0, 196.0, 146.83] }
+    bass: [146.83, 220.0, 196.0, 146.83, 164.81, 220.0, 196.0, 146.83] },
+  { id: 'great_dark_cosmos', name: '🌌 끝없는 어둠 성계 교향곡', tempoMs: 340, wave: 'triangle', cutoff: 1850,
+    melody: [246.94, 329.63, 392.0, 493.88, 587.33, 493.88, 440.0, 392.0, 293.66, 392.0, 493.88, 659.25, 587.33, 493.88, 440.0, 329.63],
+    bass: [123.47, 123.47, 146.83, 146.83, 164.81, 164.81, 146.83, 123.47] },
+  { id: 'nathria_waltz', name: '🩸 나스리아 성채 왈츠', tempoMs: 300, wave: 'sine', cutoff: 1450,
+    melody: [293.66, 349.23, 440.0, 293.66, 349.23, 440.0, 466.16, 440.0, 392.0, 349.23, 329.63, 349.23, 440.0, 523.25, 440.0, 349.23],
+    bass: [146.83, 220.0, 220.0, 116.54, 174.61, 174.61, 130.81, 196.0] }
 ];
 
 export class TavernAudio {
@@ -243,6 +249,24 @@ export class TavernAudio {
         [329.63, 415.30, 523.25, 659.25].forEach((f, idx) =>
           this.tone(f, f * 1.03, 0.34, 'sine', 0.14, idx * 0.05)
         );
+        break;
+      case 'starship_launch':
+        this.noise(0.42, 1600, 0.34);
+        this.tone(90, 420, 0.45, 'sawtooth', 0.22);
+        [261.63, 392.0, 523.25, 783.99, 1046.5].forEach((f, idx) =>
+          this.tone(f, f * 1.04, 0.55, 'triangle', 0.18, idx * 0.06)
+        );
+        break;
+      case 'infuse_complete':
+        [440.0, 554.37, 659.25, 880.0, 1108.73].forEach((f, idx) =>
+          this.tone(f, f * 1.02, 0.42, 'sine', 0.16, idx * 0.05)
+        );
+        this.noise(0.14, 2800, 0.16);
+        break;
+      case 'overkill_boom':
+        this.tone(150, 34, 0.32, 'sawtooth', 0.38);
+        this.noise(0.24, 1900, 0.36);
+        this.tone(620, 220, 0.2, 'triangle', 0.2, 0.03);
         break;
       case 'board_click':
         this.pluck(520 + Math.random() * 320, 0.28, 0.2, this.sfxGain, now);

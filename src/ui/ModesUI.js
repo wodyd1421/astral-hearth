@@ -7,6 +7,7 @@ import {
   pickSpireRelic, pickSpireBucket, abandonSpireRun
 } from '../data/spireSystem.js';
 import { WORLD_RAID_BOSSES, ensureRaidProfile } from '../data/raidSystem.js';
+import { TWIST_FORMATS, ensureTwistProfile, buildTwistDeck } from '../data/twistSystem.js';
 import { DUNGEON_RELICS, DUNGEON_BUCKETS } from '../data/dungeonSystem.js';
 import { customArt } from '../data/customArtStore.js';
 
@@ -19,9 +20,9 @@ export function renderBrawlScreen(hub) {
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🎪 주간 선술집 난투 (TAVERN BRAWL · 8종 특수 룰)</h2>
+        <h2>🎪 주간 선술집 난투 (TAVERN BRAWL · 10종 특수 룰)</h2>
         <div class="sub-stats">
-          <span class="gold-pill">🏆 클리어 ${bp.cleared.length}/8</span>
+          <span class="gold-pill">🏆 클리어 ${bp.cleared.length}/10</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
         </div>
       </div>
@@ -89,13 +90,13 @@ export function renderPuzzleScreen(hub) {
   const pp = ensurePuzzleProfile(hub.profile);
   const cat = hub.puzzleCategory || 'all';
   const filtered = cat === 'all' ? PUZZLES : PUZZLES.filter(p => p.category === cat);
-  const catLabels = { all: '전체 (18)', lethal: '⚔ 킬각 (6)', survival: '🛡 생존 (6)', synergy: '✨ 시너지 (6)' };
+  const catLabels = { all: '전체 (21)', lethal: '⚔ 킬각 (7)', survival: '🛡 생존 (7)', synergy: '✨ 시너지 (7)' };
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🧩 전술 퍼즐 연구소 (PUZZLE LAB · 18스테이지)</h2>
+        <h2>🧩 전술 퍼즐 연구소 (PUZZLE LAB · 21스테이지)</h2>
         <div class="sub-stats">
           <span class="gold-pill">🧩 완료 ${pp.cleared.length}/${PUZZLES.length}</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
@@ -455,6 +456,82 @@ export function renderRaidScreen(hub) {
         },
         playerElo: hub.profile.elo,
         enemyElo: 2200
+      });
+    });
+  });
+}
+
+export function renderTwistScreen(hub) {
+  const tp = ensureTwistProfile(hub.profile);
+  const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
+  const myCls = CLASSES[hub.selectedClass] || CLASSES.mage;
+
+  hub.root.innerHTML = `
+    <div class="tavern-subscreen">
+      <div class="sub-header">
+        <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
+        <h2>🌌 아스트랄 트위스트 (ASTRAL TWIST · 4종 특별 규칙)</h2>
+        <div class="sub-stats">
+          <span class="gold-pill">⭐ 트위스트 ${tp.points || 0}PT (${tp.wins || 0}승)</span>
+          <span class="gold-pill">🏆 정복 ${tp.clearedFormats.length}/${TWIST_FORMATS.length}</span>
+          <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
+        </div>
+      </div>
+
+      <div class="modes-class-bar">
+        <span>참가 직업:</span>
+        ${playableClasses.map(c => `
+          <button class="tavern-chip sm ${c.id === hub.selectedClass ? 'gold' : ''}" data-twist-cls="${c.id}" style="border-color:${c.color}">${c.name}</button>
+        `).join('')}
+      </div>
+
+      <div class="modes-card-grid">
+        ${TWIST_FORMATS.map(fmt => {
+          const cleared = tp.clearedFormats.includes(fmt.id);
+          return `
+            <div class="mode-tile twist-tile ${cleared ? 'cleared' : ''}" style="--m-col:${fmt.color}">
+              <div class="mt-head">
+                <span class="mt-badge">${fmt.badge}</span>
+                ${cleared ? '<span class="mt-done">✔ 첫승 보상 완료</span>' : `<span class="mt-rew">첫승 🪙${fmt.firstWinGold}G + ✨${fmt.firstWinDust}</span>`}
+              </div>
+              <h3>${fmt.name}</h3>
+              <p>${fmt.desc}</p>
+              <button class="tavern-gold-btn" data-play-twist="${fmt.id}">🌌 ${myCls.name}(으)로 트위스트 입장!</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelectorAll('[data-twist-cls]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hub.selectedClass = btn.dataset.twistCls;
+      hub.profile.lastSelectedClass = hub.selectedClass;
+      hub.saveProfile();
+      hub.render();
+    });
+  });
+  hub.root.querySelectorAll('[data-play-twist]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fId = btn.dataset.playTwist;
+      const fmt = TWIST_FORMATS.find(x => x.id === fId) || TWIST_FORMATS[0];
+      const allCls = Object.keys(CLASSES).filter(k => k !== 'boss_lich');
+      const enCls = allCls[Math.floor(Math.random() * allCls.length)];
+      hub.audio.play('end_turn');
+      hub.onStartMatch?.({
+        matchMode: 'twist',
+        twistFormatId: fmt.id,
+        twistFormatName: fmt.name,
+        twistRule: fmt.id,
+        playerClass: hub.selectedClass,
+        enemyClass: enCls,
+        playerDeckIds: buildTwistDeck(fmt.id, hub.selectedClass, hub.profile.customDecks[hub.selectedClass]),
+        enemyDeckIds: buildTwistDeck(fmt.id, enCls, null),
+        aiDifficulty: fmt.aiDiff || 'diamond',
+        playerElo: hub.profile.elo,
+        enemyElo: 1650
       });
     });
   });

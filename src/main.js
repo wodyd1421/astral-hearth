@@ -24,7 +24,7 @@ async function boot() {
   boardUI = new BoardUI(root, engine, audio, {
     onExitToTavern: () => {
       const mode = lastMatchOpts?.matchMode;
-      if (['arena', 'dungeon', 'brawl', 'puzzle', 'local2p', 'spire', 'raid', 'tournament'].includes(mode)) hubUI.open(mode);
+      if (['arena', 'dungeon', 'brawl', 'puzzle', 'local2p', 'spire', 'raid', 'tournament', 'twist'].includes(mode)) hubUI.open(mode);
       else hubUI.open('lobby');
     },
     onRematch: () => {
@@ -40,7 +40,7 @@ async function boot() {
         hubUI.open(mode);
         return;
       }
-      if (['brawl', 'puzzle', 'local2p', 'raid'].includes(mode)) {
+      if (['brawl', 'puzzle', 'local2p', 'raid', 'twist'].includes(mode)) {
         boardUI.startMatch(lastMatchOpts);
         return;
       }

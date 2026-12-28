@@ -50,13 +50,23 @@ export function renderFullCardHTML(card, opts = {}) {
   const hasMiniaturize = !!(card.miniaturize || card.def?.miniaturize);
   const hasFinale = !!(card.finale || card.def?.finale);
   const isMini = !!(card.isMini || card.def?.isMini);
+  const isStarshipPiece = !!(card.starshipPiece || card.def?.starshipPiece);
+  const isStarshipCard = !!(card.isStarship || card.def?.isStarship);
+  const infuseSpec = card.infuse || card.def?.infuse;
+  const isInfused = !!card.infused;
+  const infuseProgress = card.infuseProgress || 0;
+  const hasInfuse = !!infuseSpec;
+  const hasOverkill = !!(card.overkill || card.def?.overkill);
 
   return `
-    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
+    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${isInfused ? 'is-infused-card' : ''} ${(isStarshipPiece || isStarshipCard) ? 'is-starship-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
          data-card-uid="${card.uid || card.id}" style="--cls-col:${frameCol}; --gem-col:${gem.color}">
       ${isTitan ? '<div class="hs-leg-dragon titan-crest">⚜️ TITAN ⚜️</div>' : (isLeg ? '<div class="hs-leg-dragon">✦ LEGENDARY ✦</div>' : '')}
-      ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge || hasExcavate || hasMiniaturize || hasFinale || isMini) ? `
+      ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge || hasExcavate || hasMiniaturize || hasFinale || isMini || isStarshipPiece || isStarshipCard || hasInfuse || hasOverkill) ? `
         <div class="hs-kw-tags">
+          ${isStarshipPiece ? '<span class="hs-starship-tag" data-kw-id="starship">🚀부품</span>' : (isStarshipCard ? '<span class="hs-starship-tag" data-kw-id="starship">🚀우주선</span>' : '')}
+          ${hasInfuse ? (isInfused ? '<span class="hs-infuse-tag done" data-kw-id="infuse">✨주입완료</span>' : `<span class="hs-infuse-tag" data-kw-id="infuse">🩸주입 ${infuseProgress}/${infuseSpec.need}</span>`) : ''}
+          ${hasOverkill ? '<span class="hs-overkill-tag" data-kw-id="overkill">💥압살</span>' : ''}
           ${isTitan ? '<span class="hs-titan-tag" data-kw-id="titan">⚜️티탄</span>' : ''}
           ${hasExcavate ? '<span class="hs-exc-tag" data-kw-id="excavate">⛏️발굴</span>' : ''}
           ${hasMiniaturize ? '<span class="hs-mini-tag" data-kw-id="miniaturize">🧩미니미</span>' : ''}
@@ -135,13 +145,16 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
   if (m.spellDamage > 0) badges.push(`<span class="mb-icon sp" data-kw-id="spellDamage">✦+${m.spellDamage}</span>`);
   if (m.endOfTurnDmg > 0) badges.push('<span class="mb-icon eot" title="턴 종료 시 피해">🔥</span>');
   if (m.isMini) badges.push('<span class="mb-icon mini" data-kw-id="miniaturize">🧩</span>');
+  if (m.def?.starshipPiece && !m.silenced) badges.push('<span class="mb-icon starship-piece" data-kw-id="starship">🚀</span>');
+  if ((m.overkill || m.def?.overkill) && !m.silenced) badges.push('<span class="mb-icon overkill" data-kw-id="overkill">💥⚔️</span>');
+  if (m.isStarship) badges.push('<span class="mb-icon starship-assembled" data-kw-id="starship">🚀</span>');
   const isBleeding = (m.bleedTurns || 0) > 0 && (m.bleedDmg || 0) > 0;
   const titanRem = m.isTitan ? (m.titanAbilities?.length || 3) - (m.titanUsed?.length || 0) : 0;
   const isDormant = (m.dormantTurns || 0) > 0;
 
   return `
-    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'legendary' ? 'is-legendary' : ''}"
-         data-minion-uid="${m.uid}" data-side="${side}" title="${m.name} (${m.atk}/${m.hp})${isDormant ? ` · 🌑 휴면 (${m.dormantTurns}턴 후 각성 · 무적)` : ''}${m.isTitan ? ` · ⚜️ 티탄 (남은 권능 ${titanRem}/3 — 클릭해 발동!)` : ''}${isBleeding ? ` · 🩸 출혈 -${m.bleedDmg}/턴 (${m.bleedTurns}턴, 회복 -50%)` : ''}">
+    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${m.isStarship ? 'is-starship' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'legendary' ? 'is-legendary' : ''}"
+         data-minion-uid="${m.uid}" data-side="${side}" title="${m.name} (${m.atk}/${m.hp})${m.isStarship ? ' · 🚀 성계 우주선' : (m.def?.starshipPiece && !m.silenced ? ' · 🚀 우주선 부품' : '')}${isDormant ? ` · 🌑 휴면 (${m.dormantTurns}턴 후 각성 · 무적)` : ''}${m.isTitan ? ` · ⚜️ 티탄 (남은 권능 ${titanRem}/3 — 클릭해 발동!)` : ''}${isBleeding ? ` · 🩸 출혈 -${m.bleedDmg}/턴 (${m.bleedTurns}턴, 회복 -50%)` : ''}">
       ${isDormant ? `<div class="dormant-badge" data-kw-id="dormant">🌑 휴면 ${m.dormantTurns}T</div>` : ''}
       ${m.isTitan && !isDormant ? `<div class="titan-pip-bar" data-kw-id="titan">⚜️ ${'●'.repeat(Math.max(0, titanRem))}${'○'.repeat(Math.max(0, 3 - titanRem))}</div>` : ''}
       ${m.taunt ? '<div class="taunt-crest"></div>' : ''}

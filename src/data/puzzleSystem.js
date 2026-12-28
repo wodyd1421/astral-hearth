@@ -1,5 +1,5 @@
-// ASTRAL HEARTH — Update 7 (v5.6 -> v8.0.0): Tactical Puzzle Lab (18 Curated 1-Turn Puzzles!)
-// 6 Lethal + 6 Survival + 6 Synergy — every puzzle has a verified 100% deterministic solution!
+// ASTRAL HEARTH — Update 7 (v5.6 -> v9.0.0): Tactical Puzzle Lab (21 Curated 1-Turn Puzzles!)
+// 7 Lethal + 7 Survival + 7 Synergy — every puzzle has a verified 100% deterministic solution!
 
 export const PUZZLES = [
   // ==================== CATEGORY 1: LETHAL (킬각 5종) ====================
@@ -76,6 +76,28 @@ export const PUZZLES = [
       playerHand: ['exp_m4', 'exp_nl04'],
       playerDeck: ['m_frostbolt', 'n_squire'],
       playerBoard: [{ id: 'n_chillwind', ready: true }], enemyBoard: []
+    },
+    checkWin: (e) => e.players.enemy.hp <= 0
+  },
+  {
+    id: 'puz_v9_1', category: 'lethal', name: '19. 성계 우주선 궤도 폭격',
+    classId: 'paladin', enemyClass: 'warrior',
+    goal: '🚀 성계 우주선을 발사하고 도발 벽을 돌파해 적 영웅(HP 14)을 이번 턴 안에 처치하세요!',
+    hint: '먼저 전장의 4/5 [서리바람 설인]으로 적 3/4 [센진 방패대가](도발)를 정리하세요! 그다음 5마나로 🚀 [성계 우주선]을 발사하면 발사 보너스 4피해 + 10/10 돌진 전함으로 정확히 14피해 킬각이 완성됩니다!',
+    setup: {
+      mana: 5, playerHp: 15, enemyHp: 14, enemyArmor: 0,
+      playerStarship: {
+        pieces: [
+          { name: '아르코나이트 방어 수정', atk: 5, hp: 6, keywords: ['taunt'] },
+          { name: '차원의 추진체 Z-1', atk: 5, hp: 4, keywords: ['charge'] }
+        ],
+        atk: 10, hp: 10,
+        keywords: ['taunt', 'charge'],
+        launchEffects: [{ type: 'dmg_enemy_hero', amount: 4 }]
+      },
+      playerHand: [],
+      playerBoard: [{ id: 'n_chillwind', ready: true }],
+      enemyBoard: [{ id: 'n_senjin', hp: 4 }]
     },
     checkWin: (e) => e.players.enemy.hp <= 0
   },
@@ -163,6 +185,23 @@ export const PUZZLES = [
     },
     checkWin: (e) => (e.players.player.hp + e.players.player.armor) >= 16 && e.players.player.board.some(m => m.taunt && !m.isLocation)
   },
+  {
+    id: 'puz_v9_2', category: 'survival', name: '20. 나스리아 영혼 주입 역전',
+    classId: 'priest', enemyClass: 'warlock',
+    goal: '🩸 손패의 [아스카라 성채 방패병]을 3/3 주입 완료시킨 뒤 소환해 유효 체력(생명력+방어도) 18 이상과 도발을 세우세요!',
+    hint: '먼저 전장의 1/1 속공 [성계 유령] 3마리를 모두 적 7/7 [박사 성핵 붐]에 부딪쳐 희생하세요! 아군 3명이 죽으면 손패의 카드가 🩸✨ 주입(3/3) 완료됩니다. 그다음 5마나로 소환하면 영웅 생명력 14 회복(5→19)과 5/7 도발이 동시에 완성됩니다!',
+    setup: {
+      mana: 6, playerHp: 5, enemyHp: 25, enemyArmor: 0,
+      playerHand: ['gd_pr3'],
+      playerBoard: [
+        { id: 'tok_astral_wisp', ready: true },
+        { id: 'tok_astral_wisp', ready: true },
+        { id: 'tok_astral_wisp', ready: true }
+      ],
+      enemyBoard: [{ id: 'n_dr_boom', atk: 7, hp: 7 }]
+    },
+    checkWin: (e) => (e.players.player.hp + e.players.player.armor) >= 18 && e.players.player.board.some(m => m.taunt && !m.isLocation)
+  },
 
   // ==================== CATEGORY 3: SYNERGY (특수 시너지 5종) ====================
   {
@@ -246,6 +285,19 @@ export const PUZZLES = [
       playerDeck: ['n_squire', 'n_leper', 'n_loot_hoarder'],
       playerBoard: [{ id: 'n_chillwind', ready: true }, { id: 'n_spider_tank', ready: true }],
       enemyBoard: [{ id: 'n_senjin', hp: 3 }]
+    },
+    checkWin: (e) => e.players.enemy.hp <= 0
+  },
+  {
+    id: 'puz_v9_3', category: 'synergy', name: '21. 처형 도약 압살 돌파!',
+    classId: 'warrior', enemyClass: 'mage',
+    goal: '💥⚔️ 압살(Overkill) 효과를 발동시켜 적 도발 하수인을 넘기고 적 영웅(HP 9)을 처치하세요!',
+    hint: '[센진 방패대가](3/2 도발)를 그냥 공격하면 적 영웅을 마무리할 수 없습니다! 먼저 3마나 주문 [처형 도약](피해 5)을 3/2 도발에 시전하면 초과 피해 3으로 💥 압살(적 영웅 피해 5)이 발동해 적 HP가 4로 떨어집니다. 이후 4/5 설인으로 마무리하세요!',
+    setup: {
+      mana: 5, playerHp: 15, enemyHp: 9, enemyArmor: 0,
+      playerHand: ['gd_w3'],
+      playerBoard: [{ id: 'n_chillwind', ready: true }],
+      enemyBoard: [{ id: 'n_senjin', hp: 2 }]
     },
     checkWin: (e) => e.players.enemy.hp <= 0
   }

@@ -2934,6 +2934,171 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   border-color: #ffe899 !important;
 }
 
+/* ==================== v9.0.0 GREAT DARK BEYOND: STARSHIP, INFUSE, OVERKILL, SKINS & TWIST ==================== */
+.hs-starship-tag {
+  background: linear-gradient(135deg, #0d3a68, #2874b8);
+  color: #cff6ff;
+  border: 1px solid #69d8ff;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.6rem;
+  font-weight: 900;
+}
+.hs-infuse-tag {
+  background: linear-gradient(135deg, #4f0c20, #9c173d);
+  color: #ffd6e2;
+  border: 1px solid #ff5c8a;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.6rem;
+  font-weight: 900;
+}
+.hs-infuse-tag.done {
+  background: linear-gradient(135deg, #751332, #ff3868, #ffd24d);
+  color: #fffbe6;
+  border-color: #ffe885;
+  box-shadow: 0 0 8px rgba(255, 92, 138, 0.85);
+}
+.hs-overkill-tag {
+  background: linear-gradient(135deg, #5c1908, #b83b14);
+  color: #ffe0b8;
+  border: 1px solid #ff8c42;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.6rem;
+  font-weight: 900;
+}
+
+.hs-card.is-infused-card {
+  box-shadow: 0 0 20px 4px rgba(255, 56, 104, 0.85), 0 0 32px rgba(255, 210, 77, 0.55) !important;
+  border-color: #ff6b98 !important;
+}
+.hs-card.is-starship-card {
+  box-shadow: 0 0 18px 3px rgba(105, 216, 255, 0.72), inset 0 0 12px rgba(105, 216, 255, 0.28);
+  border-color: #69d8ff;
+}
+
+.mb-icon.starship-piece,
+.mb-icon.starship-assembled {
+  background: linear-gradient(135deg, #0d3a68, #2874b8);
+  border-color: #69d8ff;
+}
+.mb-icon.overkill {
+  background: linear-gradient(135deg, #6b1a09, #c43d14);
+  border-color: #ff944d;
+}
+.hs-minion.is-starship .hs-minion-oval {
+  box-shadow: 0 0 20px 5px rgba(105, 216, 255, 0.82), 0 0 32px rgba(255, 210, 77, 0.55);
+  border-color: #7ee3ff !important;
+}
+
+/* Starship Dock Launch Widget */
+.hs-starship-dock {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(14, 34, 68, 0.96), rgba(32, 18, 62, 0.96));
+  border: 2px solid #59c8ff;
+  color: #e6f9ff;
+  box-shadow: 0 4px 16px rgba(20, 90, 170, 0.55), inset 0 0 12px rgba(105, 216, 255, 0.25);
+  gap: 1px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.hs-starship-dock.player {
+  cursor: pointer;
+}
+.hs-starship-dock.player:disabled {
+  opacity: 0.72;
+  cursor: default;
+  border-color: #3d6b8f;
+}
+.hs-starship-dock.player.ready {
+  border-color: #ffe26a;
+  box-shadow: 0 0 20px rgba(105, 216, 255, 0.9), 0 0 28px rgba(255, 210, 77, 0.65);
+  animation: starshipPulse 1.6s ease-in-out infinite;
+}
+.hs-starship-dock.player.ready:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+.hs-starship-dock.enemy {
+  min-width: 56px;
+  padding: 4px 8px;
+  border-color: #ff6b8b;
+  background: linear-gradient(160deg, rgba(48, 14, 36, 0.94), rgba(24, 12, 40, 0.94));
+}
+@keyframes starshipPulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(105, 216, 255, 0.8), 0 0 22px rgba(255, 210, 77, 0.45); }
+  50% { box-shadow: 0 0 24px rgba(105, 216, 255, 1), 0 0 34px rgba(255, 226, 106, 0.8); }
+}
+.ssd-cost {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #72e4ff, #1468d6 70%, #092c6b);
+  border: 1.5px solid #e6f9ff;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.ssd-icon { font-size: 0.92rem; line-height: 1; }
+.ssd-stat { font-size: 0.78rem; font-weight: 900; color: #ffe885; line-height: 1.1; }
+.ssd-pieces { font-size: 0.58rem; font-weight: 800; color: #a6ecff; white-space: nowrap; }
+
+/* 2 New Board Skins (Total 11!) */
+.hs-tabletop.skin-great_dark_nebula {
+  background: radial-gradient(circle at 50% 42%, #18366e 0%, #1a1044 52%, #070614 100%) !important;
+}
+.hs-tabletop.skin-great_dark_nebula .hs-battlefield {
+  border-color: #69d8ff;
+  box-shadow: inset 0 0 64px rgba(105, 216, 255, 0.28), 0 8px 34px rgba(0, 0, 0, 0.78);
+}
+.hs-tabletop.skin-nathria_castle {
+  background: radial-gradient(circle at 50% 45%, #4a1220 0%, #240814 56%, #0c0308 100%) !important;
+}
+.hs-tabletop.skin-nathria_castle .hs-battlefield {
+  border-color: #ff4f7a;
+  box-shadow: inset 0 0 64px rgba(255, 79, 122, 0.28), 0 8px 34px rgba(0, 0, 0, 0.78);
+}
+
+/* 2 New Card Backs (Total 15!) */
+.cb-great_dark .hs-card-back,
+.cb-great_dark .hs-deck-pile {
+  background: radial-gradient(circle, #69d8ff, #26227a, #0b0824) !important;
+  border-color: #a8ecff !important;
+}
+.cb-starship_admiral .hs-card-back,
+.cb-starship_admiral .hs-deck-pile {
+  background: radial-gradient(circle, #ffe26a, #1d5ca8, #0c1b3a) !important;
+  border-color: #fff0a8 !important;
+}
+
+/* Twist Mode Button, Tile & Banner */
+.tavern-chip.mode-twist {
+  border-color: #7ee3ff;
+  box-shadow: 0 0 12px rgba(105, 216, 255, 0.35);
+}
+.mode-tile.twist-tile {
+  border-color: var(--m-col, #69d8ff);
+  background: linear-gradient(160deg, rgba(16, 24, 54, 0.94), rgba(22, 12, 34, 0.94));
+}
+.hs-brawl-banner.twist-banner {
+  border-color: #69d8ff;
+  background: linear-gradient(90deg, rgba(14, 34, 68, 0.95), rgba(44, 22, 74, 0.95));
+  color: #dff8ff;
+}
+
 @media (pointer: coarse) {
   body, .hs-tabletop, .tavern-lobby, .tavern-subscreen {
     -webkit-user-select: none;
@@ -3050,6 +3215,13 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   .dp-count { font-size: 0.76rem; }
   .hs-deck-pile small { font-size: 0.44rem; }
   .hs-mana-tray, .hs-enemy-mana { padding: 3px 7px; gap: 2px; }
+  .hs-starship-dock { min-width: 52px; padding: 3px 6px; border-radius: 9px; }
+  .hs-starship-dock.enemy { min-width: 44px; padding: 2px 5px; }
+  .ssd-cost { width: 17px; height: 17px; font-size: 0.6rem; top: -6px; left: -6px; }
+  .ssd-icon { font-size: 0.72rem; }
+  .ssd-stat { font-size: 0.64rem; }
+  .ssd-pieces { font-size: 0.46rem; }
+  .hs-starship-tag, .hs-infuse-tag, .hs-overkill-tag { font-size: 0.48rem; padding: 0 3px; }
   .mt-num { font-size: 0.68rem; }
   .mt-num b { font-size: 0.8rem; }
   .mt-crystals { max-width: 118px; gap: 2px; }

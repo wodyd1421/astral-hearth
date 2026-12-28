@@ -81,6 +81,26 @@ export const TAVERN_BRAWLS = [
     aiDiff: 'diamond',
     firstWinGold: 180,
     firstWinDust: 120
+  },
+  {
+    id: 'starship_armada',
+    name: '🚀 성계 함대 출격',
+    badge: 'RULE 09',
+    color: '#5ecbff',
+    desc: '모든 우주선 발사 비용이 최대 3마나로 고정됩니다! 우주선 부품으로 초거대 함대를 건조해 출격시키세요!',
+    aiDiff: 'diamond',
+    firstWinGold: 180,
+    firstWinDust: 120
+  },
+  {
+    id: 'overkill_arena',
+    name: '💥⚔️ 압살 투기장',
+    badge: 'RULE 10',
+    color: '#ff5e7e',
+    desc: '내 턴에 적 하수인을 압살(초과 피해 처치)할 때마다 카드 1장을 추가 드로우합니다! 맹공을 멈추지 마세요!',
+    aiDiff: 'diamond',
+    firstWinGold: 180,
+    firstWinDust: 120
   }
 ];
 
@@ -98,9 +118,33 @@ export function buildBrawlDeck(brawlId, classId, playerDeckIds = null) {
     }
     return out;
   }
-  return playerDeckIds && playerDeckIds.length >= 10
-    ? [...playerDeckIds]
-    : [...(DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage)];
+  if (playerDeckIds && playerDeckIds.length >= 10) {
+    return [...playerDeckIds];
+  }
+  const deck = [...(DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage)];
+  if (brawlId === 'starship_armada' || brawlId === 'overkill_arena') {
+    const pred = brawlId === 'starship_armada'
+      ? (c) => (c.starshipPiece || c.battlecry?.type === 'build_starship' || c.effect?.type === 'build_starship' || c.battlecry?.type === 'discount_starship' || c.effect?.type === 'discount_starship')
+      : (c) => !!c.overkill;
+    const themePool = COLLECTIBLE_CARDS.filter(c => !c.uncollectible && (c.classId === classId || c.classId === 'neutral') && pred(c));
+    const counts = {};
+    for (const id of deck) counts[id] = (counts[id] || 0) + 1;
+    let swapped = 0;
+    for (const tc of themePool) {
+      if (swapped >= 6) break;
+      const cap = tc.rarity === 'legendary' ? 1 : 2;
+      while ((counts[tc.id] || 0) < cap && swapped < 6) {
+        const idx = deck.length - 1 - swapped;
+        if (idx < 0) break;
+        const oldId = deck[idx];
+        counts[oldId] = Math.max(0, (counts[oldId] || 1) - 1);
+        deck[idx] = tc.id;
+        counts[tc.id] = (counts[tc.id] || 0) + 1;
+        swapped++;
+      }
+    }
+  }
+  return deck;
 }
 
 export function ensureBrawlProfile(profile) {

@@ -98,6 +98,9 @@ function shuffle(arr) {
   return a;
 }
 
+export const STARSHIP_LAUNCH_COST = 5;
+const STARSHIP_KEYWORDS = ['taunt', 'divineShield', 'lifesteal', 'windfury', 'poisonous', 'stealth', 'reflect', 'reborn', 'critical', 'charge', 'rush'];
+
 export class HearthEngine {
   constructor() {
     this.events = [];
@@ -114,11 +117,13 @@ export class HearthEngine {
     this.discoverState = null; // { side, options, costReduce }
     this.voidField = null; // { turnsLeft, totalTurns, absorbedHp, casterSide }
     this.brawlRule = null;
+    this.twistRule = null;
     this.raidConfig = null;
     this.raidPhase = 1;
     this.puzzleConfig = null;
     this.local2P = false;
-    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0 };
+    this._inOverkill = false;
+    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0, starshipsLaunched: 0, infusedTriggered: 0, overkillsTriggered: 0 };
     this.history = [];
     this.replayFrames = [];
     this.aiDifficulty = 'silver';
@@ -180,6 +185,8 @@ export class HearthEngine {
       desc: def.desc || '',
       keywords: kws,
       isMini: false,
+      infuseProgress: 0,
+      infused: false,
       def
     };
   }
@@ -280,6 +287,8 @@ export class HearthEngine {
       endOfTurnDream: !!def.endOfTurnDream,
       tempAtkBuff: 0,
       deathrattle: def.deathrattle ? { ...def.deathrattle } : null,
+      overkill: def.overkill ? { ...def.overkill } : null,
+      isStarship: !!def.isStarship,
       frozen: false,
       silenced: false,
       summoningSick: !kw.has('charge') || (def.dormantTurns || 0) > 0,
@@ -319,9 +328,10 @@ export class HearthEngine {
     };
   }
 
-  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, raidConfig = null, local2P = false }) {
+  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false }) {
     this.reset();
     this.brawlRule = brawlRule || null;
+    this.twistRule = twistRule || null;
     this.raidConfig = raidConfig || null;
     this.raidPhase = 1;
     this.local2P = !!local2P;
@@ -338,7 +348,8 @@ export class HearthEngine {
       const perks = prof?.perks ? { ...prof.perks } : { bonusStartMana: 0, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 };
       const relSet = new Set(relicsList || []);
       const startManaBonus = (perks.bonusStartMana || 0) + (relSet.has('rel_mana_crystal') ? 1 : 0) + (bossOv?.bonusMana || 0) + (this.brawlRule === 'mana_surge' ? 3 : 0);
-      const hp = bossOv ? bossOv.hp : (prof ? (isBoss ? (prof.bossHp ?? prof.hp) : prof.hp) : 30);
+      const rawHp = bossOv ? bossOv.hp : (prof ? (isBoss ? (prof.bossHp ?? prof.hp) : prof.hp) : 30);
+      const hp = this.twistRule === 'wonders_mini' ? Math.min(25, rawHp) : rawHp;
       const armor = (bossOv ? (bossOv.armor || 0) : (prof ? (isBoss ? (prof.bossArmor ?? 0) : (prof.armor ?? 0)) : 0)) + (relSet.has('rel_aegis') ? 12 : 0);
       return {
         side,
@@ -358,7 +369,7 @@ export class HearthEngine {
         turnsTaken: 0,
         fatigue: 0,
         perks,
-        weapon: null, // { id, name, atk, dur, art, onAttackHeal, gorehowl, deathrattle }
+        weapon: null, // { id, name, atk, dur, art, onAttackHeal, gorehowl, deathrattle, overkill }
         tempHeroAtk: 0,
         heroAttacksLeft: 0,
         heroAttackedThisTurn: false,
@@ -378,6 +389,9 @@ export class HearthEngine {
         corpses: 0,
         excavateTier: 0,
         excavateCount: 0,
+        starship: { pieces: [], atk: 0, hp: 0, keywords: [], bleed: 0, spellDamage: 0, launchEffects: [] },
+        starshipDiscount: 0,
+        starshipLaunchedCount: 0,
         finaleManiaUsedThisTurn: false,
         activeQuest: null,
         deck: deckIds.map(id => this.makeCardInstance(id)).filter(Boolean),
@@ -449,6 +463,56 @@ export class HearthEngine {
       }
     }
 
+    // Special Twist Start-of-Match Rules!
+    if (this.twistRule === 'starship_orbit') {
+      const orbitArt = CARDS.tok_starship_hull?.art || './assets/art/hs_exodar.jpg';
+      for (const s of ['player', 'enemy']) {
+        const orbitDef = {
+          id: 'tok_orbit_starship_piece',
+          name: '궤도 우주선 부품',
+          classId: 'neutral',
+          type: 'minion',
+          rarity: 'common',
+          cost: 2,
+          atk: 2,
+          hp: 3,
+          tribe: 'mech',
+          keywords: ['taunt'],
+          starshipPiece: true,
+          uncollectible: true,
+          art: orbitArt,
+          desc: '도발 · 우주선 부품'
+        };
+        const orbitCard = {
+          uid: nextUid('card'),
+          id: orbitDef.id,
+          name: orbitDef.name,
+          classId: 'neutral',
+          type: 'minion',
+          rarity: 'common',
+          cost: 2,
+          baseCost: 2,
+          atk: 2,
+          hp: 3,
+          dur: 0,
+          art: orbitArt,
+          desc: orbitDef.desc,
+          keywords: ['taunt'],
+          isMini: false,
+          infuseProgress: 0,
+          infused: false,
+          def: orbitDef
+        };
+        const m = this.makeMinionInstance(orbitCard, s);
+        m.atk = 2;
+        m.hp = 3;
+        m.maxHp = 3;
+        this.players[s].board.push(m);
+        this.emit({ type: 'summon', side: s, minion: m });
+        this.onMinionSummoned(s, m);
+      }
+    }
+
     this.phase = 'mulligan';
     this.mulliganMarked.clear();
     return this.flushEvents();
@@ -475,6 +539,9 @@ export class HearthEngine {
         secrets: [], graveyard: [], corpses: side === 'player' ? (st.playerCorpses || 0) : 0,
         excavateTier: side === 'player' ? (st.playerExcavateTier || 0) : 0,
         excavateCount: side === 'player' ? (st.playerExcavateCount || 0) : 0,
+        starship: { pieces: [], atk: 0, hp: 0, keywords: [], bleed: 0, spellDamage: 0, launchEffects: [] },
+        starshipDiscount: side === 'player' ? (st.playerStarshipDiscount || 0) : 0,
+        starshipLaunchedCount: 0,
         finaleManiaUsedThisTurn: false,
         activeQuest: null, deck: [], hand: [], board: [], _deckLeft: 0, _virtualDraws: 0
       };
@@ -482,6 +549,23 @@ export class HearthEngine {
 
     this.players.player = makeEmptyPlayer('player', puzzle.classId || 'mage', st.playerHp ?? 15, st.playerArmor || 0);
     this.players.enemy = makeEmptyPlayer('enemy', puzzle.enemyClass || 'warrior', st.enemyHp ?? 15, st.enemyArmor || 0);
+
+    if (st.playerStarship) {
+      const ps = st.playerStarship;
+      const pieces = Array.isArray(ps.pieces) ? ps.pieces.map(pc => ({ ...pc, keywords: [...(pc.keywords || [])] })) : [];
+      if (pieces.length === 0 && ((ps.atk || 0) > 0 || (ps.hp || 0) > 0)) {
+        pieces.push({ name: '우주선 부품', atk: ps.atk || 1, hp: ps.hp || 1, keywords: [...(ps.keywords || [])], art: CARDS.tok_starship_hull?.art || './assets/art/hs_exodar.jpg' });
+      }
+      this.players.player.starship = {
+        pieces,
+        atk: ps.atk ?? pieces.reduce((s, x) => s + (x.atk || 0), 0),
+        hp: ps.hp ?? pieces.reduce((s, x) => s + (x.hp || 0), 0),
+        keywords: [...(ps.keywords || [])],
+        bleed: ps.bleed || 0,
+        spellDamage: ps.spellDamage || 0,
+        launchEffects: Array.isArray(ps.launchEffects) ? ps.launchEffects.map(e => ({ ...e })) : []
+      };
+    }
 
     if (st.heroTransformId && CARDS[st.heroTransformId]) {
       const hDef = CARDS[st.heroTransformId];
@@ -1126,6 +1210,35 @@ export class HearthEngine {
         ? ` <span class="sp-boost">[✦ ${got}/${reqIds.length} 준비 완료!]</span>`
         : ` <b>[${got}/${reqIds.length}]</b>`;
     }
+    if (card.def?.infuse) {
+      if (card.infused) {
+        html += ` <span class="sp-boost">✨ 주입 완료!</span>`;
+      } else {
+        const prog = card.infuseProgress || 0;
+        const need = card.def.infuse.need || 1;
+        html += ` <b>(주입 ${prog}/${need})</b>`;
+      }
+    }
+    if (this.players[side] && (
+      card.def?.starshipPiece ||
+      ['build_starship', 'discount_starship', 'launch_starship_now'].includes(card.def?.effect?.type) ||
+      ['build_starship', 'discount_starship', 'launch_starship_now'].includes(card.def?.battlecry?.type)
+    )) {
+      const ss = this.players[side].starship;
+      const launchCost = this.getStarshipLaunchCost(side);
+      if (ss && ss.pieces.length > 0) {
+        html += ` <b>[🚀 우주선 ${ss.atk}/${ss.hp} · 발사 ${launchCost}코]</b>`;
+      } else {
+        html += ` <b>[🚀 발사 ${launchCost}코]</b>`;
+      }
+    }
+    if (card.def?.requireStarshipLaunched && this.players[side]) {
+      if ((this.players[side].starshipLaunchedCount || 0) > 0) {
+        html += ` <span class="sp-boost">[🚀 발사 완료!]</span>`;
+      } else {
+        html += ` <b>[🚀 우주선 발사 필요]</b>`;
+      }
+    }
     return html;
   }
 
@@ -1295,6 +1408,335 @@ export class HearthEngine {
     this.addHistory(`🎵 피날레 발동! [${card.name}]`);
   }
 
+  // ==================== 🚀 STARSHIP (우주선) ====================
+  addPieceToStarship(side, piece) {
+    const p = this.players[side];
+    if (!p || !piece) return;
+    if (!p.starship) {
+      p.starship = { pieces: [], atk: 0, hp: 0, keywords: [], bleed: 0, spellDamage: 0, launchEffects: [] };
+    }
+    const ss = p.starship;
+    const isMinionObj = typeof piece.uid === 'string' || typeof piece.maxHp === 'number';
+    const kwList = Array.isArray(piece.keywords)
+      ? piece.keywords.filter(k => STARSHIP_KEYWORDS.includes(k))
+      : STARSHIP_KEYWORDS.filter(k => !!piece[k]);
+    const atk = Math.max(0, piece.atk || 0);
+    const hp = Math.max(1, isMinionObj ? (piece.maxHp || piece.hp || 1) : (piece.hp || 1));
+    const bleed = piece.bleed || 0;
+    const spellDamage = piece.spellDamage || 0;
+    const bonus = piece.starshipBonus || piece.def?.starshipBonus || null;
+    const art = piece.art || piece.def?.art || CARDS.tok_starship_hull?.art || './assets/art/hs_exodar.jpg';
+    const name = piece.name || piece.def?.name || '우주선 부품';
+
+    ss.pieces.push({ name, atk, hp, keywords: [...kwList], art, bonus: bonus ? { ...bonus } : null });
+    ss.atk += atk;
+    ss.hp += hp;
+    ss.bleed = (ss.bleed || 0) + bleed;
+    ss.spellDamage = (ss.spellDamage || 0) + spellDamage;
+    for (const k of kwList) {
+      if (!ss.keywords.includes(k)) ss.keywords.push(k);
+    }
+    if (bonus) {
+      ss.launchEffects.push({ ...bonus });
+    }
+    this.emit({
+      type: 'starship_add',
+      side,
+      pieceName: name,
+      totalAtk: ss.atk,
+      totalHp: ss.hp,
+      pieceCount: ss.pieces.length
+    });
+    this.addHistory(`🚀 우주선 부품 적재: [${name}] (+${atk}/+${hp}) → 누적 ${ss.atk}/${ss.hp}`);
+  }
+
+  getStarshipLaunchCost(side) {
+    const p = this.players[side];
+    if (!p) return STARSHIP_LAUNCH_COST;
+    let cost = STARSHIP_LAUNCH_COST - (p.starshipDiscount || 0);
+    if (this.twistRule === 'starship_orbit') cost -= 2;
+    if (this.brawlRule === 'starship_armada') cost = Math.min(3, cost);
+    return Math.max(0, cost);
+  }
+
+  canLaunchStarship(side) {
+    if (this.phase !== 'playing' || this.activeSide !== side) return false;
+    const p = this.players[side];
+    if (!p || !p.starship?.pieces?.length) return false;
+    if (p.board.length >= 7) return false;
+    return p.mana >= this.getStarshipLaunchCost(side);
+  }
+
+  launchStarship(side, free = false) {
+    const ok = this._launchStarship(side, free, false);
+    return ok ? this.flushEvents() : [];
+  }
+
+  _launchStarship(side, free = false, isNested = false) {
+    const p = this.players[side];
+    const opp = this.players[this.otherSide(side)];
+    if (!p || this.phase !== 'playing' || this.activeSide !== side) return false;
+    if (!p.starship?.pieces?.length || p.board.length >= 7) return false;
+    const cost = free ? 0 : this.getStarshipLaunchCost(side);
+    if (!free && p.mana < cost) return false;
+
+    p.mana -= cost;
+    const ss = p.starship;
+    const pieceCount = ss.pieces.length;
+    const strongest = [...ss.pieces].sort((a, b) => ((b.atk || 0) + (b.hp || 0)) - ((a.atk || 0) + (a.hp || 0)))[0];
+    const shipArt = strongest?.art || CARDS.tok_starship_hull?.art || './assets/art/hs_exodar.jpg';
+    const baseDef = CARDS.tok_starship_hull || {
+      id: 'tok_starship_hull',
+      name: '성계 우주선',
+      classId: 'neutral',
+      type: 'minion',
+      rarity: 'legendary',
+      cost: 5,
+      atk: 1,
+      hp: 1,
+      tribe: 'mech',
+      uncollectible: true,
+      isStarship: true,
+      art: shipArt,
+      desc: '우주선 부품들이 합체되어 출격한 성계 전함!'
+    };
+
+    const shipCard = {
+      uid: nextUid('card'),
+      id: baseDef.id,
+      name: baseDef.name,
+      classId: baseDef.classId || 'neutral',
+      type: 'minion',
+      rarity: baseDef.rarity || 'legendary',
+      cost,
+      baseCost: 5,
+      atk: Math.max(1, ss.atk),
+      hp: Math.max(1, ss.hp),
+      dur: 0,
+      art: shipArt,
+      desc: baseDef.desc || '',
+      keywords: [...ss.keywords],
+      isMini: false,
+      infuseProgress: 0,
+      infused: false,
+      def: {
+        ...baseDef,
+        art: shipArt,
+        keywords: [...ss.keywords],
+        bleed: ss.bleed || 0,
+        spellDamage: ss.spellDamage || 0
+      }
+    };
+
+    const m = this.makeMinionInstance(shipCard, side);
+    m.atk = Math.max(1, ss.atk);
+    m.hp = Math.max(1, ss.hp);
+    m.maxHp = Math.max(1, ss.hp);
+    m.art = shipArt;
+    m.isStarship = true;
+    m.tribe = 'mech';
+    m.bleed = ss.bleed || 0;
+    m.spellDamage = ss.spellDamage || 0;
+    for (const k of STARSHIP_KEYWORDS) {
+      m[k] = ss.keywords.includes(k) || (k === 'lifesteal' && !!p.allMinionsLifesteal);
+    }
+    m.summoningSick = !m.charge;
+    m.rushTurnOnly = m.rush && !m.charge;
+    m.attacksLeft = (m.charge || m.rush) ? (m.windfury ? 2 : 1) : 0;
+
+    p.board.push(m);
+    this.emit({ type: 'summon', side, minion: m });
+    this.onMinionSummoned(side, m);
+
+    const launchEffects = [...(ss.launchEffects || [])];
+    for (const le of launchEffects) {
+      if (!le || !le.type) continue;
+      switch (le.type) {
+        case 'aoe_enemies':
+          for (const em of [...opp.board]) {
+            if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, le.amount || 2, side, false);
+          }
+          break;
+        case 'dmg_enemy_hero':
+          this.damageHero(opp.side, le.amount || 3, side);
+          break;
+        case 'draw':
+          for (let i = 0; i < (le.amount || 1); i++) this.drawCard(side, false);
+          break;
+        case 'gain_armor':
+          this.gainArmor(side, le.amount || 4);
+          break;
+        case 'heal_hero':
+          this.healHero(side, le.amount || 4);
+          break;
+        case 'buff_all_allies':
+          for (const am of p.board) {
+            if (!am.isLocation && !am.dormantTurns) {
+              am.atk += le.atk || 1;
+              am.hp += le.hp || 1;
+              am.maxHp += le.hp || 1;
+            }
+          }
+          break;
+        case 'buff_self':
+          m.atk += le.atk || 0;
+          m.hp += le.hp || 0;
+          m.maxHp += le.hp || 0;
+          break;
+        case 'summon':
+          this.summonToken(side, le.tokenId || 'tok_void_drone');
+          break;
+        case 'gain_corpses':
+          this.gainCorpses(side, le.amount || 2);
+          break;
+      }
+    }
+
+    p.starship = { pieces: [], atk: 0, hp: 0, keywords: [], bleed: 0, spellDamage: 0, launchEffects: [] };
+    p.starshipDiscount = 0;
+    p.starshipLaunchedCount = (p.starshipLaunchedCount || 0) + 1;
+    if (!this.isSearchSim && side === 'player') {
+      this.matchStats.starshipsLaunched += 1;
+    }
+
+    this.emit({ type: 'starship_launch', side, minion: m, pieceCount });
+    this.addHistory(`🚀 성계 우주선 발사! [${m.name}] (${m.atk}/${m.hp}, 부품 ${pieceCount}개)`);
+    if (!isNested) {
+      this.resolveDeaths();
+      this.recordReplayFrame(`🚀 우주선 발사: [${m.name}] (${m.atk}/${m.hp})`);
+      this.checkGameOver();
+    }
+    return true;
+  }
+
+  // ==================== 🩸✨ INFUSE (주입) ====================
+  completeInfuse(side, card) {
+    if (!card || !card.def?.infuse || card.infused) return;
+    const inf = card.def.infuse;
+    card.infused = true;
+    card.name = inf.name || `${card.name} (주입★)`;
+    if (typeof inf.atk === 'number') card.atk = inf.atk;
+    if (typeof inf.hp === 'number') card.hp = inf.hp;
+    if (typeof inf.dur === 'number') card.dur = inf.dur;
+    if (typeof inf.cost === 'number') card.cost = inf.cost;
+    if (inf.desc) card.desc = inf.desc;
+    if (Array.isArray(inf.keywords)) {
+      card.keywords = [...inf.keywords];
+    } else {
+      card.keywords = [...(card.keywords || [])];
+    }
+    card.def = {
+      ...card.def,
+      name: card.name,
+      atk: card.atk,
+      hp: card.hp,
+      dur: card.dur,
+      desc: card.desc,
+      keywords: [...card.keywords],
+      ...(typeof inf.bleed === 'number' ? { bleed: inf.bleed } : {}),
+      ...(inf.battlecry ? { battlecry: { ...inf.battlecry } } : {}),
+      ...(inf.effect ? { effect: { ...inf.effect } } : {}),
+      ...(inf.overkill ? { overkill: { ...inf.overkill } } : {}),
+      ...(typeof inf.needsTarget === 'boolean' ? { needsTarget: inf.needsTarget } : {}),
+      ...(inf.targetFilter ? { targetFilter: inf.targetFilter } : {})
+    };
+    if (!this.isSearchSim && side === 'player') {
+      this.matchStats.infusedTriggered += 1;
+    }
+    this.emit({ type: 'infuse_complete', side, card });
+    this.addHistory(`🩸✨ 주입 완료! [${card.name}]`);
+  }
+
+  // ==================== 💥⚔️ OVERKILL (압살) ====================
+  resolveOverkill(sourceSide, sourceObj, minion, spec) {
+    if (!spec || !spec.type) return;
+    const p = this.players[sourceSide];
+    const opp = this.players[this.otherSide(sourceSide)];
+    if (!p || !opp) return;
+    const prevOverkill = this._inOverkill;
+    this._inOverkill = true;
+    try {
+      const excess = Math.max(1, -(minion?.hp || 0));
+      const sourceName = sourceObj?.name || '압살';
+      switch (spec.type) {
+        case 'draw':
+          for (let i = 0; i < (spec.amount || 1); i++) this.drawCard(sourceSide, false);
+          break;
+        case 'gain_armor':
+          this.gainArmor(sourceSide, spec.amount || 4);
+          break;
+        case 'buff_self':
+          if (sourceObj && typeof sourceObj.dur === 'number') {
+            sourceObj.atk += spec.atk || spec.amount || 1;
+            if (spec.dur) sourceObj.dur += spec.dur;
+          } else if (sourceObj && sourceObj.hp > 0) {
+            const ba = spec.atk ?? spec.amount ?? 2;
+            const bh = spec.hp ?? spec.amount ?? 2;
+            sourceObj.atk += ba;
+            sourceObj.hp += bh;
+            sourceObj.maxHp += bh;
+            this.emit({ type: 'buff', side: sourceSide, uid: sourceObj.uid, text: `💥 +${ba}/+${bh}` });
+          }
+          break;
+        case 'dmg_enemy_hero':
+          this.damageHero(opp.side, spec.amount || 3, sourceSide, '💥 압살');
+          break;
+        case 'summon':
+          for (let i = 0; i < (spec.count || 1); i++) this.summonToken(sourceSide, spec.tokenId || 'tok_blood_thrall');
+          break;
+        case 'aoe_enemies':
+          for (const em of [...opp.board]) {
+            if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, spec.amount || 2, sourceSide, false);
+          }
+          break;
+        case 'heal_hero':
+          this.healHero(sourceSide, spec.amount || 4);
+          break;
+        case 'build_starship':
+          this.addPieceToStarship(sourceSide, {
+            name: spec.name || sourceName,
+            atk: spec.atk ?? 2,
+            hp: spec.hp ?? 2,
+            keywords: spec.keywords || [],
+            art: sourceObj?.art || './assets/art/hs_exodar.jpg'
+          });
+          if (spec.buffAtk || spec.buffHp) {
+            const ba = spec.buffAtk || 0;
+            const bh = spec.buffHp || 0;
+            for (const am of p.board) {
+              if (!am.isLocation && !am.dormantTurns && am.hp > 0) {
+                am.atk += ba;
+                am.hp += bh;
+                am.maxHp += bh;
+                this.emit({ type: 'buff', side: sourceSide, uid: am.uid, target: am.uid, atk: ba, hp: bh, text: `🚀 +${ba}/+${bh}` });
+              }
+            }
+          }
+          break;
+        case 'gain_mana':
+          p.mana = Math.min(Math.max(10, p.maxMana), p.mana + (spec.amount || 1));
+          this.emit({ type: 'mana_gain', side: sourceSide, amount: spec.amount || 1 });
+          break;
+        case 'buff_all_allies':
+          for (const am of p.board) {
+            if (!am.isLocation && !am.dormantTurns) {
+              am.atk += spec.atk || 1;
+              am.hp += spec.hp || 1;
+              am.maxHp += spec.hp || 1;
+            }
+          }
+          break;
+      }
+      if (!this.isSearchSim && sourceSide === 'player') {
+        this.matchStats.overkillsTriggered += 1;
+      }
+      this.emit({ type: 'overkill', side: sourceSide, sourceName, targetName: minion?.name || '', excess });
+      this.addHistory(`💥⚔️ 압살 발동! [${sourceName}] → [${minion?.name || '적'}] (초과 피해 ${excess})`);
+    } finally {
+      this._inOverkill = prevOverkill;
+    }
+  }
+
   triggerSecret(ownerSide, secretId, bannerSubtext = null) {
     const p = this.players[ownerSide];
     if (!p) return false;
@@ -1315,7 +1757,7 @@ export class HearthEngine {
     t.taunt = false; t.divineShield = false; t.windfury = false; t.lifesteal = false; t.poisonous = false; t.critical = false;
     t.stealth = false; t.reflect = false; t.reborn = false; t.spellburst = null;
     t.bleed = 0; t.bleedDmg = 0; t.bleedTurns = 0;
-    t.spellDamage = 0; t.deathrattle = null; t.endOfTurnDmg = 0; t.silenced = true;
+    t.spellDamage = 0; t.deathrattle = null; t.overkill = null; t.endOfTurnDmg = 0; t.silenced = true;
     this.emit({ type: 'buff', side, uid: t.uid, text: '침묵!' });
   }
 
@@ -1397,6 +1839,12 @@ export class HearthEngine {
     }
     if (this.brawlRule === 'excavate_rush') {
       this.excavate(side);
+    }
+    if (this.twistRule === 'infuse_citadel' && p.board.length < 7) {
+      this.summonToken(side, 'tok_astral_wisp');
+    }
+    if (this.twistRule === 'wonders_mini') {
+      this.drawCard(side, false);
     }
     this.recordReplayFrame(`턴 ${this.turnNumber} 시작 (${p.heroName}, 마나 ${p.mana})`);
     this.checkGameOver();
@@ -1865,6 +2313,30 @@ export class HearthEngine {
         if (isCombo && card.def.comboBattlecry) this.resolveBattlecry(side, m, card.def.comboBattlecry, false, card.name, target);
       }
 
+      // 🚀 Starship Launched Condition Bonus on Minion!
+      if (card.def?.requireStarshipLaunched && (p.starshipLaunchedCount || 0) > 0) {
+        const rsl = card.def.requireStarshipLaunched;
+        if (typeof rsl === 'object') {
+          if (rsl.bonusAtk || rsl.bonusHp) {
+            m.atk += rsl.bonusAtk || 0;
+            m.hp += rsl.bonusHp || 0;
+            m.maxHp += rsl.bonusHp || 0;
+            this.emit({ type: 'buff', side, uid: m.uid, text: `🚀 +${rsl.bonusAtk || 0}/+${rsl.bonusHp || 0}` });
+          }
+          if (Array.isArray(rsl.keywords)) {
+            for (const k of rsl.keywords) {
+              m[k] = true;
+              if (k === 'charge') { m.summoningSick = false; m.rushTurnOnly = false; m.attacksLeft = Math.max(m.attacksLeft, m.windfury ? 2 : 1); }
+              else if (k === 'rush' && m.summoningSick) { m.summoningSick = false; m.rushTurnOnly = true; m.attacksLeft = Math.max(m.attacksLeft, m.windfury ? 2 : 1); }
+            }
+          }
+          if (rsl.draw) { for (let d = 0; d < rsl.draw; d++) this.drawCard(side, false); }
+          if (rsl.armor) this.gainArmor(side, rsl.armor);
+          if (rsl.faceDmg) this.damageHero(opp.side, rsl.faceDmg, side);
+          if (rsl.battlecry) this.resolveBattlecry(side, m, rsl.battlecry, false, card.name, target);
+        }
+      }
+
       // 🔥 Elemental Chain Synergy (played an Elemental last turn!)
       if (card.def?.elementalChain && p.playedElementalLastTurn) {
         const ec = card.def.elementalChain;
@@ -1954,6 +2426,7 @@ export class HearthEngine {
         windfury: wKw.includes('windfury'),
         critical: wKw.includes('critical') || !!(isOutcast && card.def?.outcast?.grantCrit),
         bleed: card.def.bleed || 0,
+        overkill: card.def.overkill ? { ...card.def.overkill } : null,
         deathrattle: card.def.deathrattle ? { ...card.def.deathrattle } : null
       };
       if (!p.heroFrozen && !p.heroAttackedThisTurn) {
@@ -2045,6 +2518,19 @@ export class HearthEngine {
         }
       }
       this.resolveSpellEffect(side, card, card.def.effect, target, isCombo, isOutcast);
+      if (card.def?.requireStarshipLaunched && (p.starshipLaunchedCount || 0) > 0) {
+        const rsl = card.def.requireStarshipLaunched;
+        if (typeof rsl === 'object') {
+          if (rsl.draw) { for (let d = 0; d < rsl.draw; d++) this.drawCard(side, false); }
+          if (rsl.armor) this.gainArmor(side, rsl.armor);
+          if (rsl.faceDmg) this.damageHero(opp.side, rsl.faceDmg, side);
+          if (rsl.aoe) {
+            for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, rsl.aoe, side, false); }
+          }
+          if (rsl.healHero) this.healHero(side, rsl.healHero);
+          if (rsl.effect) this.resolveSpellEffect(side, card, rsl.effect, target, isCombo, isOutcast);
+        }
+      }
       if (card.def?.miniaturize) this.createMiniCopy(side, card);
       if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
       if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
@@ -2258,6 +2744,7 @@ export class HearthEngine {
     const critLbl = isCrit ? '💥 치명타' : null;
     const rawBleed = card?.def?.bleed || 0;
     const spBleed = rawBleed > 0 ? mul(rawBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0)) : 0;
+    const spellOverkill = card?.def?.overkill ? { ...card.def.overkill } : null;
     if (isCrit) {
       this.emit({ type: 'crit_cast', side, cardName: card.name });
       this.addHistory(`💥 치명타 발동! [${card.name}] 효과 1.5배!`);
@@ -2282,7 +2769,7 @@ export class HearthEngine {
         } else {
           const m = this.players[target.side].board.find(x => x.uid === target.uid);
           if (m) {
-            this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false);
+            this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
             if (ef.freeze) { m.frozen = true; m.attacksLeft = 0; }
           }
         }
@@ -2298,7 +2785,7 @@ export class HearthEngine {
         } else {
           const m = this.players[target.side].board.find(x => x.uid === target.uid);
           if (m) {
-            const dealt = this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false);
+            const dealt = this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
             if (dealt > 0) this.healHero(side, dealt);
           }
         }
@@ -2330,14 +2817,14 @@ export class HearthEngine {
           const pool = [{ kind: 'hero' }, ...opp.board.filter(m => !m.isLocation && m.hp > 0).map(m => ({ kind: 'minion', m }))];
           const pick = this.isSearchSim ? pool[pool.length - 1] : pool[Math.floor(Math.random() * pool.length)];
           if (pick.kind === 'hero') this.damageHero(opp.side, dmg, side, critLbl, false, spBleed);
-          else this.damageMinion(opp.side, pick.m, dmg, side, false, critLbl, spBleed, false);
+          else this.damageMinion(opp.side, pick.m, dmg, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
         break;
       }
       case 'aoe_enemies': {
         const amt = mul(ef.amount + sp);
         for (const m of [...opp.board]) {
-          this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false);
+          this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           if (ef.freeze) { m.frozen = true; m.attacksLeft = 0; }
         }
         break;
@@ -2345,19 +2832,19 @@ export class HearthEngine {
       case 'aoe_all_enemies': {
         const amt = mul(ef.amount + sp);
         this.damageHero(opp.side, amt, side, critLbl, false, spBleed);
-        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false);
+        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         break;
       }
       case 'aoe_draw': {
         const amt = mul(ef.amount + sp);
-        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed);
+        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         for (let i = 0; i < mul(ef.draw); i++) this.drawCard(side, false);
         break;
       }
       case 'aoe_and_armor': {
         const amt = mul(ef.amount + sp);
         const arm = mul(ef.armor);
-        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed);
+        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         this.gainArmor(side, arm);
         break;
       }
@@ -2381,7 +2868,7 @@ export class HearthEngine {
       }
       case 'shield_slam': {
         const m = opp.board.find(x => x.uid === target?.uid);
-        if (m) this.damageMinion(opp.side, m, mul(p.armor + 3 + sp), side, false, critLbl);
+        if (m) this.damageMinion(opp.side, m, mul(p.armor + 3 + sp), side, false, critLbl, 0, false, spellOverkill, card);
         break;
       }
       case 'destroy': {
@@ -2525,10 +3012,10 @@ export class HearthEngine {
       case 'quick_shot': {
         const amt = mul(ef.amount + sp);
         if (target) {
-          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed, hasCrit);
+          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, hasCrit);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         if (p.hand.length === 0) this.drawCard(side, false);
@@ -2553,10 +3040,10 @@ export class HearthEngine {
         const hasBeast = p.board.some(m => m.tribe === 'beast');
         const amt = mul((hasBeast ? ef.beastAmount : ef.amount) + sp);
         if (target) {
-          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed, hasCrit);
+          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, hasCrit);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         break;
@@ -2582,7 +3069,7 @@ export class HearthEngine {
       case 'holy_nova': {
         const amt = mul(ef.dmg + sp);
         const hAmt = mul(ef.heal);
-        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, hasCrit);
+        for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         this.healHero(side, hAmt);
         for (const m of p.board) this.healMinion(side, m, hAmt);
         break;
@@ -2706,12 +3193,12 @@ export class HearthEngine {
         const mainAmt = mul(ef.main + sp);
         const splashAmt = mul(ef.splash + sp);
         if (target?.kind === 'hero') {
-          this.damageHero(opp.side, mainAmt, side, critLbl, false, spBleed, hasCrit);
-          for (const m of [...opp.board]) this.damageMinion(opp.side, m, splashAmt, side, false, critLbl, spBleed, hasCrit);
+          this.damageHero(opp.side, mainAmt, side, critLbl, false, spBleed);
+          for (const m of [...opp.board]) this.damageMinion(opp.side, m, splashAmt, side, false, critLbl, spBleed, false, spellOverkill, card);
         } else {
-          this.damageHero(opp.side, splashAmt, side, critLbl, false, spBleed, hasCrit);
+          this.damageHero(opp.side, splashAmt, side, critLbl, false, spBleed);
           for (const m of [...opp.board]) {
-            this.damageMinion(opp.side, m, m.uid === target?.uid ? mainAmt : splashAmt, side, false, critLbl, spBleed, hasCrit);
+            this.damageMinion(opp.side, m, m.uid === target?.uid ? mainAmt : splashAmt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         break;
@@ -2919,7 +3406,7 @@ export class HearthEngine {
           if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         p.armor += arm;
@@ -2932,7 +3419,7 @@ export class HearthEngine {
           if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         for (let i = 0; i < mul(ef.draw || 1); i++) this.drawCard(side, false);
@@ -3073,14 +3560,14 @@ export class HearthEngine {
         if (target?.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
         else if (target) {
           const m = this.players[target.side]?.board.find(x => x.uid === target.uid);
-          if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false);
+          if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
         this.damageHero(opp.side, mul((ef.face || 2) + sp), side, critLbl, false, spBleed);
         break;
       }
       case 'aoe_and_summon': {
         const amt = mul((ef.amount || 4) + sp);
-        for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, amt, side, false, critLbl, spBleed, false); }
+        for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, amt, side, false, critLbl, spBleed, false, spellOverkill, card); }
         this.summonToken(side, ef.tokenId || 'tok_fel_demon');
         break;
       }
@@ -3096,10 +3583,10 @@ export class HearthEngine {
         if (target?.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
         else if (target) {
           const m = this.players[target.side]?.board.find(x => x.uid === target.uid);
-          if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false);
+          if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
         const aoe = mul((ef.aoe || 1) + sp);
-        for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, aoe, side, false, critLbl, spBleed, false); }
+        for (const em of [...opp.board]) { if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, aoe, side, false, critLbl, spBleed, false, spellOverkill, card); }
         break;
       }
       case 'excavate': {
@@ -3121,6 +3608,36 @@ export class HearthEngine {
         const arm = mul(ef.armor || 8);
         this.damageHero(opp.side, amt, side, isCrit ? '💥 치명타' : '방어관통', true, spBleed);
         this.gainArmor(side, arm);
+        break;
+      }
+      case 'build_starship': {
+        this.addPieceToStarship(side, {
+          name: ef.name || card?.name || '우주선 부품',
+          atk: mul(ef.atk ?? 2),
+          hp: mul(ef.hp ?? 2),
+          keywords: ef.keywords || [],
+          bleed: ef.bleed || 0,
+          spellDamage: ef.spellDamage || 0,
+          starshipBonus: ef.starshipBonus || null,
+          art: ef.art || card?.art || './assets/art/hs_exodar.jpg'
+        });
+        if (ef.draw) { for (let i = 0; i < mul(ef.draw); i++) this.drawCard(side, false); }
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
+        if (ef.heal > 0) this.healHero(side, mul(ef.heal));
+        break;
+      }
+      case 'discount_starship': {
+        const disc = ef.amount || 2;
+        p.starshipDiscount = (p.starshipDiscount || 0) + disc;
+        this.emit({ type: 'buff', side, uid: null, text: `🚀 우주선 비용 -${disc}!` });
+        if (ef.draw) { for (let i = 0; i < mul(ef.draw); i++) this.drawCard(side, false); }
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
+        break;
+      }
+      case 'launch_starship_now': {
+        if (p.starship?.pieces?.length > 0 && p.board.length < 7) {
+          this._launchStarship(side, true, true);
+        }
         break;
       }
     }
@@ -3720,6 +4237,34 @@ export class HearthEngine {
         }
         break;
       }
+      case 'build_starship':
+        this.addPieceToStarship(side, {
+          name: bc.name || minion?.name || sourceName || '우주선 부품',
+          atk: mul(bc.atk ?? 2),
+          hp: mul(bc.hp ?? 2),
+          keywords: bc.keywords || [],
+          bleed: bc.bleed || 0,
+          spellDamage: bc.spellDamage || 0,
+          starshipBonus: bc.starshipBonus || null,
+          art: bc.art || minion?.art || './assets/art/hs_exodar.jpg'
+        });
+        if (bc.draw) { for (let i = 0; i < mul(bc.draw); i++) this.drawCard(side, false); }
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
+        if (bc.heal > 0) this.healHero(side, mul(bc.heal));
+        break;
+      case 'discount_starship': {
+        const disc = bc.amount || 2;
+        p.starshipDiscount = (p.starshipDiscount || 0) + disc;
+        this.emit({ type: 'buff', side, uid: minion?.uid || null, text: `🚀 우주선 비용 -${disc}!` });
+        if (bc.draw) { for (let i = 0; i < mul(bc.draw); i++) this.drawCard(side, false); }
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
+        break;
+      }
+      case 'launch_starship_now':
+        if (p.starship?.pieces?.length > 0 && p.board.length < 7) {
+          this._launchStarship(side, true, true);
+        }
+        break;
     }
   }
 
@@ -3969,7 +4514,7 @@ export class HearthEngine {
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
-          const wDealt = this.damageMinion(opp.side, defM, strikeDmg, attackerSide, false, wLbl, wBleed, false);
+          const wDealt = this.damageMinion(opp.side, defM, strikeDmg, attackerSide, false, wLbl, wBleed, false, w?.overkill || null, w || null);
           if (w?.lifesteal && wDealt > 0) this.healHero(attackerSide, wDealt);
           if (defM.atk > 0) {
             const defCrit = this.rollCritical(defM.critical);
@@ -4010,7 +4555,7 @@ export class HearthEngine {
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
-          const dealt = this.damageMinion(opp.side, defM, atkDmg, attackerSide, attackerMinion.poisonous, atkLbl, atkBleed, false);
+          const dealt = this.damageMinion(opp.side, defM, atkDmg, attackerSide, attackerMinion.poisonous, atkLbl, atkBleed, false, attackerMinion.overkill || attackerMinion.def?.overkill || null, attackerMinion);
           if (attackerMinion.lifesteal && dealt > 0) this.healHero(attackerSide, dealt);
           if (attackerMinion.freezeOnDamage && dealt > 0) { defM.frozen = true; defM.attacksLeft = 0; }
 
@@ -4099,7 +4644,7 @@ export class HearthEngine {
     }
   }
 
-  damageMinion(side, minion, amount, sourceSide, isPoisonous = false, label = null, bleedAmt = 0, isReflected = false) {
+  damageMinion(side, minion, amount, sourceSide, isPoisonous = false, label = null, bleedAmt = 0, isReflected = false, overkillSpec = null, sourceObj = null) {
     if (!minion || minion.isLocation || minion.dormantTurns > 0 || amount <= 0) return 0;
     if (minion.divineShield) {
       minion.divineShield = false;
@@ -4108,6 +4653,7 @@ export class HearthEngine {
     }
     const isCrit = label === '💥 치명타';
     const wasBleeding = (minion.bleedTurns || 0) > 0 && (minion.bleedDmg || 0) > 0;
+    const preHp = minion.hp;
     minion.hp -= amount;
     if (isPoisonous && amount > 0) minion.hp = 0;
     this.emit({ type: 'damage', targetKind: 'minion', side, uid: minion.uid, amount, poisonous: isPoisonous, label, crit: isCrit });
@@ -4121,6 +4667,30 @@ export class HearthEngine {
     }
     if (isCrit && (bleedAmt > 0 || wasBleeding)) {
       this.triggerHemorrhage('minion', side, minion, minion.hp > 0);
+    }
+
+    // 💥⚔️ Overkill trigger (active turn only, non-Location, non-Dormant, excess damage over preHp, non-reflected, non-reentrant!)
+    const isOverkillHit = sourceSide === this.activeSide
+      && !minion.isLocation
+      && !minion.dormantTurns
+      && amount > 0
+      && preHp > 0
+      && amount > preHp
+      && !isReflected
+      && !this._inOverkill;
+    if (isOverkillHit && (overkillSpec || (this.brawlRule === 'overkill_arena' && side !== sourceSide))) {
+      const prevOverkill = this._inOverkill;
+      this._inOverkill = true;
+      try {
+        if (overkillSpec) {
+          this.resolveOverkill(sourceSide, sourceObj, minion, overkillSpec);
+        }
+        if (this.brawlRule === 'overkill_arena' && side !== sourceSide) {
+          this.drawCard(sourceSide, false);
+        }
+      } finally {
+        this._inOverkill = prevOverkill;
+      }
     }
 
     // 🔥 Frenzy trigger: first time this minion survives damage!
@@ -4234,6 +4804,20 @@ export class HearthEngine {
               if (p.graveyard.length > 30) p.graveyard.shift();
             }
             this.emit({ type: 'minion_death', side, minion: m });
+            // 🚀 Starship Piece accumulation on friendly Starship Piece death!
+            if (m.def?.starshipPiece && !m.silenced) {
+              this.addPieceToStarship(side, m);
+            }
+            // 🩸✨ Infuse tick on friendly hand cards!
+            for (const hc of p.hand) {
+              if (hc.def?.infuse && !hc.infused) {
+                hc.infuseProgress = (hc.infuseProgress || 0) + 1;
+                this.emit({ type: 'infuse_tick', side, uid: hc.uid, progress: hc.infuseProgress, need: hc.def.infuse.need });
+                if (hc.infuseProgress >= hc.def.infuse.need) {
+                  this.completeInfuse(side, hc);
+                }
+              }
+            }
             const killer = this.otherSide(side);
             if (this.hasRelic(killer, 'rel_soul_siphon')) this.healHero(killer, 2);
             if (m.deathrattle) this.resolveDeathrattle(side, m.deathrattle, m);
@@ -4547,6 +5131,13 @@ export class HearthEngine {
               if (c.def?.miniaturize) s += 12;
               if (this.canTriggerFinale(side, c)) s += 18;
               if (c.def?.isTreasure) s += (c.def.excavateTier || 1) * 8;
+              if (c.def?.starshipPiece) s += 8;
+              if (c.infused) s += 16;
+              if (c.def?.overkill) s += 7;
+              if (c.def?.requireStarshipLaunched && (ai.starshipLaunchedCount || 0) > 0) s += 14;
+              if (ef?.type === 'build_starship' || bc?.type === 'build_starship') s += 10;
+              if (ef?.type === 'discount_starship' || bc?.type === 'discount_starship') s += ai.starship?.pieces?.length > 0 ? 12 : 4;
+              if (ef?.type === 'launch_starship_now' || bc?.type === 'launch_starship_now') s += ai.starship?.pieces?.length > 0 ? 28 : -15;
               if (c.type === 'minion') s += 12 + (c.keywords?.includes('taunt') && ai.hp <= 15 ? 14 : 0) + (c.keywords?.includes('lifesteal') && ai.hp <= 20 ? 14 : 0);
               if (c.type === 'weapon') s += !ai.weapon ? 20 : -30;
               if (ef?.type === 'equip_weapon_and_armor') s += (!ai.weapon || ai.weapon.atk < ef.atk) ? 34 : 8;
@@ -4699,6 +5290,17 @@ export class HearthEngine {
       return { kind: 'attack', attackerRef: { kind: 'hero' }, target };
     }
 
+    // 6.5 Launch Starship when beneficial!
+    if (this.canLaunchStarship(side) && (!profile.playNoise || Math.random() > profile.playNoise * 0.5)) {
+      const baseSc = this.evalBoardState(side, 0);
+      const sim = this.cloneForSearch(side, false);
+      sim.launchStarship(side);
+      const launchSc = sim.evalBoardState(side, 1);
+      if ((sim.phase === 'ended' && sim.winner === side) || launchSc > baseSc + 1.0) {
+        return { kind: 'launch_starship' };
+      }
+    }
+
     // 7. Use Hero Power with leftover Mana!
     const hp = this.getHeroPower(side);
     if (hp && !ai.heroPowerUsed && ai.mana >= hp.cost && !((hp.id === 'hp_reinforce' || hp.id === 'hp_totemic_call' || hp.id === 'hp_dk_paladin' || hp.id === 'hp_ghoul_charge' || hp.id === 'hp_dk_deathknight') && ai.board.length >= 7)) {
@@ -4754,10 +5356,12 @@ export class HearthEngine {
     c.discoverState = null;
     c.voidField = this.voidField ? { ...this.voidField } : null;
     c.brawlRule = this.brawlRule;
+    c.twistRule = this.twistRule;
     c.raidConfig = null;
     c.raidPhase = this.raidPhase;
     c.puzzleConfig = null;
     c.local2P = false;
+    c._inOverkill = false;
     c._planCache = null;
 
     const cloneSide = (p) => ({
@@ -4778,7 +5382,7 @@ export class HearthEngine {
       turnsTaken: p.turnsTaken || 0,
       fatigue: p.fatigue,
       perks: p.perks,
-      weapon: p.weapon ? { ...p.weapon } : null,
+      weapon: p.weapon ? { ...p.weapon, overkill: p.weapon.overkill ? { ...p.weapon.overkill } : null } : null,
       tempHeroAtk: p.tempHeroAtk || 0,
       heroAttacksLeft: p.heroAttacksLeft,
       heroAttackedThisTurn: !!p.heroAttackedThisTurn,
@@ -4800,11 +5404,39 @@ export class HearthEngine {
       corpses: p.corpses || 0,
       excavateTier: p.excavateTier || 0,
       excavateCount: p.excavateCount || 0,
+      starship: p.starship ? {
+        pieces: (p.starship.pieces || []).map(pc => ({
+          ...pc,
+          keywords: [...(pc.keywords || [])],
+          bonus: pc.bonus ? { ...pc.bonus } : null
+        })),
+        atk: p.starship.atk || 0,
+        hp: p.starship.hp || 0,
+        keywords: [...(p.starship.keywords || [])],
+        bleed: p.starship.bleed || 0,
+        spellDamage: p.starship.spellDamage || 0,
+        launchEffects: (p.starship.launchEffects || []).map(le => ({ ...le }))
+      } : { pieces: [], atk: 0, hp: 0, keywords: [], bleed: 0, spellDamage: 0, launchEffects: [] },
+      starshipDiscount: p.starshipDiscount || 0,
+      starshipLaunchedCount: p.starshipLaunchedCount || 0,
       finaleManiaUsedThisTurn: !!p.finaleManiaUsedThisTurn,
       activeQuest: p.activeQuest ? { ...p.activeQuest } : null,
       deck: [], // never peeked in search!
-      hand: p.hand.map(card => ({ ...card, def: card.def })),
-      board: p.board.map(m => ({ ...m, spellburst: m.spellburst ? { ...m.spellburst } : null, frenzy: m.frenzy ? { ...m.frenzy } : null, titanUsed: m.titanUsed ? [...m.titanUsed] : [], titanAbilities: m.titanAbilities })),
+      hand: p.hand.map(card => ({
+        ...card,
+        keywords: [...(card.keywords || [])],
+        infuseProgress: card.infuseProgress || 0,
+        infused: !!card.infused,
+        def: card.def
+      })),
+      board: p.board.map(m => ({
+        ...m,
+        spellburst: m.spellburst ? { ...m.spellburst } : null,
+        frenzy: m.frenzy ? { ...m.frenzy } : null,
+        overkill: m.overkill ? { ...m.overkill } : null,
+        titanUsed: m.titanUsed ? [...m.titanUsed] : [],
+        titanAbilities: m.titanAbilities
+      })),
       _deckLeft: this.isSearchSim ? p._deckLeft : p.deck.length,
       _virtualDraws: p._virtualDraws || 0
     });
@@ -4840,6 +5472,9 @@ export class HearthEngine {
     if (m.spellDamage > 0) v += 3.2 * m.spellDamage;
     if (m.endOfTurnDmg > 0) v += m.endOfTurnDmg * (isMine ? 1.55 : 1.75);
     if (m.onSpellCastBuffAtk > 0) v += 3.0;
+    if (m.def?.starshipPiece && !m.silenced) v += 2.2 + (m.atk + m.hp) * 0.25;
+    if (m.isStarship) v += 2.0;
+    if (m.overkill && !m.silenced) v += 2.5 + (m.overkill.amount || 1) * 0.5;
     if (m.frozen) v -= m.atk * 0.85;
     if (m.deathrattle) {
       if (m.deathrattle.type === 'equip_weapon') v += 9.0;
@@ -4899,17 +5534,28 @@ export class HearthEngine {
     }
 
     // 4. Weapon & Hero Bleed valuation
-    if (me.weapon) score += me.weapon.atk * (me.weapon.dur * 1.45 + 0.4) + (me.weapon.onAttackHeal ? me.weapon.dur * 1.3 : 0) + (me.weapon.onAttackArmor ? me.weapon.dur * 1.15 : 0) + (me.weapon.lifesteal ? me.weapon.atk * me.weapon.dur * 0.55 : 0) + (me.weapon.windfury ? me.weapon.atk * me.weapon.dur * 0.85 : 0) + (me.weapon.critical ? me.weapon.atk * me.weapon.dur * 0.16 : 0) + ((me.weapon.bleed || 0) * me.weapon.dur * 1.35);
-    if (opp.weapon) score -= opp.weapon.atk * (opp.weapon.dur * 1.4 + 0.4) + (opp.weapon.lifesteal ? opp.weapon.atk * opp.weapon.dur * 0.5 : 0) + (opp.weapon.windfury ? opp.weapon.atk * opp.weapon.dur * 0.8 : 0) + (opp.weapon.critical ? opp.weapon.atk * opp.weapon.dur * 0.16 : 0) + ((opp.weapon.bleed || 0) * opp.weapon.dur * 1.35);
+    if (me.weapon) score += me.weapon.atk * (me.weapon.dur * 1.45 + 0.4) + (me.weapon.onAttackHeal ? me.weapon.dur * 1.3 : 0) + (me.weapon.onAttackArmor ? me.weapon.dur * 1.15 : 0) + (me.weapon.lifesteal ? me.weapon.atk * me.weapon.dur * 0.55 : 0) + (me.weapon.windfury ? me.weapon.atk * me.weapon.dur * 0.85 : 0) + (me.weapon.critical ? me.weapon.atk * me.weapon.dur * 0.16 : 0) + ((me.weapon.bleed || 0) * me.weapon.dur * 1.35) + (me.weapon.overkill ? me.weapon.dur * 1.4 : 0);
+    if (opp.weapon) score -= opp.weapon.atk * (opp.weapon.dur * 1.4 + 0.4) + (opp.weapon.lifesteal ? opp.weapon.atk * opp.weapon.dur * 0.5 : 0) + (opp.weapon.windfury ? opp.weapon.atk * opp.weapon.dur * 0.8 : 0) + (opp.weapon.critical ? opp.weapon.atk * opp.weapon.dur * 0.16 : 0) + ((opp.weapon.bleed || 0) * opp.weapon.dur * 1.35) + (opp.weapon.overkill ? opp.weapon.dur * 1.4 : 0);
     if (opp.bleedTurns > 0 && opp.bleedDmg > 0) score += opp.bleedDmg * opp.bleedTurns * 1.15;
     if (me.bleedTurns > 0 && me.bleedDmg > 0) score -= me.bleedDmg * me.bleedTurns * 1.15;
 
-    // 5. Card & Hand Advantage, Excavate, Secrets, Ramp & Spell-Tax valuation
+    // 4.5 Starship Dock valuation
+    if (me.starship?.pieces?.length > 0) {
+      score += (me.starship.atk * 1.1 + me.starship.hp * 0.9 + (me.starship.keywords?.length || 0) * 1.5 + (me.starship.launchEffects?.length || 0) * 2.0) * 0.55 + (me.starshipDiscount || 0) * 0.9;
+    }
+    if (opp.starship?.pieces?.length > 0) {
+      score -= (opp.starship.atk * 1.1 + opp.starship.hp * 0.9 + (opp.starship.keywords?.length || 0) * 1.5) * 0.45;
+    }
+    score += (me.starshipLaunchedCount || 0) * 1.2;
+
+    // 5. Card & Hand Advantage, Excavate, Infuse, Secrets, Ramp & Spell-Tax valuation
     score += (me.hand.length + (me._virtualDraws || 0)) * 2.85;
     score -= (opp.hand.length + (opp._virtualDraws || 0)) * 2.4;
     for (const hc of me.hand) {
       if (hc.def?.isTreasure) score += (hc.def.excavateTier || 1) * 2.1;
       if (hc.isMini) score += 0.9;
+      if (hc.infused) score += 3.2;
+      else if (hc.def?.infuse) score += ((hc.infuseProgress || 0) / Math.max(1, hc.def.infuse.need || 1)) * 2.0;
     }
     score += (me.excavateTier || 0) * 2.6 - (opp.excavateTier || 0) * 2.0;
     // Conservation of Option Value during Expectimax: unspent Critical/Bleed cards in hand retain
@@ -5194,7 +5840,7 @@ export class HearthEngine {
     const seenCardKey = new Set();
     for (const card of me.hand) {
       if (!this.canPlayCard(side, card)) continue;
-      const ck = `${card.id}:${card.cost}:${card.isMini ? 1 : 0}:${card.forged ? 1 : 0}`;
+      const ck = `${card.id}:${card.cost}:${card.isMini ? 1 : 0}:${card.forged ? 1 : 0}:${card.infused ? 1 : 0}`;
       if (seenCardKey.has(ck)) continue;
       seenCardKey.add(ck);
 
@@ -5316,6 +5962,11 @@ export class HearthEngine {
       }
     }
 
+    // Launch Starship when docked & affordable
+    if (this.canLaunchStarship(side)) {
+      out.push({ kind: 'launch_starship' });
+    }
+
     // Hero power
     const hp = this.getHeroPower(side);
     if (hp && !me.heroPowerUsed && me.mana >= hp.cost && !((hp.id === 'hp_reinforce' || hp.id === 'hp_totemic_call' || hp.id === 'hp_dk_paladin' || hp.id === 'hp_ghoul_charge' || hp.id === 'hp_dk_deathknight') && me.board.length >= 7)) {
@@ -5351,6 +6002,7 @@ export class HearthEngine {
     else if (act.kind === 'activate_location') this.activateLocation(side, act.locUid);
     else if (act.kind === 'use_titan') this.useTitanAbility(side, act.minionUid, act.abilityId);
     else if (act.kind === 'forge_card') this.forgeCard(side, act.cardUid);
+    else if (act.kind === 'launch_starship') this.launchStarship(side);
   }
 
   stateFingerprint(side) {
@@ -5358,13 +6010,18 @@ export class HearthEngine {
     const opp = this.players[this.otherSide(side)];
     const mb = me.board.map(m => m.isLocation ? `L:${m.id}:${m.dur}/${m.cooldown}` : `${m.id}:${m.atk}/${m.hp}/${m.attacksLeft}/${m.divineShield ? 1 : 0}/${m.reborn ? 1 : 0}`).join(',');
     const ob = opp.board.map(m => m.isLocation ? `L:${m.id}:${m.dur}` : `${m.id}:${m.atk}/${m.hp}/${m.divineShield ? 1 : 0}/${m.reborn ? 1 : 0}`).join(',');
-    return `${me.mana}|${me.hp}+${me.armor}|${opp.hp}+${opp.armor}|${me.hand.length}|${me.corpses || 0}|${me.heroPowerUsed ? 1 : 0}|${me.weapon ? me.weapon.atk + '/' + me.weapon.dur : ''}|${mb}|${ob}`;
+    const infCnt = me.hand.filter(c => c.infused).length;
+    const ssKey = `${me.starship?.pieces?.length || 0}:${me.starship?.atk || 0}/${me.starship?.hp || 0}:${me.starshipDiscount || 0}:${me.starshipLaunchedCount || 0}`;
+    return `${me.mana}|${me.hp}+${me.armor}|${opp.hp}+${opp.armor}|${me.hand.length}:${infCnt}|${me.corpses || 0}|${me.heroPowerUsed ? 1 : 0}|${me.weapon ? me.weapon.atk + '/' + me.weapon.dur : ''}|${ssKey}|${mb}|${ob}`;
   }
 
   isActionLegalNow(side, act) {
     if (!act || act.kind === 'end_turn') return true;
     const me = this.players[side];
     const opp = this.players[this.otherSide(side)];
+    if (act.kind === 'launch_starship') {
+      return this.canLaunchStarship(side);
+    }
     if (act.kind === 'activate_location') {
       const loc = me.board.find(m => m.uid === act.locUid);
       return this.canActivateLocation(side, loc);
@@ -5418,6 +6075,13 @@ export class HearthEngine {
 
   actionTriggersRngOrDraw(side, act, stochasticEV = true) {
     if (!act) return false;
+    if (act.kind === 'launch_starship') {
+      const ss = this.players[side]?.starship;
+      if (!ss) return false;
+      if ((ss.launchEffects || []).some(le => le.type === 'draw')) return true;
+      if (stochasticEV && (ss.keywords || []).includes('critical')) return true;
+      return false;
+    }
     if (act.kind === 'hero_power') {
       const id = this.getHeroPower(side)?.id;
       return id === 'hp_life_tap' || id === 'hp_totemic_call' || id === 'hp_dk_hunter' || id === 'hp_dk_shaman';
@@ -5447,7 +6111,9 @@ export class HearthEngine {
     return finDrawOrEx
       || ['draw', 'armor_draw', 'aoe_draw', 'discover', 'brawl', 'heal_and_draw', 'buff_and_draw', 'mortal_coil', 'quick_shot', 'ultimate_infestation', 'animal_companion', 'human_sacrifice', 'draw_discount', 'excavate'].includes(ef)
       || ['draw', 'discover', 'humility_random', 'silence_random', 'add_card', 'heal_and_draw', 'highlander_wish', 'highlander_dragons', 'yogg_storm', 'cthun_blast', 'excavate', 'aoe_and_draw'].includes(bc)
-      || ['random_enemy_dmg_draw'].includes(cbc);
+      || ['random_enemy_dmg_draw'].includes(cbc)
+      || !!(c.def?.effect?.draw && ['build_starship', 'discount_starship'].includes(ef))
+      || !!(c.def?.battlecry?.draw && ['build_starship', 'discount_starship'].includes(bc));
   }
 
   planBestTurnSequence(side, beamWidth = 10, stochasticEV = true, maxDepth = 7) {
@@ -5503,6 +6169,7 @@ export class HearthEngine {
       const next = [];
       for (const node of frontier) {
         const cands = node.state.generateBeamCandidates(side).filter(act =>
+          act.kind === 'launch_starship' ||
           act.kind === 'use_titan' ||
           act.kind === 'hero_power' ||
           (act.kind === 'attack' && act.target?.kind === 'hero') ||

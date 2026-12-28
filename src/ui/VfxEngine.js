@@ -12,6 +12,9 @@ const PALETTES = {
   heal:       ['#6bff95', '#c8ffd8', '#38d97c', '#fff6b3'],
   outcast:    ['#00ff9d', '#9b4dff', '#7dffcc', '#ffffff'],
   forge:      ['#ffae2b', '#ff6200', '#fff0a8', '#ffd27a'],
+  starship:   ['#69d8ff', '#ffe26a', '#358cff', '#ffffff'],
+  infuse:     ['#ff3868', '#ff80b0', '#ffd24d', '#ffffff'],
+  overkill:   ['#ff5a22', '#ffd23f', '#ff1e42', '#ffffff'],
   hit:        ['#ffd98a', '#ff6b4a', '#ffffff']
 };
 
@@ -48,28 +51,28 @@ export class VfxEngine {
     const pal = PALETTES[kind] || PALETTES.hit;
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = (kind === 'crit' || kind === 'titan_beam' ? 3.2 : 2.1) + Math.random() * 5.2;
+      const spd = (kind === 'crit' || kind === 'titan_beam' || kind === 'starship' || kind === 'overkill' ? 3.2 : 2.1) + Math.random() * 5.2;
       this.particles.push({
         x, y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (kind === 'heal' ? 2.6 : 0.4),
-        r: 2.2 + Math.random() * (kind === 'titan_beam' ? 5.2 : 3.6),
+        vy: Math.sin(ang) * spd - (kind === 'heal' ? 2.6 : kind === 'infuse' ? 1.4 : 0.4),
+        r: 2.2 + Math.random() * (kind === 'titan_beam' || kind === 'starship' ? 5.2 : 3.6),
         life: 1,
         decay: 0.022 + Math.random() * 0.022,
         color: pal[i % pal.length],
-        gravity: kind === 'heal' ? -0.06 : kind === 'void' ? 0 : 0.11
+        gravity: kind === 'heal' ? -0.06 : (kind === 'void' || kind === 'infuse' || kind === 'starship') ? 0 : 0.11
       });
     }
     this.rings.push({
       x, y,
       r: 8,
-      maxR: kind === 'titan_beam' ? 160 : kind === 'crit' || kind === 'hemorrhage' ? 115 : 72,
+      maxR: (kind === 'titan_beam' || kind === 'starship') ? 160 : (kind === 'crit' || kind === 'hemorrhage' || kind === 'overkill') ? 118 : 76,
       life: 1,
       color: pal[0],
-      width: kind === 'titan_beam' ? 6 : 3.5
+      width: (kind === 'titan_beam' || kind === 'starship') ? 6 : 3.5
     });
-    if (kind === 'crit' || kind === 'hemorrhage' || kind === 'outcast') {
-      this.slashes.push({ x, y, life: 1, color: pal[0], doubleX: kind === 'hemorrhage' });
+    if (kind === 'crit' || kind === 'hemorrhage' || kind === 'outcast' || kind === 'overkill') {
+      this.slashes.push({ x, y, life: 1, color: pal[0], doubleX: kind === 'hemorrhage' || kind === 'overkill' });
     }
     this.ensureLoop();
   }

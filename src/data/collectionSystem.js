@@ -38,7 +38,9 @@ export const CARD_BACKS = [
   { id: 'titan_awake', name: '⚜️ 티탄 각성', price: 500, desc: '천공의 3대 권능 성좌 링 카드 뒷면 (시즌패스 Lv.38)' },
   { id: 'bg_champ', name: '♟️ 전장 챔피언', price: 500, desc: '선술집 전장 8인 오토배틀러 1위 영예 뒷면 (시즌패스 Lv.44)' },
   { id: 'grand_prix', name: '🏆 그랑프리 트로피', price: 600, desc: '아스트랄 그랑프리 토너먼트 챔피언 카드 뒷면 (시즌패스 Lv.48)' },
-  { id: 'expedition_gold', name: '⛏️ 아제라이트 보물', price: 550, desc: '성계 대발굴 아제라이트 전설 보물 문양 카드 뒷면 (시즌패스 Lv.60 해금 가능)' }
+  { id: 'expedition_gold', name: '⛏️ 아제라이트 보물', price: 550, desc: '성계 대발굴 아제라이트 전설 보물 문양 카드 뒷면 (시즌패스 Lv.60 해금 가능)' },
+  { id: 'great_dark', name: '🌌 끝없는 어둠', price: 600, desc: '끝없는 어둠의 성운과 별빛이 흐르는 우주 카드 뒷면 (시즌패스 Lv.80 해금 가능)' },
+  { id: 'starship_admiral', name: '🚀 성계 제독 함선', price: 580, desc: '성계 우주선 엑소다르 함대 문장 카드 뒷면 (시즌패스 Lv.75 해금 가능)' }
 ];
 
 export const BOARD_SKIN_SHOP = [
@@ -50,7 +52,9 @@ export const BOARD_SKIN_SHOP = [
   { id: 'titan_sky', name: '⚜️ 티탄 천공신전', price: 500 },
   { id: 'fel_rift', name: '🟣 지옥불 균열', price: 500 },
   { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', price: 500 },
-  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', price: 550 }
+  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', price: 550 },
+  { id: 'great_dark_nebula', name: '🌌 끝없는 어둠 성운', price: 600 },
+  { id: 'nathria_castle', name: '🩸 나스리아 성채 연회장', price: 580 }
 ];
 export function getCardCap(card) {
   return card?.rarity === 'legendary' ? 1 : 2;
@@ -149,6 +153,14 @@ export function ensureCollectionProfile(profile) {
     profile.freeArenaTickets = (profile.freeArenaTickets || 0) + 2;
   }
 
+  // One-time v9.0.0 GREAT DARK BEYOND Celebration Gift: +3,500G · +3,500 Dust · +2 Arena Tickets!
+  if (!profile.v90GreatDarkGrant) {
+    profile.v90GreatDarkGrant = true;
+    profile.gold = (profile.gold || 0) + 3500;
+    profile.dust = (profile.dust || 0) + 3500;
+    profile.freeArenaTickets = (profile.freeArenaTickets || 0) + 2;
+  }
+
   // Clean up deprecated orb_nameless if present from earlier test
   if (profile.collection.orb_nameless) delete profile.collection.orb_nameless;
   for (const d of Object.values(profile.customDecks)) {
@@ -188,8 +200,10 @@ export function getCollectionProgress(profile) {
 }
 
 export function rollPackCards(profile, packType = 'mega300') {
-  const basePool = packType === 'expedition'
-    ? COLLECTIBLE_CARDS.filter(c => c.set === 'expedition' || c.excavate || c.miniaturize || !!c.finale)
+  const basePool = packType === 'great_dark'
+    ? COLLECTIBLE_CARDS.filter(c => c.set === 'great_dark' || c.starshipPiece || !!c.infuse || !!c.overkill)
+    : packType === 'expedition'
+      ? COLLECTIBLE_CARDS.filter(c => c.set === 'expedition' || c.excavate || c.miniaturize || !!c.finale)
     : packType === 'titan_war'
       ? COLLECTIBLE_CARDS.filter(c => c.set === 'titan_war' || c.isTitan || c.magnetic || c.frenzy || c.dormantTurns || c.forge)
       : packType === 'dh_master'
@@ -228,7 +242,7 @@ export function rollPackCards(profile, packType = 'mega300') {
     const r = Math.random();
     let card;
     const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
-      : (packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.30)
+      : (packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.30)
         : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
           : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
     if (r < legChance) card = pickSmart(legs);

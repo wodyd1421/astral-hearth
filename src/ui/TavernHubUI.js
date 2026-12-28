@@ -35,8 +35,9 @@ import { renderBattlegroundsScreen } from './BattlegroundsUI.js';
 import { ensureTournamentProfile, recordTournamentGameResult } from '../data/tournamentSystem.js';
 import { renderTournamentScreen } from './TournamentUI.js';
 import {
-  renderBrawlScreen, renderPuzzleScreen, renderLocal2PScreen, renderSpireScreen, renderRaidScreen
+  renderBrawlScreen, renderPuzzleScreen, renderLocal2PScreen, renderSpireScreen, renderRaidScreen, renderTwistScreen
 } from './ModesUI.js';
+import { ensureTwistProfile, recordTwistResult } from '../data/twistSystem.js';
 import {
   ensureSeasonPassProfile, getSeasonPassLevel, grantSeasonXp, countUnclaimedPassRewards
 } from '../data/seasonPassSystem.js';
@@ -64,8 +65,8 @@ export class TavernHubUI {
     this.deckFilter = 'all'; // 'all' | 'class' | 'neutral' | 'expansion' | 'unowned'
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
-    this.deckKwFilter = 'all'; // 'all' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
-    this.packType = 'expedition';
+    this.deckKwFilter = 'all'; // 'all' | 'starship' | 'infuse' | 'overkill' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
+    this.packType = 'great_dark';
     this.packCards = null;
     this.packBulkSummary = null;
     this.flippedIdx = new Set();
@@ -111,6 +112,7 @@ export class TavernHubUI {
     ensureTournamentProfile(prof);
     ensureSeasonPassProfile(prof);
     ensureReplayProfile(prof);
+    ensureTwistProfile(prof);
     if (prof.cosmetics?.bgmTrack && this.audio?.setTrack) {
       this.audio.setTrack(prof.cosmetics.bgmTrack);
     }
@@ -130,6 +132,7 @@ export class TavernHubUI {
     ensureTournamentProfile(newProf);
     ensureSeasonPassProfile(newProf);
     ensureReplayProfile(newProf);
+    ensureTwistProfile(newProf);
     this.profile = newProf;
     if (newProf.lastSelectedClass && CLASSES[newProf.lastSelectedClass] && !CLASSES[newProf.lastSelectedClass].isBossOnly) {
       this.selectedClass = newProf.lastSelectedClass;
@@ -177,7 +180,7 @@ export class TavernHubUI {
     const didWin = winner === 'player';
     const mode = meta.matchMode || 'ranked';
     const pCls = meta.playerClass || this.selectedClass;
-    if (['ranked', 'brawl', 'raid'].includes(mode) && pCls && CLASSES[pCls] && !CLASSES[pCls].isBossOnly) {
+    if (['ranked', 'brawl', 'raid', 'twist'].includes(mode) && pCls && CLASSES[pCls] && !CLASSES[pCls].isBossOnly) {
       this.selectedClass = pCls;
       this.profile.lastSelectedClass = pCls;
     }
@@ -232,6 +235,11 @@ export class TavernHubUI {
     }
     if (mode === 'tournament') {
       const res = recordTournamentGameResult(this.profile, didWin);
+      this.saveProfile();
+      return res;
+    }
+    if (mode === 'twist') {
+      const res = recordTwistResult(this.profile, meta.twistFormatId, didWin);
       this.saveProfile();
       return res;
     }
@@ -339,6 +347,7 @@ export class TavernHubUI {
     else if (this.screen === 'local2p') renderLocal2PScreen(this);
     else if (this.screen === 'spire') renderSpireScreen(this);
     else if (this.screen === 'raid') renderRaidScreen(this);
+    else if (this.screen === 'twist') renderTwistScreen(this);
     else if (this.screen === 'battlegrounds') renderBattlegroundsScreen(this);
     else if (this.screen === 'tournament') renderTournamentScreen(this);
     else if (this.screen === 'replay') renderReplayScreen(this);
@@ -387,6 +396,7 @@ export class TavernHubUI {
     const rp = ensureRaidProfile(this.profile);
     const bgp = ensureBgProfile(this.profile);
     const tp = ensureTournamentProfile(this.profile);
+    const twistProf = ensureTwistProfile(this.profile);
     const passInfo = getSeasonPassLevel(this.profile);
     const passUnclaimed = countUnclaimedPassRewards(this.profile);
     const replayCnt = ensureReplayProfile(this.profile).length;
@@ -398,7 +408,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v8.0.0 EXPEDITION & FINALE · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v9.0.0 GREAT DARK BEYOND · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -411,8 +421,8 @@ export class TavernHubUI {
             <button class="tavern-chip" id="btn-cycle-title" title="클릭해 보유 칭호 교체 (${unlockedTitles.length}/${PROFILE_TITLES.length} 해금)">🏷️ 칭호 (${unlockedTitles.length}/${PROFILE_TITLES.length})</button>
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip" id="btn-go-glossary" title="티탄·추방자·합체·광폭·휴면·제련·마법폭주·반사·대출혈 등 모든 용어 설명 사전">📖 용어 사전</button>
-            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/60${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
+            <button class="tavern-chip" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
+            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/80${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
             <button class="tavern-chip ${unclaimedCnt > 0 ? 'gold pulse-glow' : ''}" id="btn-go-quests">📜 퀘스트·업적${unclaimedCnt > 0 ? ` (${unclaimedCnt}!)` : ''}</button>
             <button class="tavern-chip" id="btn-go-deck">내 덱 편성 (${deckCount}/30)</button>
             <button class="tavern-chip gold" id="btn-go-packs">카드팩 (${colProg.ownedExp}/${colProg.totalExp})</button>
@@ -424,14 +434,15 @@ export class TavernHubUI {
           </div>
         </div>
 
-        <!-- 9 Special Game Modes Quick Launch Strip (+ Ranked = 10 Modes!) -->
+        <!-- 10 Special Game Modes Quick Launch Strip (+ Ranked = 11 Modes!) -->
         <div class="modes-strip">
+          <button class="tavern-chip mode-twist gold" id="btn-go-twist">🌌 아스트랄 트위스트 (${twistProf.clearedFormats.length}/4)</button>
           <button class="tavern-chip mode-bg gold" id="btn-go-bg">♟️ 선술집 전장 (MMR ${bgp.mmr})</button>
           <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
           <button class="tavern-chip mode-arena" id="btn-go-arena">🏟️ 투기장${arBadge}</button>
           <button class="tavern-chip mode-dungeon" id="btn-go-dungeon">🗺️ 보스 원정${drBadge}</button>
-          <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/8)</button>
-          <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/18)</button>
+          <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/10)</button>
+          <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/21)</button>
           <button class="tavern-chip mode-local2p" id="btn-go-local2p">🤝 2인 로컬 대전</button>
           <button class="tavern-chip mode-spire" id="btn-go-spire">♾️ 무한 타워 (${sp.bestFloor || 0}F)</button>
           <button class="tavern-chip mode-raid" id="btn-go-raid">🐉 고대신 레이드 (${rp.cleared.length}/3)</button>
@@ -543,6 +554,7 @@ export class TavernHubUI {
       const next = unlocked[(curIdx + 1) % unlocked.length] || unlocked[0];
       if (next) { this.profile.equippedTitle = next.id; this.saveProfile(); this.audio.play('coin'); this.render(); }
     });
+    this.root.querySelector('#btn-go-twist')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('twist'); });
     this.root.querySelector('#btn-go-bg')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('battlegrounds'); });
     this.root.querySelector('#btn-go-tourney')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('tournament'); });
     this.root.querySelector('#btn-go-arena').addEventListener('click', () => { this.audio.play('card_draw'); this.open('arena'); });
@@ -588,6 +600,9 @@ export class TavernHubUI {
     const matchKwFilter = (c, kf) => {
       if (!kf || kf === 'all') return true;
       const kws = c.keywords || [];
+      if (kf === 'starship') return !!(c.starshipPiece || c.isStarship || c.battlecry?.type === 'build_starship' || c.effect?.type === 'build_starship' || c.battlecry?.type === 'discount_starship' || c.effect?.type === 'discount_starship' || c.battlecry?.type === 'launch_starship_now' || c.effect?.type === 'launch_starship_now');
+      if (kf === 'infuse') return !!c.infuse;
+      if (kf === 'overkill') return !!c.overkill;
       if (kf === 'excavate') return !!(c.excavate || c.battlecry?.type === 'excavate' || c.effect?.type === 'excavate' || c.finale?.excavate);
       if (kf === 'miniaturize') return !!c.miniaturize;
       if (kf === 'finale') return !!c.finale;
@@ -689,7 +704,8 @@ export class TavernHubUI {
 
         <div class="deck-kw-filter-bar">
           ${[
-            ['all', '전체 기믹'], ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
+            ['all', '전체 기믹'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
+            ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
             ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
             ['magnetic', '🧲 합체'], ['frenzy', '🔥 광폭'], ['dormant', '🌑 휴면'], ['forge', '⚒️ 제련'],
             ['elemental', '🔥 정령연쇄'], ['colossal', '⚡ 거수'], ['location', '🏛️ 장소'], ['critical', '💥 치명'], ['bleed', '🩸 출혈']
@@ -1150,7 +1166,8 @@ export class TavernHubUI {
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 팩 (NEW 70종!)</button>
+            <button class="tavern-chip ${this.packType === 'great_dark' ? 'gold' : ''}" data-pt="great_dark">🌌 끝없는 어둠 팩 (NEW 70종!)</button>
+            <button class="tavern-chip ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 팩 (70종)</button>
             <button class="tavern-chip ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 팩 (134종!)</button>
             <button class="tavern-chip ${this.packType === 'dh_master' ? 'gold' : ''}" data-pt="dh_master">🟣 악마사냥꾼 팩</button>
             <button class="tavern-chip ${this.packType === 'low_leg' ? 'gold' : ''}" data-pt="low_leg">⚡ 저코 전설 팩 (150종+!)</button>
@@ -1172,8 +1189,10 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'expedition'
+              <div class="sealed-pack-emblem">${this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${this.packType === 'great_dark'
+                ? '🚀 성계 우주선 부품 · 🩸✨ 주입 · 💥⚔️ 압살 포함 끝없는 어둠 신규 70종 총출동! 마지막 칸 전설 65%!'
+                : this.packType === 'expedition'
                 ? '⛏️ 발굴(4단계 전설 보물) · 🧩 미니미 · 🎵 피날레 · 도적 비밀 포함 성계의 대발굴 신규 70종 총출동! 마지막 칸 전설 65%!'
                 : this.packType === 'titan_war'
                 ? '⚜️ 14종 전설 티탄 + 🧲합체·🔥광폭·🌑휴면·⚒️제련 40종 + 영겁의 티탄 전쟁 80종 총출동! 마지막 칸 전설 65%!'
@@ -2378,6 +2397,7 @@ export class TavernHubUI {
               <div class="es-box"><small>🗺️ 보스 원정 클리어</small><b>${this.profile.dungeonClears || 0}회</b></div>
               <div class="es-box"><small>⛏️ 발굴 / 🎵 피날레</small><b>${cs.excavates || 0}회 / ${cs.finales || 0}회</b></div>
               <div class="es-box"><small>🧩 미니미 / ❓ 비밀</small><b>${cs.minisPlayed || 0}회 / ${cs.secretsTriggered || 0}회</b></div>
+              <div class="es-box"><small>🚀 우주선 / 🩸 주입 / 💥 압살</small><b>${cs.starshipsLaunched || 0} / ${cs.infusedTriggered || 0} / ${cs.overkillsTriggered || 0}</b></div>
             </div>
 
             <h3 style="margin-top:12px;">⚔ 직업별 승률 기록</h3>

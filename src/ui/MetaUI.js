@@ -428,7 +428,7 @@ export function exportProfileJson(profile, opts = {}) {
     ? profile
     : { ...profile, replays: undefined, matchReplays: undefined };
   const payload = {
-    version: '8.0.0',
+    version: '9.0.0',
     exportedAt: new Date().toISOString(),
     profile: profCopy,
     customCards: Array.isArray(customCards) ? customCards : []

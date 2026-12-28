@@ -17,7 +17,9 @@ export const BOARD_SKINS = [
   { id: 'titan_sky', name: '⚜️ 티탄 천공신전', desc: '성좌 천공 대리석과 황금 천구의 전장' },
   { id: 'fel_rift', name: '🟣 지옥불 균열', desc: '검은 사원의 에메랄드 지옥불 균열 전장' },
   { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', desc: '황동 톱니바퀴와 플라즈마 합체 공방' },
-  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', desc: '황금 아제라이트 수정이 빛나는 대발굴 광산 전장' }
+  { id: 'expedition_mine', name: '⛏️ 성계 수정 광산', desc: '황금 아제라이트 수정이 빛나는 대발굴 광산 전장' },
+  { id: 'great_dark_nebula', name: '🌌 끝없는 어둠 성운', desc: '드레나이 성계 전함과 우주 성운이 빛나는 보드' },
+  { id: 'nathria_castle', name: '🩸 나스리아 성채', desc: '진홍빛 고딕 촛대와 령 주입 제단의 연회장' }
 ];
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -51,7 +53,10 @@ const KEYWORD_GLOSSARY = {
   excavate: { name: '⛏️ 발굴', desc: '1→2→3→4단계 아제라이트 보물 카드를 순차 채굴해 손에 얻습니다!' },
   miniaturize: { name: '🧩 미니미', desc: '카드를 내면 비용 (1)의 1/1(내구도 1) [미니] 복사본을 손에 추가합니다!' },
   finale: { name: '🎵 피날레', desc: '이 카드를 내고 남은 마나가 정확히 0이 되면 보너스 효과가 발동합니다!' },
-  isMini: { name: '🧩 미니', desc: '미니미로 생성된 1마나 1/1 소형 복사본 카드입니다.' }
+  isMini: { name: '🧩 미니', desc: '미니미로 생성된 1마나 1/1 소형 복사본 카드입니다.' },
+  starship: { name: '🚀 우주선', desc: '우주선 부품이 파괴될 때마다 능력치와 효과가 도크에 누적됩니다. 5마나(기본)를 사용해 합체 전함으로 발사!' },
+  infuse: { name: '🩸 주입', desc: '손패에 있는 동안 아군 하수인이 지정 횟수만큼 죽으면 카드가 강력한 형태로 영구 강화됩니다!' },
+  overkill: { name: '💥⚔️ 압살', desc: '내 턴에 적 하수인의 남은 체력을 초과하는 피해를 입혀 처치하면 보너스 효과가 발동합니다!' }
 };
 
 const PLAYER_EMOTES = [
@@ -372,7 +377,8 @@ export class BoardUI {
       pl.hand.some(c => e.canPlayCard(viewSide, c) || e.canForgeCard(viewSide, c)) ||
       pl.board.some(m => e.canActivateLocation(viewSide, m) || e.canUseTitanAbility(viewSide, m) || (!m.isLocation && !m.dormantTurns && m.attacksLeft > 0 && !m.frozen && m.atk > 0 && e.getValidAttackTargets(viewSide, m.rushTurnOnly).length > 0)) ||
       (plHeroAtkTotal > 0 && pl.heroAttacksLeft > 0 && !pl.heroFrozen) ||
-      (plHpDef && !pl.heroPowerUsed && pl.mana >= plHpDef.cost && !((plHpDef.id === 'hp_reinforce' || plHpDef.id === 'hp_totemic_call' || plHpDef.id === 'hp_dk_paladin' || plHpDef.id === 'hp_ghoul_charge' || plHpDef.id === 'hp_dk_deathknight') && pl.board.length >= 7))
+      (plHpDef && !pl.heroPowerUsed && pl.mana >= plHpDef.cost && !((plHpDef.id === 'hp_reinforce' || plHpDef.id === 'hp_totemic_call' || plHpDef.id === 'hp_dk_paladin' || plHpDef.id === 'hp_ghoul_charge' || plHpDef.id === 'hp_dk_deathknight') && pl.board.length >= 7)) ||
+      !!e.canLaunchStarship?.(viewSide)
     );
 
     // Build Sapphire Mana Crystals (supports 10+ overcap crystals gained via ramp skills!)
@@ -440,6 +446,7 @@ export class BoardUI {
         ${perkTags.length > 0 && !e.local2P && !e.puzzleConfig ? `<div class="hs-ascension-banner" style="--tier-col:${enTier.color}"><b>${enTier.icon} ${enTier.name}</b> · ${perkTags.join(' · ')}</div>` : ''}
         ${e.raidConfig ? `<div class="hs-raid-phase-bar">🐉 <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/3</span>${e.raidPhase < 3 ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>` : ''}
         ${e.brawlRule ? `<div class="hs-brawl-banner">🎪 난투 룰: <b>${this.currentMatchOpts?.brawlName || e.brawlRule}</b></div>` : ''}
+        ${e.twistRule ? `<div class="hs-brawl-banner twist-banner">🌌 트위스트 룰: <b>${this.currentMatchOpts?.twistFormatName || e.twistRule}</b></div>` : ''}
         ${e.puzzleConfig ? `
           <div class="hs-puzzle-bar">
             <span>🧩 <b>${e.puzzleConfig.name}</b>: ${e.puzzleConfig.goal}</span>
@@ -468,6 +475,8 @@ export class BoardUI {
                     ? `🏆 ${this.currentMatchOpts?.tournamentRoundName || '그랑프리 토너먼트'}`
                     : matchMode === 'brawl'
                     ? `🎪 선술집 난투`
+                    : matchMode === 'twist'
+                      ? `🌌 트위스트 (${this.currentMatchOpts?.twistFormatName || e.twistRule || '특별 룰'})`
                     : matchMode === 'puzzle'
                       ? `🧩 퍼즐 연구소`
                       : matchMode === 'local2p'
@@ -602,6 +611,12 @@ export class BoardUI {
               <span>${en.mana} / ${en.maxMana}</span>
               <small>상대 마나${(en.classDef?.usesCorpses || en.corpses > 0) ? ` · 💀 ${en.corpses || 0}` : ''}</small>
             </div>
+
+            ${en.starship?.pieces?.length > 0 ? (() => {
+              const enShipCost = e.getStarshipLaunchCost ? e.getStarshipLaunchCost(oppViewSide) : 5;
+              const enPieces = en.starship.pieces.map(p => p.name || p).join(', ');
+              return `<div class="hs-starship-dock enemy" title="상대 건조 중인 우주선 (${en.starship.pieces.length}부품: ${enPieces}) · 발사 비용 ${enShipCost}코"><span class="ssd-icon">🚀</span><span class="ssd-stat">${en.starship.atk}/${en.starship.hp}</span><small class="ssd-pieces">${en.starship.pieces.length}부품</small></div>`;
+            })() : ''}
           </div>
         </div>
 
@@ -684,6 +699,21 @@ export class BoardUI {
               <div class="mt-num"><b>${pl.mana}</b> / ${pl.maxMana} ${(pl.classDef?.usesCorpses || (pl.corpses || 0) > 0) ? `<span class="corpse-pill" title="💀 시체 자원: 아군 하수인이 죽을 때마다 +1 획득!">💀 ${pl.corpses || 0}</span>` : ''}</div>
               <div class="mt-crystals">${manaCrystals}</div>
             </div>
+
+            ${pl.starship?.pieces?.length > 0 ? (() => {
+              const shipCost = e.getStarshipLaunchCost ? e.getStarshipLaunchCost(viewSide) : 5;
+              const canLaunch = isPlayerTurn && !!(e.canLaunchStarship?.(viewSide));
+              const piecesTip = pl.starship.pieces.map(p => p.name || p).join(', ');
+              const kwsTxt = (pl.starship.keywords || []).length ? ` · 키워드: ${pl.starship.keywords.join(', ')}` : '';
+              return `
+                <button type="button" class="hs-starship-dock player ${canLaunch ? 'ready' : ''}" id="btn-launch-starship" ${!canLaunch ? 'disabled' : ''} title="🚀 건조 중인 성계 우주선 (${pl.starship.pieces.length}부품: ${piecesTip}${kwsTxt}) — ${canLaunch ? `클릭하여 ${shipCost}마나로 우주선 발사!` : `발사 비용 ${shipCost}마나 (전장 빈칸 필요)`}">
+                  <span class="ssd-cost">${shipCost}</span>
+                  <span class="ssd-icon">🚀</span>
+                  <span class="ssd-stat">${pl.starship.atk}/${pl.starship.hp}</span>
+                  <small class="ssd-pieces">${pl.starship.pieces.length}부품 ${canLaunch ? '발사!' : '건조중'}</small>
+                </button>
+              `;
+            })() : ''}
 
             ${(() => {
               const forgeables = isPlayerTurn ? pl.hand.filter(c => e.canForgeCard(viewSide, c)) : [];
@@ -847,6 +877,14 @@ export class BoardUI {
                 <div class="hr-actions">
                   <button class="tavern-gold-btn" id="btn-hs-rematch">다시 난투하기</button>
                   <button class="tavern-chip lg" id="btn-hs-return">🎪 난투 목록으로</button>
+                </div>
+              ` : matchMode === 'twist' ? `
+                <p>🌌 ${this.currentMatchOpts?.twistFormatName || '아스트랄 트위스트'} — ${e.winner === 'player'
+                  ? `트위스트 승리!! (🪙 +${eloRes?.goldEarned || 90}G${eloRes?.dustEarned ? ` · ✨ +${eloRes.dustEarned} 가루` : ''} · ⭐ +${eloRes?.pointsEarned || 30}PT)`
+                  : `아쉽게 패배했습니다. (참가 보상 🪙 +${eloRes?.goldEarned || 35}G)`}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">다시 도전하기</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">🌌 트위스트 목록으로</button>
                 </div>
               ` : `
                 <p>${e.winner === 'player'
@@ -1098,6 +1136,18 @@ export class BoardUI {
 
     // End Turn
     this.root.querySelector('#btn-end-turn')?.addEventListener('click', () => this.onClickEndTurn());
+
+    // Launch Starship Dock Button
+    this.root.querySelector('#btn-launch-starship')?.addEventListener('click', () => {
+      if (!isPlayerTurn || !e.canLaunchStarship?.(viewSide)) return;
+      this.coachSuggestion = null;
+      this.targeting = null;
+      this.clearArrow();
+      this.audio.play('starship_launch');
+      const evs = e.launchStarship(viewSide);
+      this.render();
+      this.playVisualEvents(evs);
+    });
 
     // Hero Power
     this.root.querySelector('#btn-hero-power')?.addEventListener('click', (ev) => {
@@ -1473,6 +1523,9 @@ export class BoardUI {
       } else if (action.kind === 'forge_card') {
         this.audio.play('armor');
         evs = this.engine.forgeCard('enemy', action.cardUid);
+      } else if (action.kind === 'launch_starship') {
+        this.audio.play('starship_launch');
+        evs = this.engine.launchStarship('enemy');
       }
       this.render();
       this.playVisualEvents(evs);
@@ -1520,6 +1573,7 @@ export class BoardUI {
         this.lastEloResult = this.cb.onMatchEnd?.(gameOverEv.winner, {
           matchMode: this.currentMatchOpts?.matchMode || 'ranked',
           brawlId: this.currentMatchOpts?.brawlId,
+          twistFormatId: this.currentMatchOpts?.twistFormatId,
           puzzleId: this.currentMatchOpts?.puzzleId,
           raidId: this.currentMatchOpts?.raidId,
           spireFloor: this.currentMatchOpts?.spireFloor,
@@ -1596,6 +1650,32 @@ export class BoardUI {
         this.vfx.burst('outcast', pos.x, pos.y, 24);
         this.spawnFloatAt(pos.x, pos.y + 18, `❓ 비밀 발동! [${ev.secretName || ev.secretId || ''}]`, 'shield');
         this.showTurnBanner('❓ 비밀 발동!', `[${ev.secretName || ev.secretId || ''}]`);
+      } else if (ev.type === 'starship_launch') {
+        this.audio.play('starship_launch');
+        const pos = this.findTargetCenter('minion', ev.side, ev.minion?.uid);
+        this.vfx.beam('starship', pos.x, pos.y);
+        this.vfx.shake(table, true);
+        if (ev.minion) {
+          this.showCinematicCutin({ id: ev.minion.id || 'tok_starship_hull', name: `${ev.minion.name || '성계 우주선'} (${ev.minion.atk}/${ev.minion.hp})`, art: ev.minion.art || './assets/art/hs_exodar.jpg' }, `🚀 STARSHIP LAUNCH (${ev.pieceCount || 1}부품 합체!)`);
+        }
+        this.spawnFloatAt(pos.x, pos.y - 24, `🚀 우주선 발사! (${ev.minion?.atk || 1}/${ev.minion?.hp || 1})`, 'buff');
+      } else if (ev.type === 'starship_add') {
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('starship', pos.x, pos.y - 16, 16);
+        this.spawnFloatAt(pos.x, pos.y - 24, `🚀 부품 +[${ev.pieceName || '부품'}] (${ev.totalAtk}/${ev.totalHp})`, 'buff');
+      } else if (ev.type === 'infuse_complete') {
+        this.audio.play('infuse_complete');
+        const hx = window.innerWidth / 2;
+        const hy = ev.side === 'player' ? window.innerHeight * 0.78 : window.innerHeight * 0.16;
+        this.vfx.burst('infuse', hx, hy, 32);
+        this.spawnFloatAt(hx, hy - 28, `✨ 주입 완료! [${ev.card?.name || '강화'}]`, 'crit-banner');
+      } else if (ev.type === 'overkill') {
+        this.audio.play('overkill_boom');
+        const oppSide = ev.side === 'player' ? 'enemy' : 'player';
+        const pos = this.findTargetCenter('hero', oppSide);
+        this.vfx.burst('overkill', pos.x, pos.y + 42, 34);
+        this.vfx.shake(table, false);
+        this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.48, `💥⚔️ 압살! [${ev.sourceName || ''}] (+${ev.excess || 1} 초과)`, 'crit-banner');
       } else if (ev.type === 'attack' && ev.target) {
         this.playAttackClash(ev.attackerSide, ev.attackerRef, ev.target);
       } else if (ev.type === 'damage') {
@@ -1979,7 +2059,8 @@ export class BoardUI {
         id: m.id, name: m.name, classId: def.classId || 'neutral', type: m.isLocation ? 'location' : 'minion',
         rarity: m.rarity || def.rarity || 'common', cost: m.cost ?? def.cost ?? 1, baseCost: def.cost ?? m.cost ?? 1,
         atk: m.atk, hp: m.hp, dur: m.dur, art: m.art, desc: def.desc || '', keywords: def.keywords || [], bleed: m.bleed || 0,
-        isMini: !!m.isMini, excavate: !!def.excavate, miniaturize: !!def.miniaturize, finale: def.finale || null, def
+        isMini: !!m.isMini, excavate: !!def.excavate, miniaturize: !!def.miniaturize, finale: def.finale || null,
+        starshipPiece: !!def.starshipPiece, isStarship: !!m.isStarship, overkill: m.overkill || def.overkill || null, def
       };
       const kws = [];
       if (m.isLocation) kws.push('location');
@@ -2003,14 +2084,32 @@ export class BoardUI {
       if (def.miniaturize) kws.push('miniaturize');
       if (def.finale) kws.push('finale');
       if (m.isMini) kws.push('isMini');
+      if ((def.starshipPiece && !m.silenced) || m.isStarship) kws.push('starship');
+      if (def.infuse) kws.push('infuse');
+      if ((def.overkill || m.overkill) && !m.silenced) kws.push('overkill');
       if (m.critical) kws.push('critical');
       if (m.bleed > 0 || (m.bleedTurns > 0 && m.bleedDmg > 0)) kws.push('bleed');
       if (m.deathrattle) kws.push('deathrattle');
       if (m.spellDamage > 0) kws.push('spellDamage');
       if (m.frozen) kws.push('frozen');
-      const note = m.isLocation
-        ? `🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`
-        : (m.bleedTurns > 0 && m.bleedDmg > 0 ? `🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)` : '');
+      const mNotes = [];
+      if (m.isLocation) {
+        mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`);
+      }
+      if (m.bleedTurns > 0 && m.bleedDmg > 0) {
+        mNotes.push(`🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)`);
+      }
+      if (m.isStarship) {
+        mNotes.push('🚀 조립 완료된 성계 우주선! 누적 부품의 스탯과 키워드가 모두 적용되었습니다.');
+      } else if (def.starshipPiece && !m.silenced) {
+        const dock = this.engine.players[side]?.starship;
+        const dockTxt = dock?.pieces?.length ? ` (현재 도크: ${dock.pieces.length}부품 ${dock.atk}/${dock.hp})` : '';
+        mNotes.push(`🚀 우주선 부품: 파괴 시 +${m.atk}/${m.maxHp} 우주선 도크에 합류${dockTxt}`);
+      }
+      if ((def.overkill || m.overkill) && !m.silenced) {
+        mNotes.push('💥⚔️ 압살: 내 턴 초과 피해 처치 시 보너스 발동');
+      }
+      const note = mNotes.join(' · ');
       return { card, keywords: kws, extraNote: note };
     };
 
@@ -2033,11 +2132,26 @@ export class BoardUI {
       if (def.miniaturize) kws.push('miniaturize');
       if (def.finale) kws.push('finale');
       if (card.isMini || def.isMini) kws.push('isMini');
+      if (def.starshipPiece || def.isStarship) kws.push('starship');
+      if (def.infuse) kws.push('infuse');
+      if (def.overkill) kws.push('overkill');
       if ((card.bleed || def.bleed || 0) > 0) kws.push('bleed');
       const effCost = this.engine.getEffectiveCardCost(viewSide, card);
       const descHTML = this.engine.getDynamicCardDesc(card, viewSide);
       const inspCard = { ...card, cost: effCost, baseCost: card.baseCost ?? def.cost ?? card.cost };
       const notes = [];
+      if (def.infuse) {
+        notes.push(card.infused
+          ? '✨ 주입 완료! 강화된 효과로 발동합니다.'
+          : `🩸 주입 진행도: ${card.infuseProgress || 0}/${def.infuse.need} (손패에서 아군 사망 시 충전)`);
+      }
+      if (def.starshipPiece) {
+        const st = this.engine.players[viewSide]?.starship;
+        notes.push(st?.pieces?.length
+          ? `🚀 현재 우주선 도크: ${st.pieces.length}부품 (${st.atk}/${st.hp})`
+          : '🚀 파괴 시 우주선 도크에 스탯·효과 누적');
+      }
+      if (def.overkill) notes.push('💥⚔️ 압살: 내 턴 초과 피해 처치 시 보너스 발동');
       if (this.engine.canTriggerFinale?.(viewSide, card)) notes.push('🎵 지금 내면 마나 0 — 피날레 즉시 발동!');
       if (card.isMini || def.isMini) notes.push('🧩 미니미 복사본 (1마나 1/1)');
       return { card: inspCard, keywords: kws, extraNote: notes.join(' · '), descHTML };
@@ -2140,6 +2254,10 @@ export class BoardUI {
     } else if (act.kind === 'forge_card') {
       const fc = me.hand.find(x => x.uid === act.cardUid);
       this.coachSuggestion = { text: `⚒️ [${fc?.name || '카드'}]의 [⚒️ 2코 제련] 버튼 클릭 (또는 우클릭)!`, highlightUid: act.cardUid };
+    } else if (act.kind === 'launch_starship') {
+      const ship = me.starship;
+      const cost = e.getStarshipLaunchCost ? e.getStarshipLaunchCost(viewSide) : 5;
+      this.coachSuggestion = { text: `🚀 [성계 우주선] (${ship?.atk || 1}/${ship?.hp || 1}, ${cost}마나) 발사 버튼 클릭!`, highlightUid: null };
     } else if (act.kind === 'hero_power') {
       const hp = e.getHeroPower(viewSide);
       this.coachSuggestion = { text: `👑 영웅 능력 [${hp?.name || ''}] 사용${fmtTarget(act.target)}`, highlightUid: null };
