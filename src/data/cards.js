@@ -676,6 +676,87 @@ export function getCustomCardsList() {
   return COLLECTIBLE_CARDS.filter(c => c.isCustomForged);
 }
 
+const TYPE_SEARCH_TERMS = {
+  spell: ['주문', '스펠', 'spell'],
+  minion: ['하수인', '미니언', 'minion'],
+  weapon: ['무기', '웨폰', 'weapon'],
+  location: ['장소', '로케이션', 'location'],
+  hero: ['영웅', '영웅교체', '영웅 교체', 'hero']
+};
+const RARITY_SEARCH_TERMS = {
+  legendary: ['전설', '레전드', 'legendary'],
+  epic: ['특급', '에픽', 'epic'],
+  rare: ['희귀', '레어', 'rare'],
+  common: ['일반', '커먼', 'common']
+};
+const TRIBE_SEARCH_TERMS = {
+  dragon: ['용족', '드래곤', 'dragon'],
+  mech: ['기계', '메카', 'mech'],
+  beast: ['야수', '비스트', 'beast'],
+  demon: ['악마', '데몬', 'demon'],
+  elemental: ['정령', '원소', 'elemental'],
+  undead: ['언데드', 'undead'],
+  murloc: ['멀록', 'murloc'],
+  pirate: ['해적', 'pirate']
+};
+const KW_SEARCH_TERMS = {
+  taunt: ['도발', 'taunt'],
+  charge: ['돌진', 'charge'],
+  rush: ['속공', 'rush'],
+  divine_shield: ['천상의보호막', '천보', '보호막', 'divine'],
+  lifesteal: ['생명력흡수', '생흡', '흡혈', 'lifesteal'],
+  poisonous: ['독성', 'poisonous'],
+  windfury: ['질풍', 'windfury'],
+  reborn: ['환생', 'reborn'],
+  stealth: ['은신', 'stealth'],
+  critical: ['치명', '크리', 'critical'],
+  reflect: ['반사', 'reflect'],
+  spellburst: ['마법폭주', 'spellburst'],
+  tradeable: ['교환성', '거래성', 'tradeable']
+};
+
+export function matchesCardSearchQuery(c, rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return true;
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const nameL = (c.name || '').toLowerCase();
+  const descL = (c.desc || '').toLowerCase();
+  const idL = (c.id || '').toLowerCase();
+  const extra = [];
+  if (TYPE_SEARCH_TERMS[c.type]) extra.push(...TYPE_SEARCH_TERMS[c.type]);
+  if (RARITY_SEARCH_TERMS[c.rarity]) extra.push(...RARITY_SEARCH_TERMS[c.rarity]);
+  if (c.tribe && TRIBE_SEARCH_TERMS[c.tribe]) extra.push(...TRIBE_SEARCH_TERMS[c.tribe]);
+  for (const kw of (c.keywords || [])) {
+    extra.push(kw.toLowerCase());
+    if (KW_SEARCH_TERMS[kw]) extra.push(...KW_SEARCH_TERMS[kw]);
+  }
+  if (c.isSecret || c.effect?.type === 'secret' || c.secretTrigger) extra.push('비밀', 'secret');
+  if (c.isQuest) extra.push('퀘스트', 'quest');
+  if (c.isTitan) extra.push('티탄', 'titan');
+  if (c.starshipPiece || c.isStarship) extra.push('우주선', 'starship');
+  if (c.infuse) extra.push('주입', 'infuse');
+  if (c.overkill) extra.push('압살', 'overkill');
+  if (c.excavate || c.battlecry?.type === 'excavate' || c.effect?.type === 'excavate' || c.finale?.excavate) extra.push('발굴', 'excavate');
+  if (c.miniaturize) extra.push('미니미', 'miniaturize');
+  if (c.finale) extra.push('피날레', 'finale');
+  if (c.outcast) extra.push('추방자', 'outcast');
+  if (c.magnetic) extra.push('합체', 'magnetic');
+  if (c.frenzy) extra.push('광폭', 'frenzy');
+  if ((c.dormantTurns || 0) > 0) extra.push('휴면', 'dormant');
+  if (c.forge) extra.push('제련', 'forge');
+  if ((c.bleed || 0) > 0) extra.push('출혈', '절개', 'bleed');
+  if (c.colossalTokens?.length) extra.push('거수', 'colossal');
+  if (c.tradeable) extra.push('교환성', '거래성', 'tradeable');
+  if ((c.spellDamage || 0) > 0) extra.push('주문공격력', '주문 공격력', '주공');
+  const tagHaystack = extra.join(' ');
+
+  return tokens.every(tok =>
+    nameL.includes(tok) || descL.includes(tok) || idL.includes(tok) || tagHaystack.includes(tok)
+  );
+}
+
 export function restoreCustomCards(cardsList) {
   if (!Array.isArray(cardsList) || cardsList.length === 0) return 0;
   let restored = 0;

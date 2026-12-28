@@ -1,5 +1,5 @@
 // Cozy Hearthstone Tavern Main Lobby, 30-Card Deck Builder, Real Collection Pack Opener, Dust Crafting, Custom Card Forge & Elo Ladder
-import { CLASSES, CARDS, COLLECTIBLE_CARDS, DEFAULT_DECKS, saveCustomCard, deleteCustomCard, getCustomCardsList } from '../data/cards.js';
+import { CLASSES, CARDS, COLLECTIBLE_CARDS, DEFAULT_DECKS, saveCustomCard, deleteCustomCard, getCustomCardsList, matchesCardSearchQuery } from '../data/cards.js';
 import { customArt } from '../data/customArtStore.js';
 import {
   DEFAULT_ELO, ELO_TIERS, FIXED_OPPONENTS, PLACEMENT_GAMES,
@@ -408,7 +408,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v10.0.1 COSMOS 300 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v10.0.2 COSMOS 300 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -607,6 +607,11 @@ export class TavernHubUI {
     const matchKwFilter = (c, kf) => {
       if (!kf || kf === 'all') return true;
       const kws = c.keywords || [];
+      if (kf === 'spell') return c.type === 'spell';
+      if (kf === 'minion') return c.type === 'minion';
+      if (kf === 'weapon') return c.type === 'weapon';
+      if (kf === 'hero') return c.type === 'hero';
+      if (kf === 'secret') return !!(c.isSecret || c.effect?.type === 'secret' || c.secretTrigger);
       if (kf === 'starship') return !!(c.starshipPiece || c.isStarship || c.battlecry?.type === 'build_starship' || c.effect?.type === 'build_starship' || c.battlecry?.type === 'discount_starship' || c.effect?.type === 'discount_starship' || c.battlecry?.type === 'launch_starship_now' || c.effect?.type === 'launch_starship_now');
       if (kf === 'infuse') return !!c.infuse;
       if (kf === 'overkill') return !!c.overkill;
@@ -651,7 +656,7 @@ export class TavernHubUI {
         if (this.deckManaFilter === 'mid' && (c.cost < 3 || c.cost > 5)) return false;
         if (this.deckManaFilter === 'high' && c.cost < 6) return false;
         if (!matchKwFilter(c, this.deckKwFilter)) return false;
-        if (q && !(c.name.toLowerCase().includes(q) || (c.desc || '').toLowerCase().includes(q) || c.id.toLowerCase().includes(q))) return false;
+        if (q && !matchesCardSearchQuery(c, q)) return false;
         return true;
       })
       .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
@@ -688,7 +693,7 @@ export class TavernHubUI {
           <div class="deck-slot-tabs">
             ${slots.map((sl, idx) => `<button class="tavern-chip ${idx === slotIdx ? 'gold' : ''}" data-deck-slot="${idx}">#${idx + 1} ${sl.name} (${sl.cards.length})</button>`).join('')}
           </div>
-          <input type="text" class="tavern-search-input" id="inp-deck-search" value="${this.deckSearch}" placeholder="🔍 카드 이름 · 효과 검색 (예: 출혈, 치명, 영웅 교체, 엑스칼리버, 인신 공양...)">
+          <input type="text" class="tavern-search-input" id="inp-deck-search" value="${this.deckSearch}" placeholder="🔍 이름·효과·타입 검색 (예: 주문, 무기, 전설, 주문 전설, 비밀, 출혈, 우주선...)">
           <button class="tavern-chip ${this.deckManaFilter === 'all' ? 'gold' : ''}" data-mf="all">전 코스트</button>
           <button class="tavern-chip ${this.deckManaFilter === 'low' ? 'gold' : ''}" data-mf="low">0~2코</button>
           <button class="tavern-chip ${this.deckManaFilter === 'mid' ? 'gold' : ''}" data-mf="mid">3~5코</button>
@@ -711,7 +716,8 @@ export class TavernHubUI {
 
         <div class="deck-kw-filter-bar">
           ${[
-            ['all', '전체 기믹'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
+            ['all', '전체 기믹'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
+            ['hero', '👑 영웅'], ['secret', '❓ 비밀'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
             ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
             ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
             ['magnetic', '🧲 합체'], ['frenzy', '🔥 광폭'], ['dormant', '🌑 휴면'], ['forge', '⚒️ 제련'],
@@ -1119,7 +1125,7 @@ export class TavernHubUI {
           if (this.deckManaFilter === 'mid' && (c.cost < 3 || c.cost > 5)) return false;
           if (this.deckManaFilter === 'high' && c.cost < 6) return false;
           if (!matchKwFilter(c, this.deckKwFilter)) return false;
-          if (qStr && !(c.name.toLowerCase().includes(qStr) || (c.desc || '').toLowerCase().includes(qStr) || c.id.toLowerCase().includes(qStr))) return false;
+          if (qStr && !matchesCardSearchQuery(c, qStr)) return false;
           return true;
         })
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));

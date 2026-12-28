@@ -1,7 +1,7 @@
 // ASTRAL HEARTH — Season III & IV Meta UI Module:
 // Deck Doctor Analyzer, Match Replay Timeline Viewer, Card Encyclopedia / Golden Craft / Disenchant / Cosmetics Shop,
 // Season Pass Lv.1~30 Track & Save JSON Backup/Restore!
-import { CARDS, CLASSES, COLLECTIBLE_CARDS, getCustomCardsList, restoreCustomCards } from '../data/cards.js';
+import { CARDS, CLASSES, COLLECTIBLE_CARDS, getCustomCardsList, restoreCustomCards, matchesCardSearchQuery } from '../data/cards.js';
 import { customArt } from '../data/customArtStore.js';
 import {
   CRAFT_COST, DISENCHANT_VALUE, GOLDEN_CRAFT_COST, CARD_BACKS, BOARD_SKIN_SHOP,
@@ -197,7 +197,7 @@ export function renderCosmeticsScreen(hub) {
   const clsFilter = hub.encycClass || 'all';
   const list = COLLECTIBLE_CARDS
     .filter(c => clsFilter === 'all' || c.classId === clsFilter)
-    .filter(c => !q || c.name.toLowerCase().includes(q) || (c.desc || '').toLowerCase().includes(q))
+    .filter(c => matchesCardSearchQuery(c, q))
     .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
 
   const ownedUnique = COLLECTIBLE_CARDS.filter(c => getOwnedCount(hub.profile, c.id) > 0).length;
@@ -266,7 +266,7 @@ export function renderCosmeticsScreen(hub) {
         </div>
       ` : `
         <div class="modes-class-bar">
-          <input type="text" class="tavern-search-input" id="inp-encyc-q" value="${hub.encycSearch || ''}" placeholder="🔍 도감 카드 검색...">
+          <input type="text" class="tavern-search-input" id="inp-encyc-q" value="${hub.encycSearch || ''}" placeholder="🔍 도감 검색 (예: 주문, 무기, 전설, 주문 전설, 우주선...)">
           <button class="tavern-chip sm ${clsFilter === 'all' ? 'gold' : ''}" data-ecls="all">전체</button>
           ${Object.values(CLASSES).filter(c => !c.isBossOnly).map(c => `<button class="tavern-chip sm ${clsFilter === c.id ? 'gold' : ''}" data-ecls="${c.id}">${c.name}</button>`).join('')}
           <button class="tavern-chip sm ${clsFilter === 'neutral' ? 'gold' : ''}" data-ecls="neutral">중립</button>
@@ -327,7 +327,7 @@ export function renderCosmeticsScreen(hub) {
       const q2 = (hub.encycSearch || '').trim().toLowerCase();
       const filtered = COLLECTIBLE_CARDS
         .filter(c => clsFilter === 'all' || c.classId === clsFilter)
-        .filter(c => !q2 || c.name.toLowerCase().includes(q2) || (c.desc || '').toLowerCase().includes(q2))
+        .filter(c => matchesCardSearchQuery(c, q2))
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
       grid.innerHTML = filtered.slice(0, 120).map(c => {
         const owned = getOwnedCount(hub.profile, c.id);
