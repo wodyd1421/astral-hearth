@@ -201,8 +201,8 @@ const LIST = [
     '방어도 +5 & 카드 1장 드로우 (💀 시체 2 소모 시 방어도 +9!).',
     { type: 'corpse_armor_draw', corpseCost: 2, armor: 5, bonusArmor: 9, draw: 1 }),
   M('c300_dk09', '역병의 서리 주교', 'deathknight', 'common', 3, 3, 4, 'dkPri',
-    '언데드. 🧩 <b>미니미</b>. <b>함성:</b> 적 하수인 하나를 <b>빙결</b>시킵니다.',
-    { tribe: 'undead', miniaturize: true, needsTarget: true, targetFilter: 'enemy_minion', battlecry: { type: 'target_freeze' } }),
+    '언데드. 🧩 <b>미니미</b>. <b>함성:</b> 적 하수인 하나에게 피해를 1 주고 <b>빙결</b>시킵니다.',
+    { tribe: 'undead', miniaturize: true, needsTarget: true, targetFilter: 'enemy_minion', battlecry: { type: 'target_freeze', amount: 1 } }),
   M('c300_dk10', '피의 제련 사령술사', 'deathknight', 'epic', 3, 2, 4, 'maladaar',
     '언데드. <b>⚒️ 제련 (2코)</b>, <b>생명력 흡수</b> (제련 시: 4/6 환생 & 💀 시체 +3!).',
     {
