@@ -41,11 +41,14 @@ export function getSpireBossForFloor(floor = 1) {
   };
 }
 
-export function startNewSpireRun(profile, classId) {
+export function startNewSpireRun(profile, classId, customDeckIds = null, deckLabel = null) {
   const sp = ensureSpireProfile(profile);
-  const baseDeck = (DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage).slice(0, 20);
+  const baseDeck = (Array.isArray(customDeckIds) && customDeckIds.length > 0)
+    ? [...customDeckIds]
+    : (DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage).slice(0, 20);
   sp.activeRun = {
     classId,
+    deckLabel: deckLabel || '기본 등반 덱 (20장)',
     floor: 1,
     deck: [...baseDeck],
     relics: [],

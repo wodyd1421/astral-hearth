@@ -55,25 +55,46 @@ export function renderTournamentScreen(hub) {
   // 2) Pick 3-Deck Conquest Lineup
   if (run.status === 'pick_lineup') {
     const sel = new Set(run.myLineup || []);
+    run.myDeckSlots = run.myDeckSlots || {};
+    for (const cid of sel) {
+      if (typeof run.myDeckSlots[cid] !== 'number') {
+        run.myDeckSlots[cid] = hub.getActiveDeckSlotIndex(cid);
+      }
+    }
     hub.root.innerHTML = `
       <div class="tavern-subscreen">
         <div class="sub-header">
           <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-          <h2>🏆 ${lg.name} — 정복전 3직업 라인업 등록 (${sel.size}/3)</h2>
+          <h2>🏆 ${lg.name} — 정복전 3직업 & 덱 라인업 등록 (${sel.size}/3)</h2>
           <div class="sub-stats"><span class="gold-pill">상대가 1직업 밴 · 남은 2직업으로 2선승!</span></div>
         </div>
         <div class="mode-hero-stage">
-          <div class="mode-hero-card" style="max-width:840px">
+          <div class="mode-hero-card" style="max-width:900px">
             <div class="mhc-badge">CONQUEST BO3 LINEUP</div>
-            <h2>출전할 서로 다른 직업 3개를 선택하세요!</h2>
-            <p>각 직업의 현재 커스텀 덱(30장)으로 출전합니다. 매 라운드마다 상대의 1직업을 밴하고, 남은 2직업 모두로 1승씩 거두면 승리합니다!</p>
-            <div class="l2p-cls-list" style="justify-content:center;margin:16px 0">
+            <h2>출전할 서로 다른 직업 3개와 각 직업의 덱을 선택하세요!</h2>
+            <p>매 라운드마다 상대의 1직업을 밴하고, 남은 2직업 모두로 1승씩 거두면 승리합니다! 직업별 5개 슬롯(#1~#5) 중 원하는 덱을 직접 지정할 수 있습니다.</p>
+            <div class="l2p-cls-list" style="justify-content:center;margin:14px 0">
               ${playableClasses.map(c => `
                 <button class="tavern-chip ${sel.has(c.id) ? 'gold' : ''}" data-t-cls="${c.id}" style="border-color:${c.color}">
                   ${sel.has(c.id) ? '✔ ' : ''}${c.name}
                 </button>
               `).join('')}
             </div>
+            ${sel.size > 0 ? `
+              <div class="tourney-deck-pick-box">
+                ${[...sel].map(cid => {
+                  const c = CLASSES[cid] || CLASSES.mage;
+                  const sIdx = run.myDeckSlots[cid] ?? hub.getActiveDeckSlotIndex(cid);
+                  return hub.renderDeckPickerHTML(cid, {
+                    selectedValue: sIdx,
+                    attr: `data-t-slot-${cid}`,
+                    editAttr: 'data-t-deck-edit',
+                    label: `🃏 ${c.name} 덱:`,
+                    compact: true
+                  });
+                }).join('')}
+              </div>
+            ` : ''}
             <button class="tavern-gold-btn lg" id="btn-t-confirm-lineup" ${sel.size !== 3 ? 'disabled' : ''}>
               🏆 8강 토너먼트 대진표 생성 (${sel.size}/3)
             </button>
@@ -86,13 +107,43 @@ export function renderTournamentScreen(hub) {
       btn.addEventListener('click', () => {
         const cid = btn.dataset.tCls;
         if (sel.has(cid)) sel.delete(cid);
-        else if (sel.size < 3) sel.add(cid);
+        else if (sel.size < 3) {
+          sel.add(cid);
+          if (typeof run.myDeckSlots[cid] !== 'number') {
+            run.myDeckSlots[cid] = hub.getActiveDeckSlotIndex(cid);
+          }
+        }
         run.myLineup = [...sel];
+        hub.audio.play('card_draw');
         hub.render();
       });
     });
+    for (const cid of sel) {
+      hub.root.querySelectorAll(`[data-t-slot-${cid}]`).forEach(btn => {
+        btn.addEventListener('click', () => {
+          run.myDeckSlots[cid] = Number(btn.getAttribute(`data-t-slot-${cid}`));
+          hub.audio.play('card_draw');
+          hub.saveProfile();
+          hub.render();
+        });
+      });
+    }
+    hub.root.querySelectorAll('[data-t-deck-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [cid, sidx] = btn.dataset.tDeckEdit.split(':');
+        hub.openDeckEditorFor(cid, Number(sidx), 'tournament');
+      });
+    });
     hub.root.querySelector('#btn-t-confirm-lineup')?.addEventListener('click', () => {
-      const r = confirmTournamentLineup(hub.profile, run.myLineup);
+      for (const cid of run.myLineup) {
+        const slots = hub.getClassDeckSlots(cid);
+        const sl = slots[run.myDeckSlots[cid] ?? hub.getActiveDeckSlotIndex(cid)];
+        if (!sl?.cards || sl.cards.length === 0) {
+          hub.showHubToast(`⚠️ [${CLASSES[cid]?.name}] 선택 덱이 비어 있습니다! 카드를 채우거나 다른 덱을 골라주세요.`, 'warn');
+          return;
+        }
+      }
+      const r = confirmTournamentLineup(hub.profile, run.myLineup, run.myDeckSlots);
       if (r.ok) { hub.audio.play('legendary'); hub.saveProfile(); hub.render(); }
     });
     return;
@@ -188,9 +239,12 @@ export function renderTournamentScreen(hub) {
               const c = CLASSES[cid] || CLASSES.mage;
               const banned = cid === cm.myBanned;
               const won = cm.myWonDecks.includes(cid);
+              const sIdx = typeof run.myDeckSlots?.[cid] === 'number' ? run.myDeckSlots[cid] : hub.getActiveDeckSlotIndex(cid);
+              const sl = hub.getClassDeckSlots(cid)[sIdx];
+              const dName = sl?.name || `덱 #${sIdx + 1}`;
               return `
-                <button class="tavern-gold-btn" data-t-play="${cid}" ${banned || won ? 'disabled' : ''}>
-                  ${banned ? `🚫 ${c.name} (밴됨)` : won ? `✔ ${c.name} (승리 완료)` : `⚔️ ${c.name}(으)로 출전!`}
+                <button class="tavern-gold-btn" data-t-play="${cid}" ${banned || won ? 'disabled' : ''} title="${hub.describeDeckCards(sl?.cards || [])}">
+                  ${banned ? `🚫 ${c.name} · ${dName} (밴됨)` : won ? `✔ ${c.name} · ${dName} (승리 완료)` : `⚔️ ${c.name} · [${dName}] 출전!`}
                 </button>
               `;
             }).join('')}

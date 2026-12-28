@@ -70,16 +70,22 @@ function shufflePick(arr, n) {
   return a.slice(0, n);
 }
 
-export function startNewDungeonRun(profile, classId) {
-  const base = (DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage).slice(0, 15);
-  // Always inject the class's Death Knight Hero Card into the starting expedition deck if it exists!
-  const dkId = `dk_${classId}`;
-  if (CARDS[dkId] && !base.includes(dkId)) {
-    base[base.length - 1] = dkId;
+export function startNewDungeonRun(profile, classId, customDeckIds = null, deckLabel = null) {
+  let base;
+  if (Array.isArray(customDeckIds) && customDeckIds.length > 0) {
+    base = [...customDeckIds];
+  } else {
+    base = (DEFAULT_DECKS[classId] || DEFAULT_DECKS.mage).slice(0, 15);
+    // Always inject the class's Death Knight Hero Card into the starting expedition deck if it exists!
+    const dkId = `dk_${classId}`;
+    if (CARDS[dkId] && !base.includes(dkId)) {
+      base[base.length - 1] = dkId;
+    }
   }
   profile.dungeonRun = {
     status: 'ready', // 'ready' | 'pick_relic' | 'pick_bucket' | 'victory' | 'defeat'
     classId,
+    deckLabel: deckLabel || '원정 스타터 덱 (15장)',
     stage: 1, // 1..5
     deck: base,
     relics: [],

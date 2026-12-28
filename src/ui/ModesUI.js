@@ -15,6 +15,7 @@ export function renderBrawlScreen(hub) {
   const bp = ensureBrawlProfile(hub.profile);
   const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
   const myCls = CLASSES[hub.selectedClass] || CLASSES.mage;
+  const activeDeck = hub.getActiveDeckSlot(hub.selectedClass);
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
@@ -33,10 +34,20 @@ export function renderBrawlScreen(hub) {
           <button class="tavern-chip sm ${c.id === hub.selectedClass ? 'gold' : ''}" data-brawl-cls="${c.id}" style="border-color:${c.color}">${c.name}</button>
         `).join('')}
       </div>
+      ${hub.renderDeckPickerHTML(hub.selectedClass, {
+        selectedValue: activeDeck.idx,
+        attr: 'data-brawl-deck',
+        editAttr: 'data-brawl-deck-edit',
+        label: '🃏 난투 출전 덱:',
+        extraHint: '※ [운명의 무작위 덱] 제외 9종 난투에 적용'
+      })}
 
       <div class="modes-card-grid">
         ${TAVERN_BRAWLS.map(b => {
           const cleared = bp.cleared.includes(b.id);
+          const btnTxt = b.id === 'random_chaos'
+            ? `🎲 ${myCls.name} · 무작위 30장으로 입장!`
+            : `⚔ ${myCls.name} · [${activeDeck.name}] 입장!`;
           return `
             <div class="mode-tile ${cleared ? 'cleared' : ''}" style="--m-col:${b.color}">
               <div class="mt-head">
@@ -45,7 +56,7 @@ export function renderBrawlScreen(hub) {
               </div>
               <h3>${b.name}</h3>
               <p>${b.desc}</p>
-              <button class="tavern-gold-btn" data-play-brawl="${b.id}">⚔ ${myCls.name}(으)로 난투 입장!</button>
+              <button class="tavern-gold-btn" data-play-brawl="${b.id}">${btnTxt}</button>
             </div>
           `;
         }).join('')}
@@ -59,13 +70,32 @@ export function renderBrawlScreen(hub) {
       hub.selectedClass = btn.dataset.brawlCls;
       hub.profile.lastSelectedClass = hub.selectedClass;
       hub.saveProfile();
+      hub.audio.play('card_draw');
       hub.render();
+    });
+  });
+  hub.root.querySelectorAll('[data-brawl-deck]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hub.setActiveDeckSlot(hub.selectedClass, Number(btn.dataset.brawlDeck));
+      hub.audio.play('card_draw');
+      hub.render();
+    });
+  });
+  hub.root.querySelectorAll('[data-brawl-deck-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [cid, sidx] = btn.dataset.brawlDeckEdit.split(':');
+      hub.openDeckEditorFor(cid, Number(sidx), 'brawl');
     });
   });
   hub.root.querySelectorAll('[data-play-brawl]').forEach(btn => {
     btn.addEventListener('click', () => {
       const bId = btn.dataset.playBrawl;
       const b = TAVERN_BRAWLS.find(x => x.id === bId) || TAVERN_BRAWLS[0];
+      const curDeck = hub.getActiveDeckSlot(hub.selectedClass);
+      if (b.id !== 'random_chaos' && curDeck.cards.length === 0) {
+        hub.showHubToast('⚠️ 선택한 덱이 비어 있습니다! ✏️ 편집으로 카드를 채우거나 다른 덱을 선택하세요.', 'warn');
+        return;
+      }
       const allCls = Object.keys(CLASSES).filter(k => k !== 'boss_lich');
       const enCls = allCls[Math.floor(Math.random() * allCls.length)];
       hub.audio.play('end_turn');
@@ -76,7 +106,7 @@ export function renderBrawlScreen(hub) {
         brawlRule: b.id,
         playerClass: hub.selectedClass,
         enemyClass: enCls,
-        playerDeckIds: buildBrawlDeck(b.id, hub.selectedClass, hub.profile.customDecks[hub.selectedClass]),
+        playerDeckIds: buildBrawlDeck(b.id, hub.selectedClass, curDeck.cards),
         enemyDeckIds: buildBrawlDeck(b.id, enCls, null),
         aiDifficulty: b.aiDiff || 'platinum',
         playerElo: hub.profile.elo,
@@ -157,6 +187,19 @@ export function renderLocal2PScreen(hub) {
   const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
   const p1Cls = hub.p1LocalClass || hub.selectedClass || 'mage';
   const p2Cls = hub.p2LocalClass || 'deathknight';
+  const p1Slots = hub.getClassDeckSlots(p1Cls);
+  const p2Slots = hub.getClassDeckSlots(p2Cls);
+  const p1Val = hub.p1LocalDeck !== null && hub.p1LocalDeck !== undefined ? hub.p1LocalDeck : hub.getActiveDeckSlotIndex(p1Cls);
+  const p2Val = hub.p2LocalDeck !== null && hub.p2LocalDeck !== undefined ? hub.p2LocalDeck : hub.getActiveDeckSlotIndex(p2Cls);
+
+  const resolveLocalDeck = (clsId, val, slots) => {
+    if (val === 'default') return { name: '기본 30장 덱', cards: [...(DEFAULT_DECKS[clsId] || DEFAULT_DECKS.mage)] };
+    const idx = Math.max(0, Math.min(slots.length - 1, Number(val) || 0));
+    const sl = slots[idx] || slots[0];
+    return { name: `#${idx + 1} ${sl.name}`, cards: sl.cards || [] };
+  };
+  const p1Deck = resolveLocalDeck(p1Cls, p1Val, p1Slots);
+  const p2Deck = resolveLocalDeck(p2Cls, p2Val, p2Slots);
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
@@ -170,45 +213,95 @@ export function renderLocal2PScreen(hub) {
         <div class="mode-hero-card">
           <div class="mhc-badge">LOCAL 2-PLAYER HOTSEAT</div>
           <h2>친구와 한 PC에서 하스스톤 진검승부!</h2>
-          <p>턴을 종료할 때마다 손패 가림막이 켜지고 다음 플레이어로 시점이 자동 전환됩니다. 각자의 커스텀 덱(또는 기본 덱)으로 대결하세요!</p>
+          <p>턴을 종료할 때마다 손패 가림막이 켜지고 다음 플레이어로 시점이 자동 전환됩니다. P1·P2 각각 원하는 직업과 덱(#1~#5 또는 기본 덱)을 선택하세요!</p>
 
           <div class="local2p-pick-grid">
             <div class="l2p-col">
-              <h4>🔵 PLAYER 1 직업 선택 (${CLASSES[p1Cls]?.name})</h4>
+              <h4>🔵 PLAYER 1 직업 & 덱 (${CLASSES[p1Cls]?.name} · ${p1Deck.name})</h4>
               <div class="l2p-cls-list">
                 ${playableClasses.map(c => `
                   <button class="tavern-chip sm ${c.id === p1Cls ? 'gold' : ''}" data-l2p-p1="${c.id}" style="border-color:${c.color}">${c.name}</button>
                 `).join('')}
               </div>
+              ${hub.renderDeckPickerHTML(p1Cls, {
+                selectedValue: p1Val,
+                starterValue: 'default',
+                starterLabel: '기본 30장',
+                starterTitle: '이 직업의 기본 30장 덱으로 대전',
+                attr: 'data-l2p-p1-deck',
+                editAttr: 'data-l2p-deck-edit',
+                label: '🔵 P1 덱:',
+                compact: true
+              })}
             </div>
             <div class="l2p-col">
-              <h4>🔴 PLAYER 2 직업 선택 (${CLASSES[p2Cls]?.name})</h4>
+              <h4>🔴 PLAYER 2 직업 & 덱 (${CLASSES[p2Cls]?.name} · ${p2Deck.name})</h4>
               <div class="l2p-cls-list">
                 ${playableClasses.map(c => `
                   <button class="tavern-chip sm ${c.id === p2Cls ? 'gold' : ''}" data-l2p-p2="${c.id}" style="border-color:${c.color}">${c.name}</button>
                 `).join('')}
               </div>
+              ${hub.renderDeckPickerHTML(p2Cls, {
+                selectedValue: p2Val,
+                starterValue: 'default',
+                starterLabel: '기본 30장',
+                starterTitle: '이 직업의 기본 30장 덱으로 대전',
+                attr: 'data-l2p-p2-deck',
+                editAttr: 'data-l2p-deck-edit',
+                label: '🔴 P2 덱:',
+                compact: true
+              })}
             </div>
           </div>
 
-          <button class="tavern-gold-btn lg" id="btn-start-local2p">⚔ ${CLASSES[p1Cls]?.name} vs ${CLASSES[p2Cls]?.name} 대전 시작!</button>
+          <button class="tavern-gold-btn lg" id="btn-start-local2p">⚔ ${CLASSES[p1Cls]?.name} [${p1Deck.name}] vs ${CLASSES[p2Cls]?.name} [${p2Deck.name}] 시작!</button>
         </div>
       </div>
     </div>
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
-  hub.root.querySelectorAll('[data-l2p-p1]').forEach(b => b.addEventListener('click', () => { hub.p1LocalClass = b.dataset.l2pP1; hub.render(); }));
-  hub.root.querySelectorAll('[data-l2p-p2]').forEach(b => b.addEventListener('click', () => { hub.p2LocalClass = b.dataset.l2pP2; hub.render(); }));
+  hub.root.querySelectorAll('[data-l2p-p1]').forEach(b => b.addEventListener('click', () => {
+    hub.p1LocalClass = b.dataset.l2pP1;
+    hub.p1LocalDeck = hub.getActiveDeckSlotIndex(hub.p1LocalClass);
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-l2p-p2]').forEach(b => b.addEventListener('click', () => {
+    hub.p2LocalClass = b.dataset.l2pP2;
+    hub.p2LocalDeck = hub.getActiveDeckSlotIndex(hub.p2LocalClass);
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-l2p-p1-deck]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.l2pP1Deck;
+    hub.p1LocalDeck = v === 'default' ? 'default' : Number(v);
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-l2p-p2-deck]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.l2pP2Deck;
+    hub.p2LocalDeck = v === 'default' ? 'default' : Number(v);
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-l2p-deck-edit]').forEach(b => b.addEventListener('click', () => {
+    const [cid, sidx] = b.dataset.l2pDeckEdit.split(':');
+    hub.openDeckEditorFor(cid, Number(sidx), 'local2p');
+  }));
   hub.root.querySelector('#btn-start-local2p')?.addEventListener('click', () => {
+    if (p1Deck.cards.length === 0 || p2Deck.cards.length === 0) {
+      hub.showHubToast('⚠️ 비어 있는 덱이 있습니다! 카드를 채우거나 기본 30장 덱을 선택하세요.', 'warn');
+      return;
+    }
     hub.audio.play('end_turn');
     hub.onStartMatch?.({
       matchMode: 'local2p',
       local2P: true,
       playerClass: p1Cls,
       enemyClass: p2Cls,
-      playerDeckIds: hub.profile.customDecks[p1Cls] || DEFAULT_DECKS[p1Cls],
-      enemyDeckIds: hub.profile.customDecks[p2Cls] || DEFAULT_DECKS[p2Cls]
+      playerDeckIds: [...p1Deck.cards],
+      enemyDeckIds: [...p2Deck.cards]
     });
   });
 }
@@ -221,12 +314,17 @@ export function renderSpireScreen(hub) {
   let bodyHTML = '';
   if (!run || run.status === 'lost') {
     const clsId = hub.spireClass || hub.selectedClass || 'mage';
+    const spSlots = hub.getClassDeckSlots(clsId);
+    const spIsCustom = typeof hub.spireDeckMode === 'number' && !!spSlots[hub.spireDeckMode];
+    const spDeckLabel = spIsCustom
+      ? `#${hub.spireDeckMode + 1} ${spSlots[hub.spireDeckMode].name} (${spSlots[hub.spireDeckMode].cards.length}장)`
+      : '기본 등반 덱 (20장)';
     bodyHTML = `
       <div class="mode-hero-stage">
         <div class="mode-hero-card dungeon">
           <div class="mhc-badge">♾️ ENDLESS SPIRE</div>
           <h2>무한 승천 타워 (Floor 1 → ∞)</h2>
-          <p>끝없이 높아지는 층수! 매 층마다 적의 생명력·방어도·마나·AI 지능이 강해지며, 층을 돌파할 때마다 유물과 시너지 카드를 보강할 수 있습니다.</p>
+          <p>끝없이 높아지는 층수! 기본 20장 등반 덱 또는 <b>내가 편성한 커스텀 덱(#1~#5)</b> 중 원하는 덱으로 1층부터 등반을 시작하고, 층을 돌파할 때마다 유물과 시너지 카드를 보강하세요!</p>
           <div class="mode-stat-pills">
             <span>🏆 최고 도달 층수: <b>${sp.bestFloor || 0}F</b></span>
             <span>⚔ 누적 격파 층수: <b>${sp.totalClears || 0}층</b></span>
@@ -236,7 +334,16 @@ export function renderSpireScreen(hub) {
               <button class="tavern-chip sm ${c.id === clsId ? 'gold' : ''}" data-spire-cls="${c.id}" style="border-color:${c.color}">${c.name}</button>
             `).join('')}
           </div>
-          <button class="tavern-gold-btn lg" id="btn-spire-start">♾️ ${CLASSES[clsId]?.name}(으)로 1층 등반 시작!</button>
+          ${hub.renderDeckPickerHTML(clsId, {
+            selectedValue: spIsCustom ? hub.spireDeckMode : 'starter',
+            starterValue: 'starter',
+            starterLabel: '♾️ 기본 등반 덱 (20장)',
+            starterTitle: '20장 클래식 타워 등반 덱으로 시작합니다',
+            attr: 'data-spire-deck',
+            editAttr: 'data-spire-deck-edit',
+            label: '🃏 시작 덱 선택:'
+          })}
+          <button class="tavern-gold-btn lg" id="btn-spire-start">♾️ ${CLASSES[clsId]?.name} · [${spDeckLabel}] 1층 등반 시작!</button>
         </div>
       </div>
     `;
@@ -300,7 +407,7 @@ export function renderSpireScreen(hub) {
             ${ownedRelics.length ? ownedRelics.map(r => `<span class="hs-relic-chip">${r.icon} ${r.name}</span>`).join('') : '<small>없음 (1층 클리어 시 획득!)</small>'}
           </div>
           <div class="ar-actions">
-            <button class="tavern-gold-btn lg" id="btn-spire-fight">⚔ ${run.floor}층 보스 도전! (덱 ${run.deck.length}장)</button>
+            <button class="tavern-gold-btn lg" id="btn-spire-fight">⚔ ${run.floor}층 보스 도전! (${run.deckLabel ? `${run.deckLabel} · ` : ''}덱 ${run.deck.length}장)</button>
             <button class="tavern-chip" id="btn-spire-abandon">등반 포기</button>
           </div>
         </div>
@@ -329,8 +436,29 @@ export function renderSpireScreen(hub) {
     hub.saveProfile();
     hub.render();
   }));
+  hub.root.querySelectorAll('[data-spire-deck]').forEach(b => b.addEventListener('click', () => {
+    const val = b.dataset.spireDeck;
+    hub.spireDeckMode = val === 'starter' ? 'starter' : Number(val);
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-spire-deck-edit]').forEach(b => b.addEventListener('click', () => {
+    const [cid, sidx] = b.dataset.spireDeckEdit.split(':');
+    hub.openDeckEditorFor(cid, Number(sidx), 'spire');
+  }));
   hub.root.querySelector('#btn-spire-start')?.addEventListener('click', () => {
-    startNewSpireRun(hub.profile, hub.spireClass || hub.selectedClass || 'mage');
+    const clsId = hub.spireClass || hub.selectedClass || 'mage';
+    const slots = hub.getClassDeckSlots(clsId);
+    if (typeof hub.spireDeckMode === 'number' && slots[hub.spireDeckMode]) {
+      const sl = slots[hub.spireDeckMode];
+      if (!sl.cards || sl.cards.length === 0) {
+        hub.showHubToast('⚠️ 선택한 커스텀 덱이 비어 있습니다! ✏️ 편집으로 카드를 채우거나 다른 덱을 선택하세요.', 'warn');
+        return;
+      }
+      startNewSpireRun(hub.profile, clsId, sl.cards, `#${hub.spireDeckMode + 1} ${sl.name}`);
+    } else {
+      startNewSpireRun(hub.profile, clsId, null, '기본 등반 덱 (20장)');
+    }
     hub.saveProfile();
     hub.audio.play('legendary');
     hub.render();
@@ -381,6 +509,7 @@ export function renderRaidScreen(hub) {
   const rp = ensureRaidProfile(hub.profile);
   const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
   const myCls = CLASSES[hub.selectedClass] || CLASSES.mage;
+  const activeDeck = hub.getActiveDeckSlot(hub.selectedClass);
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
@@ -394,11 +523,17 @@ export function renderRaidScreen(hub) {
       </div>
 
       <div class="modes-class-bar">
-        <span>출전 직업 (내 커스텀 덱 사용):</span>
+        <span>출전 직업:</span>
         ${playableClasses.map(c => `
           <button class="tavern-chip sm ${c.id === hub.selectedClass ? 'gold' : ''}" data-raid-cls="${c.id}" style="border-color:${c.color}">${c.name}</button>
         `).join('')}
       </div>
+      ${hub.renderDeckPickerHTML(hub.selectedClass, {
+        selectedValue: activeDeck.idx,
+        attr: 'data-raid-deck',
+        editAttr: 'data-raid-deck-edit',
+        label: '🃏 레이드 출전 덱:'
+      })}
 
       <div class="raid-boss-grid">
         ${WORLD_RAID_BOSSES.map(boss => {
@@ -417,7 +552,7 @@ export function renderRaidScreen(hub) {
                   ${boss.phases.map(p => `<div class="rcp-row"><b>P${p.phase} (${p.hpText}):</b> ${p.desc}</div>`).join('')}
                 </div>
                 <div class="rc-rew">최초 격파 보상: 🪙 +${boss.firstClearGold}G · ✨ +${boss.firstClearDust} 가루 · 🃏 전용 카드 뒷면!</div>
-                <button class="tavern-gold-btn" data-start-raid="${boss.id}">⚔ ${myCls.name}(으)로 레이드 도전!</button>
+                <button class="tavern-gold-btn" data-start-raid="${boss.id}">⚔ ${myCls.name} · [${activeDeck.name}] 도전!</button>
               </div>
             </div>
           `;
@@ -431,19 +566,34 @@ export function renderRaidScreen(hub) {
     hub.selectedClass = b.dataset.raidCls;
     hub.profile.lastSelectedClass = hub.selectedClass;
     hub.saveProfile();
+    hub.audio.play('card_draw');
     hub.render();
+  }));
+  hub.root.querySelectorAll('[data-raid-deck]').forEach(b => b.addEventListener('click', () => {
+    hub.setActiveDeckSlot(hub.selectedClass, Number(b.dataset.raidDeck));
+    hub.audio.play('card_draw');
+    hub.render();
+  }));
+  hub.root.querySelectorAll('[data-raid-deck-edit]').forEach(b => b.addEventListener('click', () => {
+    const [cid, sidx] = b.dataset.raidDeckEdit.split(':');
+    hub.openDeckEditorFor(cid, Number(sidx), 'raid');
   }));
   hub.root.querySelectorAll('[data-start-raid]').forEach(b => {
     b.addEventListener('click', () => {
       const boss = WORLD_RAID_BOSSES.find(x => x.id === b.dataset.startRaid);
       if (!boss) return;
+      const curDeck = hub.getActiveDeckSlot(hub.selectedClass);
+      if (curDeck.cards.length === 0) {
+        hub.showHubToast('⚠️ 선택한 덱이 비어 있습니다! ✏️ 편집으로 카드를 채우거나 다른 덱을 선택하세요.', 'warn');
+        return;
+      }
       hub.audio.play('legendary');
       hub.onStartMatch?.({
         matchMode: 'raid',
         raidId: boss.id,
         raidConfig: boss,
         playerClass: hub.selectedClass,
-        playerDeckIds: hub.profile.customDecks[hub.selectedClass] || DEFAULT_DECKS[hub.selectedClass],
+        playerDeckIds: [...curDeck.cards],
         enemyClass: boss.classId,
         aiDifficulty: boss.aiDiff,
         bossOverride: {
@@ -465,6 +615,7 @@ export function renderTwistScreen(hub) {
   const tp = ensureTwistProfile(hub.profile);
   const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
   const myCls = CLASSES[hub.selectedClass] || CLASSES.mage;
+  const activeDeck = hub.getActiveDeckSlot(hub.selectedClass);
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
@@ -484,6 +635,13 @@ export function renderTwistScreen(hub) {
           <button class="tavern-chip sm ${c.id === hub.selectedClass ? 'gold' : ''}" data-twist-cls="${c.id}" style="border-color:${c.color}">${c.name}</button>
         `).join('')}
       </div>
+      ${hub.renderDeckPickerHTML(hub.selectedClass, {
+        selectedValue: activeDeck.idx,
+        attr: 'data-twist-deck',
+        editAttr: 'data-twist-deck-edit',
+        label: '🃏 트위스트 기본 덱:',
+        extraHint: '※ 선택한 덱을 기반으로 각 트위스트 룰이 적용됩니다'
+      })}
 
       <div class="modes-card-grid">
         ${TWIST_FORMATS.map(fmt => {
@@ -496,7 +654,7 @@ export function renderTwistScreen(hub) {
               </div>
               <h3>${fmt.name}</h3>
               <p>${fmt.desc}</p>
-              <button class="tavern-gold-btn" data-play-twist="${fmt.id}">🌌 ${myCls.name}(으)로 트위스트 입장!</button>
+              <button class="tavern-gold-btn" data-play-twist="${fmt.id}">🌌 ${myCls.name} · [${activeDeck.name}] 입장!</button>
             </div>
           `;
         }).join('')}
@@ -510,13 +668,32 @@ export function renderTwistScreen(hub) {
       hub.selectedClass = btn.dataset.twistCls;
       hub.profile.lastSelectedClass = hub.selectedClass;
       hub.saveProfile();
+      hub.audio.play('card_draw');
       hub.render();
+    });
+  });
+  hub.root.querySelectorAll('[data-twist-deck]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hub.setActiveDeckSlot(hub.selectedClass, Number(btn.dataset.twistDeck));
+      hub.audio.play('card_draw');
+      hub.render();
+    });
+  });
+  hub.root.querySelectorAll('[data-twist-deck-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [cid, sidx] = btn.dataset.twistDeckEdit.split(':');
+      hub.openDeckEditorFor(cid, Number(sidx), 'twist');
     });
   });
   hub.root.querySelectorAll('[data-play-twist]').forEach(btn => {
     btn.addEventListener('click', () => {
       const fId = btn.dataset.playTwist;
       const fmt = TWIST_FORMATS.find(x => x.id === fId) || TWIST_FORMATS[0];
+      const curDeck = hub.getActiveDeckSlot(hub.selectedClass);
+      if (curDeck.cards.length === 0) {
+        hub.showHubToast('⚠️ 선택한 덱이 비어 있습니다! ✏️ 편집으로 카드를 채우거나 다른 덱을 선택하세요.', 'warn');
+        return;
+      }
       const allCls = Object.keys(CLASSES).filter(k => k !== 'boss_lich');
       const enCls = allCls[Math.floor(Math.random() * allCls.length)];
       hub.audio.play('end_turn');
@@ -527,7 +704,7 @@ export function renderTwistScreen(hub) {
         twistRule: fmt.id,
         playerClass: hub.selectedClass,
         enemyClass: enCls,
-        playerDeckIds: buildTwistDeck(fmt.id, hub.selectedClass, hub.profile.customDecks[hub.selectedClass]),
+        playerDeckIds: buildTwistDeck(fmt.id, hub.selectedClass, curDeck.cards),
         enemyDeckIds: buildTwistDeck(fmt.id, enCls, null),
         aiDifficulty: fmt.aiDiff || 'diamond',
         playerElo: hub.profile.elo,

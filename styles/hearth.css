@@ -3624,6 +3624,68 @@ input[type="range"]::-moz-range-thumb {
 .lobby-matchup-bar em.ok { color: #7dff9b; }
 .lobby-matchup-bar em.warn { color: #ff8090; }
 
+/* Unified Per-Mode Deck Picker Bar (v11.2.0) */
+.mode-deck-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  width: 100%;
+  background: rgba(16, 10, 6, 0.84);
+  border: 1px solid rgba(245, 197, 66, 0.36);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: #f0dfbe;
+}
+.mode-deck-picker.compact {
+  padding: 6px 8px;
+  gap: 5px 6px;
+  margin-top: 6px;
+  background: rgba(14, 9, 5, 0.72);
+}
+.mode-deck-picker .mdp-label {
+  font-weight: 800;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mode-deck-picker .mdp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+}
+.mode-deck-picker .mdp-chips .tavern-chip small {
+  opacity: 0.82;
+  font-weight: 700;
+}
+.mode-deck-picker .mdp-empty {
+  opacity: 0.56;
+  border-style: dashed;
+}
+.mode-deck-picker .mdp-short {
+  border-color: rgba(255, 168, 76, 0.65);
+}
+.mode-deck-picker .mdp-edit-btn {
+  border-color: rgba(110, 198, 255, 0.55);
+  color: #bce4ff;
+}
+.mode-deck-picker .mdp-hint {
+  width: 100%;
+  font-size: 0.7rem;
+  color: #bfa986;
+}
+.tourney-deck-pick-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0 14px;
+  text-align: left;
+}
+
 /* Deck Builder & Pack Opener Decluttered Scrollable Strips */
 .scrollable-strip {
   display: flex !important;
@@ -3714,6 +3776,9 @@ input[type="range"]::-moz-range-thumb {
   .hs-hand-count-pill { font-size: 0.54rem; padding: 0 5px; }
   .lobby-utility-strip { margin: -4px 0 6px; padding: 4px 6px; gap: 4px; }
   .lobby-matchup-bar { padding: 4px 8px; font-size: 0.66rem; gap: 5px; }
+  .mode-deck-picker { padding: 5px 8px; font-size: 0.66rem; gap: 4px; }
+  .mode-deck-picker .mdp-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .mode-deck-picker .mdp-chips .tavern-chip { flex-shrink: 0; }
   .strip-nav-btn { width: 24px; height: 28px; font-size: 0.95rem; }
 }
 

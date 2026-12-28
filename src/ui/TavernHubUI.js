@@ -83,8 +83,13 @@ export class TavernHubUI {
     this.deckCodeMsg = '';
     this.deckCodeInput = '';
     this.questNotice = '';
+    this.returnScreenAfterDeck = null;
     this.dungeonClass = validClass(this.profile.lastDungeonClass || this.selectedClass);
+    this.dungeonDeckMode = 'starter';
     this.spireClass = validClass(this.profile.lastSpireClass || this.selectedClass);
+    this.spireDeckMode = 'starter';
+    this.p1LocalDeck = null;
+    this.p2LocalDeck = null;
   }
 
   loadProfile() {
@@ -176,6 +181,109 @@ export class TavernHubUI {
 
   saveProfile() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.profile)); } catch (_) {}
+  }
+
+  getClassDeckSlots(clsId) {
+    ensureMetaProfile(this.profile);
+    const cid = (clsId && CLASSES[clsId] && !CLASSES[clsId].isBossOnly) ? clsId : 'mage';
+    return this.profile.deckSlots?.[cid] || [{ name: '기본 덱', cards: [...(DEFAULT_DECKS[cid] || DEFAULT_DECKS.mage)] }];
+  }
+
+  getActiveDeckSlotIndex(clsId) {
+    ensureMetaProfile(this.profile);
+    const cid = (clsId && CLASSES[clsId] && !CLASSES[clsId].isBossOnly) ? clsId : 'mage';
+    const slots = this.getClassDeckSlots(cid);
+    const raw = typeof this.profile.activeDeckSlot?.[cid] === 'number' ? this.profile.activeDeckSlot[cid] : 0;
+    return Math.max(0, Math.min(slots.length - 1, raw));
+  }
+
+  getActiveDeckSlot(clsId) {
+    const cid = (clsId && CLASSES[clsId] && !CLASSES[clsId].isBossOnly) ? clsId : 'mage';
+    const slots = this.getClassDeckSlots(cid);
+    const idx = this.getActiveDeckSlotIndex(cid);
+    const slot = slots[idx] || slots[0];
+    this.profile.customDecks[cid] = slot.cards;
+    return { idx, slot, name: slot.name || `덱 #${idx + 1}`, cards: slot.cards || [] };
+  }
+
+  setActiveDeckSlot(clsId, slotIdx) {
+    ensureMetaProfile(this.profile);
+    const cid = (clsId && CLASSES[clsId] && !CLASSES[clsId].isBossOnly) ? clsId : 'mage';
+    const slots = this.getClassDeckSlots(cid);
+    const idx = Math.max(0, Math.min(slots.length - 1, Number(slotIdx) || 0));
+    this.profile.activeDeckSlot[cid] = idx;
+    this.profile.customDecks[cid] = slots[idx].cards;
+    this.saveProfile();
+    return { idx, slot: slots[idx], name: slots[idx].name, cards: slots[idx].cards };
+  }
+
+  describeDeckCards(cards) {
+    if (!Array.isArray(cards) || cards.length === 0) return '비어 있는 덱 (0장) — ✏️ 편집으로 카드를 담아주세요';
+    let manaSum = 0;
+    let legCount = 0;
+    const notable = [];
+    const seen = new Set();
+    for (const id of cards) {
+      const c = CARDS[id];
+      if (!c) continue;
+      manaSum += c.cost || 0;
+      if (c.rarity === 'legendary') {
+        legCount++;
+        if (!seen.has(c.id) && notable.length < 4) { seen.add(c.id); notable.push(c.name); }
+      }
+    }
+    const avg = (manaSum / cards.length).toFixed(1);
+    return `${cards.length}장 · 평균 마나 ${avg} · 전설 ${legCount}장${notable.length ? ` · 주요: ${notable.join(', ')}` : ''}`;
+  }
+
+  openDeckEditorFor(clsId, slotIdx = null, returnScreen = null) {
+    const cid = (clsId && CLASSES[clsId] && !CLASSES[clsId].isBossOnly) ? clsId : this.selectedClass;
+    this.selectedClass = cid;
+    this.profile.lastSelectedClass = cid;
+    if (typeof slotIdx === 'number' && !Number.isNaN(slotIdx)) {
+      this.setActiveDeckSlot(cid, slotIdx);
+    } else {
+      this.saveProfile();
+    }
+    this.returnScreenAfterDeck = returnScreen || null;
+    this.audio.play('card_draw');
+    this.open('deck');
+  }
+
+  renderDeckPickerHTML(clsId, opts = {}) {
+    const {
+      selectedValue = this.getActiveDeckSlotIndex(clsId),
+      starterValue = 'starter',
+      starterLabel = null,
+      starterTitle = '모드 전용 기본 시작 덱을 사용합니다',
+      attr = 'data-mode-deck-slot',
+      editAttr = 'data-mode-deck-edit',
+      label = '🃏 출전 덱 선택:',
+      showEditBtn = true,
+      extraHint = '',
+      compact = false
+    } = opts;
+    const slots = this.getClassDeckSlots(clsId);
+    const selStr = String(selectedValue);
+    const editSlotIdx = /^\d+$/.test(selStr) ? Number(selStr) : this.getActiveDeckSlotIndex(clsId);
+    return `
+      <div class="mode-deck-picker ${compact ? 'compact' : ''}">
+        <span class="mdp-label">${label}</span>
+        <div class="mdp-chips">
+          ${starterLabel ? `
+            <button type="button" class="tavern-chip sm ${selStr === String(starterValue) ? 'gold' : ''}" ${attr}="${starterValue}" title="${starterTitle}">${starterLabel}</button>
+          ` : ''}
+          ${slots.map((sl, idx) => {
+            const cnt = sl.cards?.length || 0;
+            const active = selStr === String(idx);
+            const emptyCls = cnt === 0 ? 'mdp-empty' : (cnt < 30 ? 'mdp-short' : '');
+            return `<button type="button" class="tavern-chip sm ${active ? 'gold' : ''} ${emptyCls}" ${attr}="${idx}" title="${this.describeDeckCards(sl.cards)}">#${idx + 1} ${sl.name} <small>(${cnt})</small></button>`;
+          }).join('')}
+          ${showEditBtn ? `<button type="button" class="tavern-chip sm mdp-edit-btn" ${editAttr}="${clsId}:${editSlotIdx}" title="선택한 덱을 편집하고 이 화면으로 돌아옵니다">✏️ 편집</button>` : ''}
+        </div>
+        ${extraHint ? `<span class="mdp-hint">${extraHint}</span>` : ''}
+      </div>
+    `;
   }
 
   createArenaMatch() {
@@ -457,7 +565,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v11.1.6 COMBAT LOG & GUARD FIX · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v11.2.0 MODE DECK PICKER · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -574,6 +682,13 @@ export class TavernHubUI {
                 `;
               }).join('')}
             </div>
+            ${this.renderDeckPickerHTML(this.selectedClass, {
+              selectedValue: curSlotIdx,
+              attr: 'data-lobby-deck-slot',
+              editAttr: 'data-lobby-deck-edit',
+              label: `🃏 ${myCls.name} 덱:`,
+              compact: true
+            })}
             <div class="lobby-matchup-bar">
               <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em></span>
               <span class="lmb-vs">VS</span>
@@ -640,9 +755,21 @@ export class TavernHubUI {
     this.root.querySelector('#btn-modes-right')?.addEventListener('click', () => {
       modesStrip?.scrollBy({ left: 260, behavior: 'smooth' });
     });
+    this.root.querySelectorAll('[data-lobby-deck-slot]').forEach(b => {
+      b.addEventListener('click', () => {
+        this.audio.play('card_draw');
+        this.setActiveDeckSlot(this.selectedClass, Number(b.dataset.lobbyDeckSlot));
+        this.render();
+      });
+    });
+    this.root.querySelectorAll('[data-lobby-deck-edit]').forEach(b => {
+      b.addEventListener('click', () => {
+        const [cid, sidx] = b.dataset.lobbyDeckEdit.split(':');
+        this.openDeckEditorFor(cid, Number(sidx), 'lobby');
+      });
+    });
     this.root.querySelector('#btn-lobby-fix-deck')?.addEventListener('click', () => {
-      this.audio.play('card_draw');
-      this.open('deck');
+      this.openDeckEditorFor(this.selectedClass, curSlotIdx, 'lobby');
     });
     this.root.querySelector('#btn-go-quests').addEventListener('click', () => { this.audio.play('card_draw'); this.open('quests'); });
     this.root.querySelector('#btn-go-glossary').addEventListener('click', () => { this.audio.play('card_draw'); openGlossaryModal(); });
@@ -650,7 +777,7 @@ export class TavernHubUI {
     this.root.querySelector('#btn-go-backup')?.addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = true; this.open('seasonpass'); });
     this.root.querySelector('#btn-go-cosmetics').addEventListener('click', () => { this.audio.play('card_draw'); this.open('cosmetics'); });
     this.root.querySelector('#btn-go-replay').addEventListener('click', () => { this.audio.play('card_draw'); this.open('replay'); });
-    this.root.querySelector('#btn-go-deck').addEventListener('click', () => { this.audio.play('card_draw'); this.open('deck'); });
+    this.root.querySelector('#btn-go-deck').addEventListener('click', () => { this.returnScreenAfterDeck = null; this.audio.play('card_draw'); this.open('deck'); });
     this.root.querySelector('#btn-go-packs').addEventListener('click', () => { this.audio.play('card_draw'); this.open('packs'); });
     this.root.querySelector('#btn-go-forge').addEventListener('click', () => { this.audio.play('card_draw'); this.open('forge'); });
     this.root.querySelector('#btn-go-art').addEventListener('click', () => { this.audio.play('card_draw'); this.open('art'); });
@@ -771,7 +898,7 @@ export class TavernHubUI {
             <button class="tavern-chip ${this.deckFilter === 'unowned' ? 'gold' : ''}" data-df="unowned">미보유/제작</button>
             <button class="tavern-chip" id="btn-deck-glossary">📖 용어 사전</button>
             <button class="tavern-chip" id="btn-deck-reset">기본 덱</button>
-            <button class="tavern-gold-btn sm" id="btn-deck-done">완료 & 로비로</button>
+            <button class="tavern-gold-btn sm" id="btn-deck-done">${this.returnScreenAfterDeck && this.returnScreenAfterDeck !== 'lobby' ? '완료 & 모드로 돌아가기' : '완료 & 로비로'}</button>
           </div>
         </div>
 
@@ -1044,7 +1171,9 @@ export class TavernHubUI {
       this.saveProfile();
       this.deckCodeMsg = '';
       this.audio.play('end_turn');
-      this.open('lobby');
+      const back = this.returnScreenAfterDeck || 'lobby';
+      this.returnScreenAfterDeck = null;
+      this.open(back);
     });
     const refreshDeckUI = () => {
       const liveDeck = curSlot.cards;
@@ -2392,19 +2521,33 @@ export class TavernHubUI {
 
     let bodyHTML = '';
     if (!run || run.status === 'victory' || run.status === 'defeat') {
+      const dgSlots = this.getClassDeckSlots(this.dungeonClass);
+      const dgIsCustom = typeof this.dungeonDeckMode === 'number' && !!dgSlots[this.dungeonDeckMode];
+      const dgDeckLabel = dgIsCustom
+        ? `#${this.dungeonDeckMode + 1} ${dgSlots[this.dungeonDeckMode].name} (${dgSlots[this.dungeonDeckMode].cards.length}장)`
+        : '원정 스타터 (15장+영웅)';
       bodyHTML = `
         <div class="mode-hero-stage">
           <div class="mode-hero-card dungeon">
             <div class="mhc-badge">🗺️ ROGUELIKE DUNGEON RUN · 5-STAGE BOSS GAUNTLET</div>
             <h2>성계 보스 원정 — 아콘 Ω 토벌전</h2>
-            <p>15장 원정대 스타터 덱(직업 <b>전설 영웅 교체 카드</b> 포함!)으로 5연속 보스전에 도전하세요.<br>보스를 격파할 때마다 <b>전설 유물 패시브</b>(치명 40% · 대출혈 즉사 25% · 주문 -1코 등)와 <b>3장 시너지 묶음</b>을 얻어 덱을 사기적으로 강화할 수 있습니다! 완주 보상: <b>🪙 500G + ✨ 350 가루 + 보너스 2팩!</b> (무료 무제한 도전)</p>
+            <p>원정대 스타터 덱(15장 + 직업 <b>전설 영웅 교체 카드</b>) 또는 <b>내가 편성한 커스텀 덱(#1~#5)</b> 중 원하는 덱을 골라 5연속 보스전에 도전하세요.<br>보스를 격파할 때마다 <b>전설 유물 패시브</b>와 <b>3장 시너지 묶음</b>을 얻어 덱을 강화합니다! 완주 보상: <b>🪙 500G + ✨ 350 가루 + 보너스 2팩!</b></p>
             ${run?.status === 'victory' ? `<div class="bulk-summary-banner">🏆 축하합니다! 최종 보스 아콘 Ω 격파 완료! (+500G · +350 가루 · 보너스 2팩 지급! 총 클리어 ${this.profile.dungeonClears || 1}회)</div>` : ''}
-            ${run?.status === 'defeat' ? `<div class="forge-notice">💀 STAGE ${run.stage}에서 원정이 종료되었습니다. 유물 조합을 바꿔 다시 도전하세요!</div>` : ''}
+            ${run?.status === 'defeat' ? `<div class="forge-notice">💀 STAGE ${run.stage}에서 원정이 종료되었습니다. 유물·덱 조합을 바꿔 다시 도전하세요!</div>` : ''}
             <div class="dungeon-cls-row">
               ${playable.map(c => `
                 <button class="tavern-chip ${this.dungeonClass === c.id ? 'gold' : ''}" data-dg-cls="${c.id}">${c.name}</button>
               `).join('')}
             </div>
+            ${this.renderDeckPickerHTML(this.dungeonClass, {
+              selectedValue: dgIsCustom ? this.dungeonDeckMode : 'starter',
+              starterValue: 'starter',
+              starterLabel: '🗺️ 원정 스타터 (15장+영웅)',
+              starterTitle: '15장 원정 스타터 + 직업 전설 영웅 교체 카드로 클래식 원정 시작',
+              attr: 'data-dg-deck',
+              editAttr: 'data-dg-deck-edit',
+              label: '🃏 시작 덱 선택:'
+            })}
             <div class="dungeon-boss-strip">
               ${DUNGEON_BOSSES.map(b => `
                 <div class="dbs-node">
@@ -2414,7 +2557,7 @@ export class TavernHubUI {
                 </div>
               `).join('')}
             </div>
-            <button class="tavern-gold-btn xl" id="btn-dg-start">🗺️ ${CLASSES[this.dungeonClass]?.name} 원정대 출발! (무료)</button>
+            <button class="tavern-gold-btn xl" id="btn-dg-start">🗺️ ${CLASSES[this.dungeonClass]?.name} · [${dgDeckLabel}] 출발!</button>
           </div>
         </div>
       `;
@@ -2498,7 +2641,7 @@ export class TavernHubUI {
             </div>
           </div>
           <div class="deck-sidebar">
-            <div class="mc-title">원정대 덱 (${run.deck.length}장)</div>
+            <div class="mc-title">원정대 덱 · ${run.deckLabel || '원정 스타터'} (${run.deck.length}장)</div>
             <div class="deck-list-scroll">
               ${[...run.deck].sort((a, b) => (CARDS[a]?.cost || 0) - (CARDS[b]?.cost || 0)).map(id => {
                 const c = CARDS[id];
@@ -2535,8 +2678,28 @@ export class TavernHubUI {
       this.audio.play('card_draw');
       this.render();
     }));
+    this.root.querySelectorAll('[data-dg-deck]').forEach(b => b.addEventListener('click', () => {
+      const val = b.dataset.dgDeck;
+      this.dungeonDeckMode = val === 'starter' ? 'starter' : Number(val);
+      this.audio.play('card_draw');
+      this.render();
+    }));
+    this.root.querySelectorAll('[data-dg-deck-edit]').forEach(b => b.addEventListener('click', () => {
+      const [cid, sidx] = b.dataset.dgDeckEdit.split(':');
+      this.openDeckEditorFor(cid, Number(sidx), 'dungeon');
+    }));
     this.root.querySelector('#btn-dg-start')?.addEventListener('click', () => {
-      startNewDungeonRun(this.profile, this.dungeonClass);
+      const slots = this.getClassDeckSlots(this.dungeonClass);
+      if (typeof this.dungeonDeckMode === 'number' && slots[this.dungeonDeckMode]) {
+        const sl = slots[this.dungeonDeckMode];
+        if (!sl.cards || sl.cards.length === 0) {
+          this.showHubToast('⚠️ 선택한 커스텀 덱이 비어 있습니다! ✏️ 편집으로 카드를 채우거나 다른 덱을 선택하세요.', 'warn');
+          return;
+        }
+        startNewDungeonRun(this.profile, this.dungeonClass, sl.cards, `#${this.dungeonDeckMode + 1} ${sl.name}`);
+      } else {
+        startNewDungeonRun(this.profile, this.dungeonClass, null, '원정 스타터 (15장)');
+      }
       this.saveProfile();
       this.audio.play('legendary');
       this.render();

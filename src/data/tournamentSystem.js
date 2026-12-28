@@ -73,6 +73,7 @@ export function startTournamentDraft(profile, leagueId) {
     leagueId: lg.id,
     status: 'pick_lineup', // 'pick_lineup' | 'ban_phase' | 'pick_deck' | 'champion' | 'eliminated'
     myLineup: ['mage', 'paladin', 'demonhunter'],
+    myDeckSlots: {},
     round: 0, // 0=8강, 1=4강, 2=결승
     bracket: null,
     currentMatch: null
@@ -80,13 +81,21 @@ export function startTournamentDraft(profile, leagueId) {
   return { ok: true, run: tp.activeRun };
 }
 
-export function confirmTournamentLineup(profile, lineup3) {
+export function confirmTournamentLineup(profile, lineup3, deckSlotsMap = null) {
   const tp = ensureTournamentProfile(profile);
   const run = tp.activeRun;
   if (!run || !Array.isArray(lineup3) || lineup3.length !== 3) return { ok: false, msg: '서로 다른 3개 직업을 선택하세요!' };
   const uniq = [...new Set(lineup3)];
   if (uniq.length !== 3) return { ok: false, msg: '중복 없이 3개 직업을 골라주세요!' };
   run.myLineup = uniq;
+  const resolvedSlots = {};
+  for (const cid of uniq) {
+    const picked = deckSlotsMap && typeof deckSlotsMap[cid] === 'number'
+      ? deckSlotsMap[cid]
+      : (typeof run.myDeckSlots?.[cid] === 'number' ? run.myDeckSlots[cid] : (profile.activeDeckSlot?.[cid] || 0));
+    resolvedSlots[cid] = Math.max(0, Math.min(4, picked));
+  }
+  run.myDeckSlots = resolvedSlots;
 
   const bots = [...AI_PRO_NAMES].sort(() => Math.random() - 0.5).map((name, i) => ({
     id: `tbot_${i}`, name, lineup: pick3RandomClasses()
@@ -158,13 +167,21 @@ export function createTournamentGameOptions(profile, chosenClass) {
   cm.lastGameClass = chosenClass;
   cm.lastOppClass = oppClass;
 
+  const slotIdx = typeof run.myDeckSlots?.[chosenClass] === 'number'
+    ? Math.max(0, Math.min(4, run.myDeckSlots[chosenClass]))
+    : (profile.activeDeckSlot?.[chosenClass] || 0);
+  const slotObj = profile.deckSlots?.[chosenClass]?.[slotIdx];
+  const chosenDeckIds = (slotObj?.cards && slotObj.cards.length > 0)
+    ? [...slotObj.cards]
+    : (profile.customDecks?.[chosenClass]?.length > 0 ? [...profile.customDecks[chosenClass]] : [...(DEFAULT_DECKS[chosenClass] || DEFAULT_DECKS.mage)]);
+
   return {
     matchMode: 'tournament',
     tournamentLeagueId: lg.id,
     tournamentRoundName: `${lg.name} · ${cm.roundName} (${cm.myScore}-${cm.oppScore})`,
     playerClass: chosenClass,
     enemyClass: oppClass,
-    playerDeckIds: profile.customDecks?.[chosenClass] || DEFAULT_DECKS[chosenClass],
+    playerDeckIds: chosenDeckIds,
     aiDifficulty: lg.diffs[Math.min(2, cm.roundIdx)] || 'diamond',
     playerElo: profile.elo,
     enemyElo: lg.elos[Math.min(2, cm.roundIdx)] || 1600,
