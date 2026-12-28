@@ -2974,7 +2974,16 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   .th-kicker { font-size: 0.54rem; }
   .th-right { gap: 4px; flex-wrap: wrap; }
   .tavern-chip, .gold-pill { font-size: 0.66rem; padding: 4px 8px; }
-  .modes-strip { gap: 4px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 3px; }
+  .modes-strip {
+    gap: 5px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding: 5px 10px 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modes-strip::-webkit-scrollbar { height: 4px; }
+  .modes-strip::-webkit-scrollbar-thumb { background: rgba(232, 184, 75, 0.45); border-radius: 99px; }
   .modes-strip .tavern-chip { flex-shrink: 0; }
   .lobby-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .lobby-panel { padding: 8px; gap: 6px; }

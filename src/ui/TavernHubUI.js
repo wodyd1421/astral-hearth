@@ -398,7 +398,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v7.9.8 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v7.9.9 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">

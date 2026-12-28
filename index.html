@@ -12,11 +12,11 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles/hearth.css?v=798" />
+  <link rel="stylesheet" href="./styles/hearth.css?v=799" />
 </head>
 <body>
   <div id="app-root"></div>
-  <script type="module" src="./src/main.js?v=798"></script>
+  <script type="module" src="./src/main.js?v=799"></script>
   <script>
     if ('serviceWorker' in navigator &&
         location.protocol === 'https:' &&
@@ -30,7 +30,7 @@
         }
       });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=798', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=799', { updateViaCache: 'none' })
           .then((reg) => reg.update().catch(() => {}))
           .catch(() => {});
       });
