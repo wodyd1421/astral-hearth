@@ -2324,10 +2324,28 @@ export class HearthEngine {
 
       // Colossal +N appendages summoned simultaneously!
       if (card.def?.colossalTokens?.length) {
+        const totalParts = card.def.colossalTokens.length;
+        let spawnedParts = 0;
+        let skippedParts = 0;
         for (const tokId of card.def.colossalTokens) {
-          if (p.board.length < 7) this.summonToken(side, tokId);
+          if (p.board.length < 7) {
+            const summonedTok = this.summonToken(side, tokId);
+            if (summonedTok) spawnedParts += 1;
+            else skippedParts += 1;
+          } else {
+            skippedParts += 1;
+          }
         }
-        this.emit({ type: 'banner', text: `⚡ 거수 강림: ${card.name}!`, subtext: '거수 부속 파츠가 동시에 전장에 출현했습니다!' });
+        if (skippedParts > 0 && !this.isSearchSim) {
+          this.emit({ type: 'board_full_summon', side, name: `거수 파츠 ${skippedParts}기` });
+          this.addHistory(`⚠️ 전장 빈칸 부족으로 [${card.name}]의 거수 파츠 ${skippedParts}/${totalParts}기 소환 스킵!`);
+        }
+        const sub = spawnedParts === 0
+          ? `⚠️ 전장이 가득 차서 거수 부속 파츠 ${skippedParts}기가 모두 스킵되었습니다!`
+          : skippedParts > 0
+            ? `거수 부속 파츠 ${spawnedParts}기 출현 (⚠️ 빈칸 부족으로 ${skippedParts}기 스킵됨!)`
+            : `거수 부속 파츠 ${spawnedParts}기가 동시에 전장에 출현했습니다!`;
+        this.emit({ type: 'banner', text: `⚡ 거수 강림: ${card.name}!`, subtext: sub });
       }
 
       const repeat = (p.board.some(x => x.doubleBattlecry) || this.hasRelic(side, 'rel_double_bc')) ? 2 : 1;

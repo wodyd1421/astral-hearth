@@ -22,7 +22,7 @@ const TRIBE_LABELS = {
 };
 
 export function renderFullCardHTML(card, opts = {}) {
-  const { playable = false, selected = false, descHTML = null, compact = false, extraClass = '', effectiveCost = null, canTrade = false, isGolden = false, outcastActive = false, canForge = false, finaleActive = false } = opts;
+  const { playable = false, selected = false, descHTML = null, compact = false, extraClass = '', effectiveCost = null, canTrade = false, isGolden = false, outcastActive = false, canForge = false, finaleActive = false, colossalWarn = null, colossalConfirming = false } = opts;
   const cls = CLASSES[card.classId];
   const frameCol = cls ? cls.color : '#8a7b66';
   const gem = RARITY_GEMS[card.rarity] || RARITY_GEMS.common;
@@ -59,7 +59,7 @@ export function renderFullCardHTML(card, opts = {}) {
   const hasOverkill = !!(card.overkill || card.def?.overkill);
 
   return `
-    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${isInfused ? 'is-infused-card' : ''} ${(isStarshipPiece || isStarshipCard) ? 'is-starship-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
+    <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${isInfused ? 'is-infused-card' : ''} ${(isStarshipPiece || isStarshipCard) ? 'is-starship-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${colossalWarn ? 'colossal-warn' : ''} ${colossalConfirming ? 'colossal-confirming' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
          data-card-uid="${card.uid || card.id}" style="--cls-col:${frameCol}; --gem-col:${gem.color}">
       ${isTitan ? '<div class="hs-leg-dragon titan-crest">⚜️ TITAN ⚜️</div>' : (isLeg ? '<div class="hs-leg-dragon">✦ LEGENDARY ✦</div>' : '')}
       ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge || hasExcavate || hasMiniaturize || hasFinale || isMini || isStarshipPiece || isStarshipCard || hasInfuse || hasOverkill) ? `
@@ -84,6 +84,7 @@ export function renderFullCardHTML(card, opts = {}) {
         </div>
       ` : ''}
       ${finaleActive ? '<div class="hs-finale-ready-pill" data-kw-id="finale">🎵 피날레 활성!</div>' : ''}
+      ${colossalWarn ? `<div class="hs-colossal-warn-pill ${colossalConfirming ? 'confirming' : ''}" data-kw-id="colossal">${colossalConfirming ? '⚠️ 재클릭 시 소환!' : `⚠️ 파츠 ${colossalWarn.skipped}기 스킵!`}</div>` : ''}
       ${canTrade ? `<button type="button" class="hs-trade-btn" data-trade-uid="${card.uid}" data-kw-id="tradeable">🔄 1코 교환</button>` : ''}
       ${canForge ? `<button type="button" class="hs-forge-btn" data-forge-uid="${card.uid}" data-kw-id="forge" title="클릭(또는 우클릭/덱으로 드래그)하여 2마나로 영구 제련 강화!">⚒️ 2코 제련</button>` : ''}
       <div class="hs-mana-gem ${costClass}">${shownCost}</div>

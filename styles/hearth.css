@@ -3737,3 +3737,38 @@ input[type="range"]::-moz-range-thumb {
   color: #fff;
   border-color: #ffb8c2;
 }
+
+/* Full-Board Colossal Hand Card Warning */
+.hs-card.colossal-warn {
+  border-color: #ffae2b !important;
+  box-shadow: 0 0 18px rgba(255, 174, 43, 0.72), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+}
+.hs-card.colossal-confirming {
+  border-color: #ff4d66 !important;
+  box-shadow: 0 0 24px rgba(255, 77, 102, 0.92), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+}
+.hs-colossal-warn-pill {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  background: linear-gradient(90deg, #8f4606, #eb9117);
+  color: #fff8de;
+  border: 1.5px solid #ffe08a;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(255, 168, 38, 0.75);
+}
+.hs-colossal-warn-pill.confirming {
+  background: linear-gradient(90deg, #a3122a, #eb3852);
+  color: #fff;
+  border-color: #ffc2cb;
+  box-shadow: 0 2px 12px rgba(255, 72, 98, 0.9);
+}
+@media (max-height: 540px) {
+  .hs-colossal-warn-pill { font-size: 0.44rem; padding: 0 5px; top: -16px; }
+}

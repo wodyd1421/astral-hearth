@@ -108,6 +108,7 @@ export class BoardUI {
     this.coachSuggestion = null;
     this.titanModalUid = null;
     this.confirmFullBoardLocUid = null;
+    this.confirmColossalCardUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
@@ -227,6 +228,15 @@ export class BoardUI {
                 return;
               }
             }
+            const colWarn = this.getColossalBoardWarning(card, this.engine.players[viewSide].board.length);
+            if (colWarn && this.confirmColossalCardUid !== card.uid) {
+              this.confirmColossalCardUid = card.uid;
+              this.audio.play('shield_pop');
+              this.showBoardToast(`⚠️ 전장 빈칸 부족 (${this.engine.players[viewSide].board.length}/7)! 지금 [${card.name}] 소환 시 거수 파츠 ${colWarn.total}기 중 ${colWarn.skipped}기가 스킵됩니다. 그래도 소환하려면 한 번 더 클릭/드래그!`, 'warn');
+              this.render();
+              return;
+            }
+            this.confirmColossalCardUid = null;
             this.coachSuggestion = null;
             this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
             const evs = this.engine.playCard(viewSide, card.uid, playTarget);
@@ -325,6 +335,7 @@ export class BoardUI {
     this.coachSuggestion = null;
     this.titanModalUid = null;
     this.confirmFullBoardLocUid = null;
+    this.confirmColossalCardUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
@@ -796,10 +807,12 @@ export class BoardUI {
               const canForge = e.canForgeCard(viewSide, card) && isPlayerTurn;
               const outcastActive = !!(card.def?.outcast && (idx === 0 || idx === n - 1));
               const finaleActive = isPlayerTurn && !!(e.canTriggerFinale?.(viewSide, card));
+              const colossalWarn = playable ? this.getColossalBoardWarning(card, pl.board.length) : null;
+              const colossalConfirming = !!(colossalWarn && this.confirmColossalCardUid === card.uid);
               const selected = (this.targeting?.mode === 'spell' && this.targeting?.sourceUid === card.uid) || (this.coachSuggestion?.highlightUid === card.uid);
               return `
                 <div class="hand-fan-slot" style="--rot:${angle}deg; --dy:${liftY}px; --z:${idx + 1}">
-                  ${renderFullCardHTML(card, { playable, canTrade, canForge, outcastActive, finaleActive, selected, extraClass: this.coachSuggestion?.highlightUid === card.uid ? 'coach-highlight' : '', effectiveCost: e.getEffectiveCardCost(viewSide, card), descHTML: e.getDynamicCardDesc(card, viewSide) })}
+                  ${renderFullCardHTML(card, { playable, canTrade, canForge, outcastActive, finaleActive, colossalWarn, colossalConfirming, selected, extraClass: this.coachSuggestion?.highlightUid === card.uid ? 'coach-highlight' : '', effectiveCost: e.getEffectiveCardCost(viewSide, card), descHTML: e.getDynamicCardDesc(card, viewSide) })}
                 </div>
               `;
             }).join('')}
@@ -1343,6 +1356,15 @@ export class BoardUI {
           this.showUnplayableReason(viewSide, card);
           return;
         }
+        const colWarn = this.getColossalBoardWarning(card, e.players[viewSide].board.length);
+        if (colWarn && this.confirmColossalCardUid !== card.uid) {
+          this.confirmColossalCardUid = card.uid;
+          this.audio.play('shield_pop');
+          this.showBoardToast(`⚠️ 전장 빈칸 부족 (${e.players[viewSide].board.length}/7)! 지금 [${card.name}] 소환 시 거수 파츠 ${colWarn.total}기 중 ${colWarn.skipped}기가 스킵됩니다. 그래도 소환하려면 한 번 더 클릭!`, 'warn');
+          this.render();
+          return;
+        }
+        this.confirmColossalCardUid = null;
 
         const validTargets = card.def?.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : [];
         const requiresTarget = !!(card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0));
@@ -1554,6 +1576,7 @@ export class BoardUI {
     const viewSide = this.getActiveViewSide();
     if (this.engine.phase !== 'playing' || this.engine.activeSide !== viewSide || this.aiRunning || this.local2PHandoff) return;
     this.confirmFullBoardLocUid = null;
+    this.confirmColossalCardUid = null;
     this.cancelTargeting();
 
     // In 1-turn Puzzle Lab, ending turn without solving = defeat!
@@ -2272,6 +2295,10 @@ export class BoardUI {
         const nextJade = Math.min(30, (this.engine.players[viewSide]?.jadeCounter || 0) + 1);
         notes.push(`🟢 다음 비취 골렘 크기: ${nextJade}/${nextJade}`);
       }
+      const colWarn = this.getColossalBoardWarning(card, this.engine.players[viewSide]?.board?.length || 0);
+      if (colWarn) {
+        notes.push(`⚠️ 전장 빈칸 부족 (${this.engine.players[viewSide].board.length}/7)! 지금 소환 시 거수 파츠 ${colWarn.total}기 중 ${colWarn.skipped}기가 스킵됩니다!`);
+      }
       if (def.infuse) {
         notes.push(card.infused
           ? '✨ 주입 완료! 강화된 효과로 발동합니다.'
@@ -2367,6 +2394,15 @@ export class BoardUI {
         return { card, keywords: kws, extraNote: '' };
       }, true);
     });
+  }
+
+  getColossalBoardWarning(card, boardLen) {
+    const parts = card?.def?.colossalTokens?.length || card?.colossalTokens?.length || 0;
+    if (parts <= 0 || boardLen >= 7) return null;
+    const freeAfterMain = Math.max(0, 7 - (boardLen + 1));
+    const skipped = parts - freeAfterMain;
+    if (skipped <= 0) return null;
+    return { total: parts, spawned: freeAfterMain, skipped };
   }
 
   getLocationSummonWarning(loc, boardLen) {
