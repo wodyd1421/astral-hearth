@@ -670,6 +670,25 @@ export function getCustomCardsList() {
   return COLLECTIBLE_CARDS.filter(c => c.isCustomForged);
 }
 
+export function restoreCustomCards(cardsList) {
+  if (!Array.isArray(cardsList) || cardsList.length === 0) return 0;
+  let restored = 0;
+  for (const c of cardsList) {
+    if (!c || typeof c !== 'object' || !c.id) continue;
+    const def = { ...c, isCustomForged: true };
+    CARDS[def.id] = def;
+    const idx = COLLECTIBLE_CARDS.findIndex(x => x.id === def.id);
+    if (idx >= 0) COLLECTIBLE_CARDS[idx] = def;
+    else COLLECTIBLE_CARDS.push(def);
+    restored++;
+  }
+  try {
+    const allCustom = getCustomCardsList();
+    localStorage.setItem(CUSTOM_CARDS_STORAGE, JSON.stringify(allCustom));
+  } catch (_) {}
+  return restored;
+}
+
 // Auto-load user custom cards on module import when in browser
 if (typeof localStorage !== 'undefined') loadCustomCards();
 

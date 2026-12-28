@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v7.9.6)
-const CACHE_NAME = 'astral-hearth-v796';
+// ASTRAL HEARTH PWA Service Worker (v7.9.7)
+const CACHE_NAME = 'astral-hearth-v797';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=796',
-  './src/main.js?v=796',
+  './styles/hearth.css?v=797',
+  './src/main.js?v=797',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];

@@ -126,11 +126,22 @@ export class TavernHubUI {
     ensurePuzzleProfile(newProf);
     ensureSpireProfile(newProf);
     ensureRaidProfile(newProf);
+    ensureBgProfile(newProf);
+    ensureTournamentProfile(newProf);
     ensureSeasonPassProfile(newProf);
     ensureReplayProfile(newProf);
     this.profile = newProf;
     if (newProf.lastSelectedClass && CLASSES[newProf.lastSelectedClass] && !CLASSES[newProf.lastSelectedClass].isBossOnly) {
       this.selectedClass = newProf.lastSelectedClass;
+    }
+    if (newProf.lastDungeonClass && CLASSES[newProf.lastDungeonClass] && !CLASSES[newProf.lastDungeonClass].isBossOnly) {
+      this.dungeonClass = newProf.lastDungeonClass;
+    }
+    if (newProf.lastSpireClass && CLASSES[newProf.lastSpireClass] && !CLASSES[newProf.lastSpireClass].isBossOnly) {
+      this.spireClass = newProf.lastSpireClass;
+    }
+    if (newProf.cosmetics?.bgmTrack && this.audio?.setTrack) {
+      this.audio.setTrack(newProf.cosmetics.bgmTrack);
     }
     this.saveProfile();
   }
@@ -387,7 +398,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v7.9.5 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v7.9.7 GENESIS EDITION · 11 CLASSES · ${colProg.totalAll} CARDS · 10 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -409,6 +420,7 @@ export class TavernHubUI {
             <button class="tavern-chip" id="btn-go-replay">🎞️ 리플레이 (${replayCnt})</button>
             <button class="tavern-chip" id="btn-go-forge">🛠 제작 V3</button>
             <button class="tavern-chip art-btn" id="btn-go-art">🎨 일러스트</button>
+            <button class="tavern-chip" id="btn-go-backup" title="프로필·제작카드·커스텀 일러스트 JSON 백업 및 다른 기기 이전">💾 데이터 이전</button>
           </div>
         </div>
 
@@ -542,7 +554,8 @@ export class TavernHubUI {
     this.root.querySelector('#btn-go-raid').addEventListener('click', () => { this.audio.play('card_draw'); this.open('raid'); });
     this.root.querySelector('#btn-go-quests').addEventListener('click', () => { this.audio.play('card_draw'); this.open('quests'); });
     this.root.querySelector('#btn-go-glossary').addEventListener('click', () => { this.audio.play('card_draw'); openGlossaryModal(); });
-    this.root.querySelector('#btn-go-pass').addEventListener('click', () => { this.audio.play('card_draw'); this.open('seasonpass'); });
+    this.root.querySelector('#btn-go-pass').addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = false; this.open('seasonpass'); });
+    this.root.querySelector('#btn-go-backup')?.addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = true; this.open('seasonpass'); });
     this.root.querySelector('#btn-go-cosmetics').addEventListener('click', () => { this.audio.play('card_draw'); this.open('cosmetics'); });
     this.root.querySelector('#btn-go-replay').addEventListener('click', () => { this.audio.play('card_draw'); this.open('replay'); });
     this.root.querySelector('#btn-go-deck').addEventListener('click', () => { this.audio.play('card_draw'); this.open('deck'); });

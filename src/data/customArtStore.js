@@ -119,6 +119,60 @@ class CustomArtStore {
   hasCustom(key) {
     return this.urls.has(key) || !!this.manifest[key];
   }
+
+  getCustomCount() {
+    return this.urls.size;
+  }
+
+  async exportAllAsDataUrls() {
+    await this.ready;
+    const keys = await this.getAllKeys();
+    const out = {};
+    for (const key of keys) {
+      const rec = await this.getRec(key);
+      if (!rec?.blob) continue;
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(rec.blob);
+      });
+      if (dataUrl) {
+        out[key] = {
+          name: rec.name || `${key}.png`,
+          type: rec.blob.type || 'image/png',
+          dataUrl
+        };
+      }
+    }
+    return out;
+  }
+
+  async importAllFromDataUrls(artMap) {
+    await this.ready;
+    if (!artMap || typeof artMap !== 'object') return 0;
+    let count = 0;
+    for (const [key, item] of Object.entries(artMap)) {
+      const dataUrl = typeof item === 'string' ? item : item?.dataUrl;
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) continue;
+      try {
+        const comma = dataUrl.indexOf(',');
+        if (comma < 0) continue;
+        const header = dataUrl.slice(5, comma);
+        const mime = (item?.type || header.split(';')[0] || 'image/png').trim();
+        const binStr = atob(dataUrl.slice(comma + 1));
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const blob = new Blob([bytes], { type: mime });
+        try { blob.name = item?.name || `${key}.png`; } catch (_) {}
+        await this.setImage(key, blob);
+        count++;
+      } catch (e) {
+        console.warn('[CustomArtStore] Failed to import art key:', key, e);
+      }
+    }
+    return count;
+  }
 }
 
 export const customArt = new CustomArtStore();

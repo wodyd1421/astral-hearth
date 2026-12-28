@@ -1,7 +1,8 @@
 // ASTRAL HEARTH — Season III & IV Meta UI Module:
 // Deck Doctor Analyzer, Match Replay Timeline Viewer, Card Encyclopedia / Golden Craft / Disenchant / Cosmetics Shop,
 // Season Pass Lv.1~30 Track & Save JSON Backup/Restore!
-import { CARDS, CLASSES, COLLECTIBLE_CARDS } from '../data/cards.js';
+import { CARDS, CLASSES, COLLECTIBLE_CARDS, getCustomCardsList, restoreCustomCards } from '../data/cards.js';
+import { customArt } from '../data/customArtStore.js';
 import {
   CRAFT_COST, DISENCHANT_VALUE, GOLDEN_CRAFT_COST, CARD_BACKS, BOARD_SKIN_SHOP,
   getOwnedCount, getCardCap, craftCardWithDust, disenchantCardWithDust, craftGoldenCard,
@@ -420,34 +421,118 @@ export function renderCosmeticsScreen(hub) {
   bindEncButtons(hub.root);
 }
 
-// ==================== UPDATE 18 (v6.7) & UPDATE 20 (v6.9): SEASON PASS Lv.1~30 & SAVE JSON BACKUP ====================
-export function exportProfileJson(profile) {
-  return JSON.stringify({ version: '7.9', exportedAt: new Date().toISOString(), profile }, null, 2);
+// ==================== UPDATE 18 (v6.7) & UPDATE 20 (v6.9 -> v7.9.7): SEASON PASS Lv.1~50 & FULL SAVE BACKUP/RESTORE ====================
+export function exportProfileJson(profile, opts = {}) {
+  const { compact = false, includeReplays = true, customCards = getCustomCardsList(), customArtMap = null } = opts;
+  const profCopy = includeReplays
+    ? profile
+    : { ...profile, replays: undefined, matchReplays: undefined };
+  const payload = {
+    version: '7.9.7',
+    exportedAt: new Date().toISOString(),
+    profile: profCopy,
+    customCards: Array.isArray(customCards) ? customCards : []
+  };
+  if (customArtMap && Object.keys(customArtMap).length > 0) {
+    payload.customArt = customArtMap;
+  }
+  return compact ? JSON.stringify(payload) : JSON.stringify(payload, null, 2);
+}
+
+export async function exportFullBackupJson(profile, { includeArt = true, compact = false, includeReplays = true } = {}) {
+  const customCards = getCustomCardsList();
+  const customArtMap = includeArt ? await customArt.exportAllAsDataUrls() : null;
+  const json = exportProfileJson(profile, { compact, includeReplays, customCards, customArtMap });
+  return {
+    json,
+    customCardCount: customCards.length,
+    customArtCount: customArtMap ? Object.keys(customArtMap).length : 0
+  };
+}
+
+function sanitizeJsonInput(rawText) {
+  let s = String(rawText || '');
+  // Remove UTF-8 BOM and zero-width characters (often added by mobile messengers/notes)
+  s = s.replace(/^\uFEFF/, '').replace(/[\u200B-\u200D\u2060]/g, '').trim();
+  // Strip accidental markdown code fences
+  if (s.startsWith('```')) {
+    s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim();
+  }
+  // Normalize curly/smart quotes only if standard parse fails later (handled in fallback)
+  return s;
+}
+
+function tryParseJsonRobust(rawText) {
+  const cleaned = sanitizeJsonInput(rawText);
+  if (!cleaned) {
+    return { ok: false, msg: '백업 JSON이 비어 있습니다. 파일을 선택하거나 텍스트를 붙여넣어 주세요.' };
+  }
+  const attempts = [
+    cleaned,
+    // Extract outermost { ... } if user pasted extra chat header/footer text
+    (() => {
+      const a = cleaned.indexOf('{');
+      const b = cleaned.lastIndexOf('}');
+      return (a >= 0 && b > a) ? cleaned.slice(a, b + 1) : null;
+    })(),
+    // Normalize smart quotes from iOS/Android notes or KakaoTalk
+    cleaned.replace(/[“”]/g, '"').replace(/[‘’]/g, "'"),
+    (() => {
+      const norm = cleaned.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+      const a = norm.indexOf('{');
+      const b = norm.lastIndexOf('}');
+      return (a >= 0 && b > a) ? norm.slice(a, b + 1) : null;
+    })()
+  ].filter(Boolean);
+
+  let lastErr = null;
+  for (const candidate of attempts) {
+    try {
+      return { ok: true, parsed: JSON.parse(candidate) };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
+  const msg = String(lastErr?.message || lastErr || '');
+  const looksTruncated = cleaned.startsWith('{') && (!cleaned.endsWith('}') || /Unexpected end|Unterminated|EOF/i.test(msg));
+  if (looksTruncated) {
+    return {
+      ok: false,
+      msg: 'JSON이 끝까지 복사되지 않고 중간에 잘렸습니다! (카톡/메신저 글자 수 제한 가능) 👉 위 "📂 JSON 파일 불러오기" 버튼으로 파일째 복원하거나, PC에서 "📋 경량 텍스트 복사"를 사용해 주세요.'
+    };
+  }
+  return { ok: false, msg: `JSON 파싱 실패: ${msg}` };
 }
 
 export function importProfileJson(rawText) {
-  try {
-    const parsed = JSON.parse(String(rawText || '').trim());
-    const prof = parsed?.profile && typeof parsed.profile === 'object' ? parsed.profile : parsed;
-    if (!prof || typeof prof !== 'object' || typeof prof.gold !== 'number') {
-      return { ok: false, msg: '올바른 ASTRAL HEARTH 백업 JSON 형식이 아닙니다.' };
-    }
-    return { ok: true, profile: prof };
-  } catch (e) {
-    return { ok: false, msg: 'JSON 파싱 실패: ' + (e?.message || e) };
+  const res = tryParseJsonRobust(rawText);
+  if (!res.ok) return res;
+  const parsed = res.parsed;
+  const prof = parsed?.profile && typeof parsed.profile === 'object' ? parsed.profile : parsed;
+  if (!prof || typeof prof !== 'object' || (typeof prof.gold !== 'number' && typeof prof.elo !== 'number' && !prof.collection)) {
+    return { ok: false, msg: '올바른 ASTRAL HEARTH 백업 JSON 형식이 아닙니다.' };
   }
+  return {
+    ok: true,
+    profile: prof,
+    customCards: Array.isArray(parsed?.customCards) ? parsed.customCards : [],
+    customArt: parsed?.customArt && typeof parsed.customArt === 'object' ? parsed.customArt : null
+  };
 }
 
 export function renderSeasonPassScreen(hub) {
   const sp = ensureSeasonPassProfile(hub.profile);
   const info = getSeasonPassLevel(hub.profile);
   const pct = Math.min(100, Math.round((info.currXp / info.nextXp) * 100));
+  const customCardCnt = getCustomCardsList().length;
+  const customArtCnt = customArt.getCustomCount();
 
   hub.root.innerHTML = `
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
-        <h2>🎖️ 여관 시즌 패스 (Lv.${info.level}/50) & 💾 세이브 JSON 백업</h2>
+        <h2>🎖️ 여관 시즌 패스 (Lv.${info.level}/50) & 💾 데이터 백업·이전</h2>
         <div class="sub-stats">
           <span class="gold-pill">⭐ Lv.${info.level} (${info.currXp}/${info.nextXp} XP)</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
@@ -462,6 +547,19 @@ export function renderSeasonPassScreen(hub) {
         </div>
         <div class="les-bar big" style="--tier-col:#ffd24d"><div style="width:${pct}%"></div></div>
         ${hub.passNotice ? `<div class="deck-code-msg" style="margin-top:6px">${hub.passNotice}</div>` : ''}
+      </div>
+
+      <!-- FULL SAVE BACKUP / RESTORE (v7.9.7: Profile + Custom Cards + Custom Art + 1-Tap File Import!) -->
+      <div class="backup-panel" id="backup-panel">
+        <h3>💾 전체 데이터 백업 & 기기 이전 (프로필 + 제작 카드 ${customCardCnt}장 + 커스텀 일러스트 ${customArtCnt}장)</h3>
+        <div class="backup-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <button class="tavern-gold-btn sm" id="btn-export-full">📤 전체 백업 파일 저장 (프로필+제작카드+일러스트)</button>
+          <button class="tavern-chip gold" id="btn-export-lite">📋 경량 텍스트 복사 (카톡/클립보드용 · 잘림 없음)</button>
+          <button class="tavern-gold-btn sm" id="btn-import-file">📂 JSON 백업 파일 불러오기 (추천 · 1탭 복원)</button>
+          <input type="file" id="inp-import-json-file" accept=".json,application/json,text/plain" hidden />
+          <button class="tavern-chip" id="btn-import-json">📥 아래 JSON 붙여넣어 복원</button>
+        </div>
+        <textarea id="txt-backup-json" rows="4" class="backup-textarea" placeholder="파일 불러오기를 쓰면 붙여넣기 없이 바로 복원됩니다! 텍스트로 옮길 때는 '📋 경량 텍스트 복사' 결과를 여기에 붙여넣으세요..."></textarea>
       </div>
 
       <div class="pass-grid">
@@ -481,18 +579,60 @@ export function renderSeasonPassScreen(hub) {
           `;
         }).join('')}
       </div>
-
-      <!-- UPDATE 20 (v6.9): SAVE JSON BACKUP / RESTORE -->
-      <div class="backup-panel">
-        <h3>💾 세이브 프로필 JSON 백업 & 복원 (브라우저 초기화 대비)</h3>
-        <div class="backup-actions">
-          <button class="tavern-gold-btn sm" id="btn-export-json">📤 JSON 백업 파일 다운로드 & 복사</button>
-          <button class="tavern-chip" id="btn-import-json">📥 아래 JSON 붙여넣어 프로필 복원</button>
-        </div>
-        <textarea id="txt-backup-json" rows="4" class="backup-textarea" placeholder="여기에 백업 JSON이 표시되거나, 복원할 JSON을 붙여넣으세요...">${hub.backupText || ''}</textarea>
-      </div>
     </div>
   `;
+
+  const txtEl = hub.root.querySelector('#txt-backup-json');
+  if (txtEl && hub.backupText) txtEl.value = hub.backupText;
+
+  if (hub.scrollToBackup) {
+    hub.scrollToBackup = false;
+    hub.root.querySelector('#backup-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  const applyRestoredBackup = async (rawText, sourceLabel) => {
+    const res = importProfileJson(rawText);
+    if (!res.ok) {
+      hub.passNotice = `❌ ${res.msg}`;
+      hub.render();
+      return;
+    }
+    hub.restoreFullProfile(res.profile);
+    const cardCnt = restoreCustomCards(res.customCards);
+    const artCnt = res.customArt ? await customArt.importAllFromDataUrls(res.customArt) : 0;
+    const extras = [];
+    if (cardCnt > 0) extras.push(`제작 카드 ${cardCnt}장`);
+    if (artCnt > 0) extras.push(`커스텀 일러스트 ${artCnt}장`);
+    const extraTxt = extras.length ? ` + ${extras.join(' · ')}` : '';
+    hub.passNotice = `✅ ${sourceLabel} 복원 완료! 골드·가루·덱·ELO·컬렉션${extraTxt} 모두 복구되었습니다!`;
+    hub.backupText = '';
+    hub.audio.play('victory');
+    hub.render();
+  };
+
+  const triggerDownloadFile = (filename, content) => {
+    // Native Android APK bridge writes directly to Galaxy Downloads folder!
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBackupFile === 'function') {
+      try {
+        const ok = window.AndroidBridge.saveBackupFile(filename, content);
+        if (ok) return 'android_downloads';
+      } catch (_) {}
+    }
+    try {
+      const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return 'browser_download';
+    } catch (_) {
+      return 'failed';
+    }
+  };
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
   hub.root.querySelectorAll('[data-claim-pass]').forEach(b => b.addEventListener('click', () => {
@@ -502,32 +642,75 @@ export function renderSeasonPassScreen(hub) {
     hub.audio.play(res.ok ? 'victory' : 'card_draw');
     hub.render();
   }));
-  hub.root.querySelector('#btn-export-json')?.addEventListener('click', () => {
-    const json = exportProfileJson(hub.profile);
-    hub.backupText = json;
-    try { navigator.clipboard?.writeText(json); } catch (_) {}
+
+  // 1) Full File Export (Profile + Replays + Custom Cards + Custom Art)
+  hub.root.querySelector('#btn-export-full')?.addEventListener('click', async () => {
+    hub.passNotice = '⏳ 전체 백업 파일 생성 중 (커스텀 일러스트 포함)...';
+    hub.render();
     try {
-      const blob = new Blob([json], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `astral-hearth-backup-v6.9.json`;
-      a.click();
-    } catch (_) {}
-    hub.passNotice = '💾 프로필 JSON 백업 파일 다운로드 & 클립보드 복사 완료!';
+      const { json, customCardCount, customArtCount } = await exportFullBackupJson(hub.profile, {
+        includeArt: true,
+        compact: true,
+        includeReplays: true
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      const fname = `astral-hearth-backup-${stamp}.json`;
+      const dlMode = triggerDownloadFile(fname, json);
+      const sizeKb = (json.length / 1024).toFixed(1);
+      // Only push into clipboard/textarea if reasonably sized (< 250 KB) so browser/OS clipboard never truncates silently
+      if (json.length < 250 * 1024) {
+        hub.backupText = json;
+        try { await navigator.clipboard?.writeText(json); } catch (_) {}
+      } else {
+        hub.backupText = '';
+      }
+      const where = dlMode === 'android_downloads' ? '갤럭시 다운로드(Download) 폴더에 저장됨' : `파일(${fname}) 다운로드 완료`;
+      hub.passNotice = `💾 전체 백업 ${where}! (${sizeKb} KB · 제작카드 ${customCardCount}장 · 일러스트 ${customArtCount}장) — 다른 기기에서 "📂 JSON 백업 파일 불러오기"로 복원하세요!`;
+      hub.audio.play('coin');
+    } catch (e) {
+      hub.passNotice = `❌ 백업 생성 실패: ${e?.message || e}`;
+    }
+    hub.render();
+  });
+
+  // 2) Lightweight Compact Text Export (Zero truncation on KakaoTalk / Clipboard!)
+  hub.root.querySelector('#btn-export-lite')?.addEventListener('click', async () => {
+    const { json, customCardCount } = await exportFullBackupJson(hub.profile, {
+      includeArt: false,
+      compact: true,
+      includeReplays: false
+    });
+    hub.backupText = json;
+    let copied = false;
+    try { await navigator.clipboard?.writeText(json); copied = true; } catch (_) {}
+    const sizeKb = (json.length / 1024).toFixed(1);
+    hub.passNotice = `📋 경량 백업 텍스트 ${copied ? '클립보드 복사 완료' : '생성 완료'}! (${sizeKb} KB · 제작카드 ${customCardCount}장 포함, 카톡 붙여넣기 최적화)`;
     hub.audio.play('coin');
     hub.render();
   });
-  hub.root.querySelector('#btn-import-json')?.addEventListener('click', () => {
-    const raw = hub.root.querySelector('#txt-backup-json')?.value || '';
-    const res = importProfileJson(raw);
-    if (!res.ok) {
-      hub.passNotice = `❌ ${res.msg}`;
-      hub.render();
-      return;
-    }
-    hub.restoreFullProfile(res.profile);
-    hub.passNotice = '✅ 세이브 프로필 복원 완료! 골드·가루·덱·ELO·컬렉션이 모두 복구되었습니다!';
-    hub.audio.play('victory');
+
+  // 3) 1-Tap File Import
+  const fileInput = hub.root.querySelector('#inp-import-json-file');
+  hub.root.querySelector('#btn-import-file')?.addEventListener('click', () => {
+    fileInput?.click();
+  });
+  fileInput?.addEventListener('change', async (ev) => {
+    const file = ev.target?.files?.[0];
+    if (!file) return;
+    hub.passNotice = `⏳ "${file.name}" 불러오는 중...`;
     hub.render();
+    try {
+      const text = await file.text();
+      await applyRestoredBackup(text, `파일(${file.name})`);
+    } catch (e) {
+      hub.passNotice = `❌ 파일 읽기 실패: ${e?.message || e}`;
+      hub.render();
+    }
+  });
+
+  // 4) Text Paste Import
+  hub.root.querySelector('#btn-import-json')?.addEventListener('click', async () => {
+    const raw = hub.root.querySelector('#txt-backup-json')?.value || '';
+    await applyRestoredBackup(raw, '텍스트 JSON');
   });
 }
