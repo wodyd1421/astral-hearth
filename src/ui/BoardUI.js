@@ -1,0 +1,1904 @@
+// Interactive Hearthstone Tavern Tabletop UI (Curved Fan Hand, Drag-and-Drop, Keyboard Shortcuts, Skins/BGM, AI Coach, Emotes & Local 2P)
+import { renderFullCardHTML, renderBoardMinionHTML } from './cardRenderer.js';
+import { CARDS } from '../data/cards.js';
+import { DUNGEON_RELICS } from '../data/dungeonSystem.js';
+import { customArt } from '../data/customArtStore.js';
+import { getTierForElo } from '../data/eloSystem.js';
+import { BGM_TRACKS } from '../audio/TavernAudio.js';
+import { openGlossaryModal } from '../data/glossary.js';
+import { VfxEngine } from './VfxEngine.js';
+
+export const BOARD_SKINS = [
+  { id: 'tavern', name: '🍺 별빛 여관', desc: '따뜻한 원목과 석재 여관 테이블' },
+  { id: 'icecrown', name: '❄️ 얼음왕관 성채', desc: '서리 흑요석과 푸른 룬 전장' },
+  { id: 'void', name: '🌌 공허의 심연', desc: '성계 보랏빛 차원 균열 전장' },
+  { id: 'solar', name: '☀️ 황금 태양신전', desc: '찬란한 황금 대리석 태양 전장' },
+  { id: 'blood_arena', name: '🩸 선혈 투기장', desc: '검투사의 붉은 강철 투기장' },
+  { id: 'titan_sky', name: '⚜️ 티탄 천공신전', desc: '성좌 천공 대리석과 황금 천구의 전장' },
+  { id: 'fel_rift', name: '🟣 지옥불 균열', desc: '검은 사원의 에메랄드 지옥불 균열 전장' },
+  { id: 'clockwork_forge', name: '⚙️ 기계 태엽공방', desc: '황동 톱니바퀴와 플라즈마 합체 공방' }
+];
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+const KEYWORD_GLOSSARY = {
+  taunt: { name: '🛡 도발', desc: '적은 도발을 가진 하수인을 먼저 공격해야 합니다.' },
+  divineShield: { name: '✨ 천상의 보호막', desc: '처음 받는 피해를 1회 완전히 무효화합니다.' },
+  charge: { name: '⚡ 돌진', desc: '소환된 턴에 즉시 하수인이나 영웅을 공격할 수 있습니다.' },
+  rush: { name: '💨 속공', desc: '소환된 턴에 즉시 적 하수인을 공격할 수 있습니다.' },
+  windfury: { name: '🌪 질풍', desc: '한 턴에 2번 공격할 수 있습니다.' },
+  lifesteal: { name: '💜 생명력 흡수', desc: '피해를 입힌 만큼 내 영웅의 생명력을 회복합니다.' },
+  poisonous: { name: '☠ 독성', desc: '피해를 입힌 하수인을 즉시 처치합니다.' },
+  critical: { name: '💥 치명', desc: '20% 확률로 모든 수치 효과가 1.5배로 증폭됩니다!' },
+  bleed: { name: '🩸 출혈', desc: '피해 시 3턴간 회복량 50% 감소 + 턴당 지속 피해. 치명과 겹치면 대출혈(10% 즉사)!' },
+  deathrattle: { name: '💀 죽음의 메아리', desc: '이 하수인이 파괴될 때 특수 효과가 발동합니다.' },
+  frozen: { name: '❄ 빙결', desc: '다음 공격 기회를 1회 잃습니다.' },
+  spellDamage: { name: '✦ 주문 공격력', desc: '내가 시전하는 피해 주문의 위력이 증가합니다.' },
+  stealth: { name: '👤 은신', desc: '공격하거나 피해를 입힐 때까지 적 공격·단일 대상 주문으로 지정할 수 없습니다.' },
+  reflect: { name: '🪞 반사', desc: '피해를 받을 때마다 받은 피해의 50%(올림)를 적 영웅에게 반사합니다!' },
+  reborn: { name: '♻️ 환생', desc: '처음 파괴될 때 체력 1 상태로 즉시 부활합니다.' },
+  spellburst: { name: '✨ 마법폭주', desc: '내가 주문을 시전하면 1회 한정 강력한 특수 효과를 발동합니다.' },
+  location: { name: '🏛️ 장소', desc: '전장에 배치되는 건물입니다. 내 턴에 클릭해 발동 (1턴 쿨타임, 공격받지 않음).' },
+  colossal: { name: '⚡ 거수 +2', desc: '본체 소환 시 전용 부속 파츠 하수인 2기가 동시에 소환됩니다!' },
+  tradeable: { name: '🔄 교환성', desc: '1마나로 카드를 덱에 섞어 넣고 새 카드 1장을 뽑을 수 있습니다.' }
+};
+
+const PLAYER_EMOTES = [
+  { id: 'greet', label: '인사', text: '별빛이 그대와 함께하길!' },
+  { id: 'wp', label: '칭찬', text: '훌륭한 한 수였어!' },
+  { id: 'thanks', label: '감사', text: '고맙군, 여행자여.' },
+  { id: 'wow', label: '감탄', text: '놀라운 마력이로군!' },
+  { id: 'oops', label: '실수', text: '앗… 이건 계산 밖이었어.' },
+  { id: 'threat', label: '위협', text: '별의 심판을 받아라!' }
+];
+
+const BOSS_BANTER = {
+  boss_lich: {
+    start: '필멸자여… 종말의 심연 앞에서 무릎을 꿇어라!',
+    crit: '흥… 제법 따끔한 일격이군!',
+    hemo: '크윽… 피의 저주라니!',
+    emote: '허튼 수작은 그만하고 패를 보여라!'
+  },
+  default: {
+    start: '좋은 승부가 되길 바라지!',
+    crit: '앗! 치명타가 터지다니!',
+    hemo: '으악! 대출혈은 너무하잖아!',
+    emote: '재밌는 승부군!'
+  }
+};
+
+export class BoardUI {
+  constructor(rootEl, engine, audio, callbacks) {
+    this.root = rootEl;
+    this.engine = engine;
+    this.audio = audio;
+    this.cb = callbacks; // { onExitToTavern, onMatchEnd }
+
+    this.targeting = null; // { mode: 'attack_minion' | 'attack_hero' | 'spell' | 'hero_power', sourceUid, originX, originY, validTargets }
+    this.pointerPos = { x: 0, y: 0 };
+    this.aiRunning = false;
+    this.matchToken = 0;
+    this.currentMatchOpts = null;
+    this.matchRecorded = false;
+    this.lastEloResult = null;
+    this.confirmConcede = false;
+    this.delayEndModalUntil = 0;
+    this.emoteMenuOpen = false;
+    this.settingsMenuOpen = false;
+    this.local2PHandoff = false;
+    this.showPuzzleHint = false;
+    this.coachSuggestion = null;
+    this.titanModalUid = null;
+    this.showWinMeter = true;
+    this.vfx = new VfxEngine();
+    this.dragState = null;
+    this._suppressClickUntil = 0;
+    this._hoverTimer = null;
+    this._hoverEl = null;
+
+    this.bindGlobalPointer();
+  }
+
+  bindGlobalPointer() {
+    window.addEventListener('pointermove', (e) => {
+      this.pointerPos.x = e.clientX;
+      this.pointerPos.y = e.clientY;
+      if (this.dragState) {
+        const dx = e.clientX - this.dragState.startX;
+        const dy = e.clientY - this.dragState.startY;
+        if (!this.dragState.active && Math.hypot(dx, dy) > 22) {
+          this.dragState.active = true;
+          this.hideHoverInspector();
+          if (this.dragState.needsTarget || this.dragState.kind === 'minion') {
+            this.targeting = {
+              mode: this.dragState.kind === 'minion' ? 'attack_minion' : 'spell',
+              sourceUid: this.dragState.uid,
+              originX: this.dragState.startX,
+              originY: this.dragState.startY,
+              validTargets: this.dragState.validTargets || []
+            };
+            this.render();
+          }
+        }
+        if (this.dragState.active && !this.targeting) {
+          this.drawDragPlayArrow(this.dragState.startX, this.dragState.startY, e.clientX, e.clientY);
+        }
+      }
+      if (this.targeting) this.drawTargetingArrow();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!this.dragState) return;
+      const ds = this.dragState;
+      this.dragState = null;
+      if (!ds.active) return;
+
+      this._suppressClickUntil = Date.now() + 180;
+      const viewSide = this.getActiveViewSide();
+      if (ds.kind === 'card') {
+        // Drag Forgeable or Tradeable card onto your Deck Pile (just like real Hearthstone!)
+        const dropEl0 = document.elementFromPoint(e.clientX, e.clientY);
+        const onMyDeck = !!dropEl0?.closest('.hs-player-zone .hs-deck-pile');
+        if (onMyDeck) {
+          this.clearArrow();
+          this.targeting = null;
+          const card0 = this.engine.players[viewSide]?.hand.find(c => c.uid === ds.uid);
+          if (card0 && this.engine.canForgeCard(viewSide, card0)) {
+            this.coachSuggestion = null;
+            this.audio.play('forge_hammer');
+            const evs = this.engine.forgeCard(viewSide, card0.uid);
+            this.render();
+            this.playVisualEvents(evs);
+            return;
+          }
+          if (card0 && this.engine.canTradeCard(viewSide, card0)) {
+            this.coachSuggestion = null;
+            this.audio.play('card_draw');
+            const evs = this.engine.tradeCard(viewSide, card0.uid);
+            this.render();
+            this.playVisualEvents(evs);
+            return;
+          }
+        }
+      }
+      if (ds.kind === 'card' && !ds.needsTarget) {
+        this.clearArrow();
+        if (e.clientY < window.innerHeight * 0.74) {
+          const card = this.engine.players[viewSide]?.hand.find(c => c.uid === ds.uid);
+          if (card && this.engine.canPlayCard(viewSide, card)) {
+            this.coachSuggestion = null;
+            this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
+            const evs = this.engine.playCard(viewSide, card.uid, null);
+            this.render();
+            this.playVisualEvents(evs);
+          }
+        }
+        return;
+      }
+
+      if (this.targeting) {
+        const dropEl = document.elementFromPoint(e.clientX, e.clientY);
+        const minEl = dropEl?.closest('.hs-minion');
+        const heroEl = dropEl?.closest('.hs-hero-portrait');
+        if (minEl) {
+          const match = this.targeting.validTargets.find(v => v.kind === 'minion' && v.side === minEl.dataset.side && v.uid === minEl.dataset.minionUid);
+          if (match) { this.resolveTargetClick(match); return; }
+        } else if (heroEl) {
+          const match = this.targeting.validTargets.find(v => v.kind === 'hero' && v.side === heroEl.dataset.heroSide);
+          if (match) { this.resolveTargetClick(match); return; }
+        }
+        this.cancelTargeting();
+      }
+    });
+
+    window.addEventListener('pointercancel', () => {
+      if (this.dragState) {
+        this.dragState = null;
+        this.clearArrow();
+        if (this.targeting) this.cancelTargeting();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      const viewSide = this.getActiveViewSide();
+      const canAct = this.engine.phase === 'playing' && this.engine.activeSide === viewSide && !this.aiRunning && !this.local2PHandoff;
+      if (e.code === 'Escape') {
+        if (this.targeting) this.cancelTargeting();
+        else if (this.emoteMenuOpen || this.settingsMenuOpen) {
+          this.emoteMenuOpen = false;
+          this.settingsMenuOpen = false;
+          this.render();
+        }
+      } else if (e.code === 'Space' && canAct) {
+        e.preventDefault();
+        this.onClickEndTurn();
+      } else if ((e.key === 'h' || e.key === 'H') && canAct) {
+        this.root.querySelector('#btn-hero-power')?.click();
+      } else if ((e.key === 'e' || e.key === 'E') && this.engine.phase === 'playing') {
+        this.emoteMenuOpen = !this.emoteMenuOpen;
+        this.render();
+      } else if (/^[0-9]$/.test(e.key) && canAct) {
+        const idx = e.key === '0' ? 9 : (Number(e.key) - 1);
+        const cards = this.root.querySelectorAll('#hs-player-hand .hs-card');
+        if (cards[idx]) cards[idx].click();
+      }
+    });
+
+    window.addEventListener('contextmenu', (e) => {
+      if (this.targeting) {
+        e.preventDefault();
+        this.cancelTargeting();
+      }
+    });
+  }
+
+  drawDragPlayArrow(x1, y1, x2, y2) {
+    const svg = this.root.querySelector('#hs-arrow-svg');
+    if (!svg) return;
+    const ready = y2 < window.innerHeight * 0.74;
+    const col = ready ? '#5eff8e' : '#ffcf59';
+    svg.innerHTML = `
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round" />
+      <circle cx="${x2}" cy="${y2}" r="22" fill="${ready ? 'rgba(94,255,142,0.18)' : 'none'}" stroke="${col}" stroke-width="3" />
+    `;
+  }
+
+  startMatch(opts) {
+    this.matchToken += 1;
+    this.targeting = null;
+    this.aiRunning = false;
+    this.currentMatchOpts = opts || {};
+    this.matchRecorded = false;
+    this.lastEloResult = null;
+    this.confirmConcede = false;
+    this.delayEndModalUntil = 0;
+    this.emoteMenuOpen = false;
+    this.settingsMenuOpen = false;
+    this.coachSuggestion = null;
+    this.titanModalUid = null;
+    this.showWinMeter = true;
+    this.vfx = new VfxEngine();
+    this.dragState = null;
+    this.local2PHandoff = false;
+    this.showPuzzleHint = false;
+    this.hideHoverInspector();
+    if (opts?.matchMode === 'puzzle' && opts.puzzleConfig) {
+      this.engine.startPuzzle(opts.puzzleConfig);
+    } else {
+      this.engine.startMatch(opts);
+    }
+    this.audio.init();
+    this.audio.play('card_draw');
+    this.render();
+    // Friendly / Boss opening banter!
+    if (opts?.matchMode !== 'puzzle' && !opts?.local2P) {
+      setTimeout(() => {
+        if (this.engine.phase === 'mulligan' || this.engine.phase === 'playing') {
+          const bossBanter = this.currentMatchOpts?.bossOverride?.banter;
+          const clsId = this.engine.players.enemy?.classId;
+          const line = bossBanter || (BOSS_BANTER[clsId] || BOSS_BANTER.default).start;
+          this.showEmoteBubble('enemy', line);
+        }
+      }, 450);
+    }
+  }
+
+  cancelTargeting() {
+    this.targeting = null;
+    this.clearArrow();
+    this.render();
+  }
+
+  getActiveViewSide() {
+    if (this.engine.local2P && this.engine.phase === 'playing') return this.engine.activeSide;
+    return 'player';
+  }
+
+  render() {
+    const e = this.engine;
+    const viewSide = this.getActiveViewSide();
+    const oppViewSide = e.otherSide(viewSide);
+    const pl = e.players[viewSide];
+    const en = e.players[oppViewSide];
+    if (!pl || !en) return;
+
+    const isPlayerTurn = e.phase === 'playing' && e.activeSide === viewSide && !this.aiRunning && !this.local2PHandoff;
+    const validSet = new Set((this.targeting?.validTargets || []).map(v => `${v.kind}:${v.side}:${v.uid || ''}`));
+    const isTargetable = (kind, side, uid = '') => validSet.has(`${kind}:${side}:${uid}`);
+
+    // Determine if active side has any playable moves left (lights End Turn button bright green like real Hearthstone!)
+    const plHeroAtkTotal = (pl.weapon ? pl.weapon.atk : 0) + (pl.tempHeroAtk || 0);
+    const plHpDef = e.getHeroPower(viewSide);
+    const enHpDef = e.getHeroPower(oppViewSide);
+    const hasMoves = isPlayerTurn && (
+      pl.hand.some(c => e.canPlayCard(viewSide, c) || e.canForgeCard(viewSide, c)) ||
+      pl.board.some(m => e.canActivateLocation(viewSide, m) || e.canUseTitanAbility(viewSide, m) || (!m.isLocation && !m.dormantTurns && m.attacksLeft > 0 && !m.frozen && m.atk > 0 && e.getValidAttackTargets(viewSide, m.rushTurnOnly).length > 0)) ||
+      (plHeroAtkTotal > 0 && pl.heroAttacksLeft > 0 && !pl.heroFrozen) ||
+      (plHpDef && !pl.heroPowerUsed && pl.mana >= plHpDef.cost && !((plHpDef.id === 'hp_reinforce' || plHpDef.id === 'hp_totemic_call' || plHpDef.id === 'hp_dk_paladin' || plHpDef.id === 'hp_ghoul_charge' || plHpDef.id === 'hp_dk_deathknight') && pl.board.length >= 7))
+    );
+
+    // Build Sapphire Mana Crystals (supports 10+ overcap crystals gained via ramp skills!)
+    const totalCrystals = Math.max(10, pl.maxMana);
+    const shownCrystals = Math.min(20, totalCrystals);
+    let manaCrystals = '';
+    for (let i = 0; i < shownCrystals; i++) {
+      const state = i < pl.mana ? 'full' : i < pl.maxMana ? 'spent' : 'locked';
+      const over = i >= 10 ? 'overcap' : '';
+      manaCrystals += `<span class="mana-crystal ${state} ${over}"></span>`;
+    }
+    if (totalCrystals > 20) {
+      manaCrystals += `<span class="mana-overcap-plus">+${totalCrystals - 20}</span>`;
+    }
+
+    const enHeroTarget = isTargetable('hero', oppViewSide);
+    const plHeroTarget = isTargetable('hero', viewSide);
+    const plHeroCanAttack = isPlayerTurn && plHeroAtkTotal > 0 && pl.heroAttacksLeft > 0 && !pl.heroFrozen;
+    const SECRET_LABELS = {
+      ice_block: '얼음 방패 (치명 피해 면역)',
+      counterspell: '마법 차단 (주문 무효)',
+      mirror_entity: '거울상 (하수인 복사)',
+      noble_sacrifice: '고귀한 희생 (2/1 대신 방어)',
+      explosive_trap: '폭발의 덫 (공격 시 전체 2딜)',
+      freezing_trap: '빙결의 덫 (공격 하수인 손으로 +2코)'
+    };
+    const customBg = customArt.resolveBoardBg();
+    const enPortrait = en.heroCardId
+      ? customArt.resolveCardArt(en.heroCardId, en.portrait)
+      : (this.currentMatchOpts?.bossOverride ? en.portrait : customArt.resolveHeroArt(en.classId, en.portrait));
+    const plPortrait = pl.heroCardId ? customArt.resolveCardArt(pl.heroCardId, pl.portrait) : customArt.resolveHeroArt(pl.classId, pl.portrait);
+    const activeRelicObjs = (pl.relics || []).map(rid => DUNGEON_RELICS.find(r => r.id === rid)).filter(Boolean);
+    const matchMode = this.currentMatchOpts?.matchMode || 'ranked';
+    const plElo = this.currentMatchOpts?.playerElo ?? 1100;
+    const enElo = this.currentMatchOpts?.enemyElo ?? 1100;
+    const plTier = getTierForElo(plElo);
+    const enTier = getTierForElo(enElo);
+    const eloRes = this.lastEloResult;
+
+    // Build transparent enemy AI brain & Ascension Perks summary pill
+    const enPerks = en.perks || {};
+    const perkTags = [];
+    if (e.aiProfile?.beamSearch) perkTags.push('🧠 1.5-Ply Expectimax AI');
+    else if (e.aiProfile?.smartTactics) perkTags.push('⚔ 전술 AI');
+    if (enPerks.bonusStartMana > 0) perkTags.push(`시작 마나 +${enPerks.bonusStartMana}`);
+    if (enPerks.extraDrawEvery > 0) perkTags.push(enPerks.extraDrawEvery === 1 ? '매턴 +1드로우' : `매${enPerks.extraDrawEvery}턴 +1드로우`);
+    if (enPerks.minionBuffAtk > 0 || enPerks.minionBuffHp > 0) perkTags.push(`소환 +${enPerks.minionBuffAtk}/+${enPerks.minionBuffHp}`);
+    if ((enPerks.heroPowerPower || 1) >= 2) perkTags.push(`강화 영능 Lv.${enPerks.heroPowerPower}`);
+
+    const cosmetics = this.cb.getCosmetics?.() || { boardSkin: 'tavern', cardBack: 'classic' };
+    const skinId = cosmetics.boardSkin || 'tavern';
+    const cardBackId = cosmetics.cardBack || 'classic';
+
+    this.root.innerHTML = `
+      <div class="hs-tabletop skin-${skinId} cb-${cardBackId} ${customBg ? 'has-custom-bg' : ''}" id="hs-tabletop" ${customBg ? `style="background-image:linear-gradient(rgba(14,8,4,0.16), rgba(14,8,4,0.22)), url('${customBg}'); background-size:cover; background-position:center;"` : ''}>
+        <!-- SVG Targeting Arrow Overlay -->
+        <svg class="hs-arrow-svg" id="hs-arrow-svg"></svg>
+        <div class="hs-fx-layer" id="hs-fx-layer"></div>
+        <div class="hs-turn-banner hidden" id="hs-turn-banner"></div>
+
+        ${perkTags.length > 0 && !e.local2P && !e.puzzleConfig ? `<div class="hs-ascension-banner" style="--tier-col:${enTier.color}"><b>${enTier.icon} ${enTier.name}</b> · ${perkTags.join(' · ')}</div>` : ''}
+        ${e.raidConfig ? `<div class="hs-raid-phase-bar">🐉 <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/3</span>${e.raidPhase < 3 ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>` : ''}
+        ${e.brawlRule ? `<div class="hs-brawl-banner">🎪 난투 룰: <b>${this.currentMatchOpts?.brawlName || e.brawlRule}</b></div>` : ''}
+        ${e.puzzleConfig ? `
+          <div class="hs-puzzle-bar">
+            <span>🧩 <b>${e.puzzleConfig.name}</b>: ${e.puzzleConfig.goal}</span>
+            <button class="tavern-chip sm gold" id="btn-puz-hint">${this.showPuzzleHint ? '힌트 닫기' : '💡 힌트'}</button>
+            <button class="tavern-chip sm" id="btn-puz-retry">🔄 1클릭 재시도</button>
+          </div>
+          ${this.showPuzzleHint ? `<div class="hs-puzzle-hint-pop">💡 <b>해법 힌트:</b> ${e.puzzleConfig.hint}</div>` : ''}
+        ` : ''}
+        ${activeRelicObjs.length > 0 ? `
+          <div class="hs-relic-bar">
+            ${activeRelicObjs.map(r => `<span class="hs-relic-chip" title="${r.name}: ${r.desc}">${r.icon} ${r.name}</span>`).join('')}
+          </div>
+        ` : ''}
+
+        <!-- Top Controls & Interactive Board Corners -->
+        <div class="hs-top-controls">
+          <span class="tavern-elo-pill" title="현재 매치 정보">${matchMode === 'arena'
+            ? `🏟️ 투기장 ${this.currentMatchOpts?.arenaWins || 0}승 ${this.currentMatchOpts?.arenaLosses || 0}패`
+            : matchMode === 'dungeon'
+              ? `🗺️ 보스 원정 STAGE ${this.currentMatchOpts?.dungeonStage || 1}/5`
+              : matchMode === 'spire'
+                ? `♾️ 무한 타워 ${this.currentMatchOpts?.spireFloor || 1}F`
+                : matchMode === 'raid'
+                  ? `🐉 월드 레이드 P${e.raidPhase}/3`
+                  : matchMode === 'tournament'
+                    ? `🏆 ${this.currentMatchOpts?.tournamentRoundName || '그랑프리 토너먼트'}`
+                    : matchMode === 'brawl'
+                    ? `🎪 선술집 난투`
+                    : matchMode === 'puzzle'
+                      ? `🧩 퍼즐 연구소`
+                      : matchMode === 'local2p'
+                        ? `🤝 2P 핫시트 (${viewSide === 'player' ? 'P1' : 'P2'})`
+                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}`}</span>
+          <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
+          ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
+          ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
+          <button class="tavern-chip" id="btn-hs-glossary" title="마법폭주·반사·환생·대출혈 등 모든 용어·기믹 사전 열기">📖 사전</button>
+          ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" id="btn-hs-emote" title="단축키 E">💬 대사</button>` : ''}
+          <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
+          ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" id="btn-hs-concede">${this.confirmConcede ? '항복 확정?' : '🏳 항복'}</button>` : ''}
+          <button class="tavern-chip" id="btn-hs-mute">${this.audio.muted ? '🔇 음소거' : '🔊 사운드'}</button>
+          <button class="tavern-chip" id="btn-hs-menu">여관으로</button>
+        </div>
+
+        ${this.showWinMeter && e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? (() => {
+          const wp = e.getLiveWinProbPct ? e.getLiveWinProbPct('player') : 50;
+          return `
+            <div class="hs-winmeter-bar" title="AI 2.0 실시간 판세 평가 (내 승률 ${wp}% vs 상대 ${100 - wp}%)">
+              <span class="wm-me">🔵 ${wp}%</span>
+              <div class="wm-track"><div class="wm-fill" style="width:${wp}%"></div></div>
+              <span class="wm-en">${100 - wp}% 🔴</span>
+            </div>
+          `;
+        })() : ''}
+
+        ${this.coachSuggestion ? `
+          <div class="hs-coach-toast">
+            <span>🧠 <b>AI 코치 추천:</b> ${this.coachSuggestion.text}</span>
+            <button class="tavern-chip sm" id="btn-coach-close">✕</button>
+          </div>
+        ` : ''}
+
+        ${this.settingsMenuOpen ? `
+          <div class="hs-settings-pop" id="hs-settings-pop">
+            <div class="hsp-sec">
+              <b>🎨 전장 스킨 테마 (${BOARD_SKINS.length}종)</b>
+              <div class="hsp-row">
+                ${BOARD_SKINS.map(sk => `<button class="tavern-chip sm ${skinId === sk.id ? 'gold' : ''}" data-pick-skin="${sk.id}">${sk.name}</button>`).join('')}
+              </div>
+            </div>
+            <div class="hsp-sec">
+              <b>🎵 동적 BGM 트랙 (${BGM_TRACKS.length}곡)</b>
+              <div class="hsp-row">
+                ${BGM_TRACKS.map(tr => `<button class="tavern-chip sm ${this.audio.currentTrack === tr.id ? 'gold' : ''}" data-pick-bgm="${tr.id}">${tr.name}</button>`).join('')}
+              </div>
+            </div>
+            <div class="hsp-sec hsp-vols">
+              <label>BGM 볼륨 <input type="range" id="rng-bgm-vol" min="0" max="100" value="${Math.round(this.audio.bgmVolume * 100)}"></label>
+              <label>효과음 볼륨 <input type="range" id="rng-sfx-vol" min="0" max="100" value="${Math.round(this.audio.sfxVolume * 100)}"></label>
+            </div>
+            <div class="hsp-keys">⌨ 단축키: <b>1~0</b> 카드 · <b>H</b> 영능 · <b>Space</b> 턴종료 · <b>E</b> 대사 · <b>드래그앤드롭</b> 지원!</div>
+          </div>
+        ` : ''}
+
+        ${this.emoteMenuOpen ? `
+          <div class="hs-emote-wheel" id="hs-emote-wheel">
+            ${PLAYER_EMOTES.map(em => `<button class="he-btn" data-emote-id="${em.id}"><b>${em.label}</b><small>${em.text}</small></button>`).join('')}
+          </div>
+        ` : ''}
+
+        <!-- 4 Clickable Hearthstone Board Corner Toys! -->
+        <button class="board-toy tl" data-toy="catapult" title="여관 투석기 클릭!">🏰</button>
+        <button class="board-toy tr" data-toy="gong" title="황금 별빛 징 클릭!">🔔</button>
+        <button class="board-toy bl" data-toy="brazier" title="비전 화로 클릭!">🔥</button>
+        <button class="board-toy br" data-toy="crystal" title="성계 수정 클릭!">💎</button>
+
+        <!-- 60FPS Particle & Shockwave Canvas Layer -->
+        <canvas id="hs-vfx-canvas" class="hs-vfx-canvas"></canvas>
+
+        <!-- Visual Hearthstone-Style Action History Rail -->
+        <div class="hs-history-rail">
+          <div class="hr-title">⚡ 전투 피드</div>
+          ${e.history.slice(0, 8).map(h => {
+            const ic = h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
+            return `<div class="hr-item" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span>T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
+          }).join('')}
+        </div>
+
+        <!-- ENEMY AREA (Top) -->
+        <div class="hs-enemy-zone">
+          <div class="hs-enemy-hand">
+            ${en.hand.map((_, idx) => `<div class="hs-card-back" style="--i:${idx}; --n:${en.hand.length}"></div>`).join('')}
+          </div>
+
+          <div class="hs-hero-row enemy">
+            <div class="hs-deck-pile" title="상대 남은 덱: ${en.deck.length}장">
+              <div class="dp-count">${en.deck.length}</div>
+              <small>DECK</small>
+            </div>
+
+            ${en.weapon ? `
+              <div class="hs-weapon-medallion ${en.weapon.critical ? 'is-crit' : ''} ${en.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${en.weapon.name} (${en.weapon.atk}/${en.weapon.dur})${en.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${en.weapon.bleed > 0 ? ` · 🩸 출혈 ${en.weapon.bleed}` : ''}">
+                <img src="${customArt.resolveCardArt(en.weapon.id, en.weapon.art)}" alt="${en.weapon.name}">
+                ${en.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
+                ${en.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${en.weapon.bleed}</span>` : ''}
+                <span class="wm-atk">${en.weapon.atk}</span>
+                <span class="wm-dur">${en.weapon.dur}</span>
+              </div>
+            ` : '<div class="hs-weapon-slot empty"></div>'}
+
+            <div class="hs-hero-portrait enemy ${enHeroTarget ? 'valid-target' : ''} ${en.heroFrozen ? 'is-frozen' : ''} ${en.immuneThisTurn ? 'is-immune' : ''} ${en.bleedTurns > 0 ? 'is-bleeding' : ''}" data-hero-side="${oppViewSide}">
+              <img src="${enPortrait}" alt="${en.heroName}" draggable="false">
+              ${en.secrets?.length ? `<div class="secret-orbs">${en.secrets.map(() => `<span class="secret-orb enemy" title="상대 비밀 발동 대기 중">?</span>`).join('')}</div>` : ''}
+              ${en.activeQuest ? `<div class="quest-orb enemy" title="상대 퀘스트 [${en.activeQuest.name}]: ${en.activeQuest.label} ${en.activeQuest.progress}/${en.activeQuest.goal}">📜 ${en.activeQuest.progress}/${en.activeQuest.goal}</div>` : ''}
+              ${en.bleedTurns > 0 && en.bleedDmg > 0 ? `<div class="hero-bleed-pill" title="출혈 상태: 회복 50% 감소 · 상대 턴 끝마다 피해 ${en.bleedDmg} (${en.bleedTurns}턴 남음)">🩸 -${en.bleedDmg}/T (${en.bleedTurns}턴 · 치유½)</div>` : ''}
+              <div class="hero-nameplate">${en.heroName}</div>
+              ${((en.weapon ? en.weapon.atk : 0) + (en.tempHeroAtk || 0)) > 0 ? `<div class="hero-atk-badge">${(en.weapon ? en.weapon.atk : 0) + (en.tempHeroAtk || 0)}</div>` : ''}
+              <div class="hero-hp-drop">${en.hp}</div>
+              ${en.armor > 0 ? `<div class="hero-armor-shield">${en.armor}</div>` : ''}
+            </div>
+
+            <div class="hs-hero-power enemy ${en.heroPowerUsed ? 'used' : ''} ${en.transformedHeroPower ? 'dk-power' : ''}" title="${enHpDef.name}: ${enHpDef.desc}">
+              <span class="hp-cost">${enHpDef.cost}</span>
+              <span class="hp-name">${enHpDef.name}</span>
+            </div>
+
+            <div class="hs-enemy-mana">
+              <span>${en.mana} / ${en.maxMana}</span>
+              <small>상대 마나${(en.classDef?.usesCorpses || en.corpses > 0) ? ` · 💀 ${en.corpses || 0}` : ''}</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTER CARVED STONE BATTLEFIELD (7 vs 7 Minion Slots) -->
+        <div class="hs-battlefield ${e.voidField ? 'void-active' : ''}" id="hs-battlefield">
+          <div class="hs-board-row enemy" id="hs-board-enemy">
+            ${en.board.length ? en.board.map(m => renderBoardMinionHTML(m, oppViewSide, {
+              isTargetable: isTargetable('minion', oppViewSide, m.uid)
+            })).join('') : '<div class="board-empty-hint">상대 전장</div>'}
+          </div>
+
+          <div class="hs-board-divider">
+            ${e.voidField ? `
+              <div class="board-emblem void-rift-pill" title="공허 발동 중: 매 턴 종료 시 전장 모든 하수인 체력 -1 흡수 (천상의 보호막 무시). 종료 시 중앙에서 공허의 생물이 현현하여 무작위 대상(1/n)에게 흡수한 체력만큼 도발·방어 관통 일격!">
+                <img src="${customArt.resolveCardArt('tok_void_entity', './assets/art/void_entity.jpg')}" alt="공허의 생물">
+                <span class="vr-title">🌌 공허 발동 중</span>
+                <b class="vr-turns">남은 ${e.voidField.turnsLeft}턴</b>
+                <em class="vr-atk">⚡ 흡수 공격력 ${e.voidField.absorbedHp}</em>
+              </div>
+            ` : '<div class="board-emblem">✦ ASTRAL HEARTH ✦</div>'}
+          </div>
+
+          <div class="hs-board-row player" id="hs-board-player">
+            ${pl.board.length ? pl.board.map(m => {
+              const canLoc = isPlayerTurn && e.canActivateLocation(viewSide, m);
+              const canTitan = isPlayerTurn && e.canUseTitanAbility(viewSide, m);
+              const canAtk = isPlayerTurn && !m.isLocation && !canTitan && m.attacksLeft > 0 && !m.frozen && m.atk > 0 && e.getValidAttackTargets(viewSide, m.rushTurnOnly).length > 0;
+              return renderBoardMinionHTML(m, viewSide, {
+                canAttack: canAtk,
+                canActivateLoc: canLoc,
+                canUseTitan: canTitan,
+                isTargetable: isTargetable('minion', viewSide, m.uid),
+                isSelected: (this.targeting?.mode === 'attack_minion' && this.targeting?.sourceUid === m.uid) || (this.coachSuggestion?.highlightUid === m.uid)
+              });
+            }).join('') : '<div class="board-empty-hint">카드를 클릭해 하수인을 소환하세요!</div>'}
+          </div>
+
+          <!-- Iconic Right-Edge Physical End Turn Button -->
+          <button class="hs-end-turn-btn ${isPlayerTurn ? (hasMoves ? 'active' : 'no-moves') : 'enemy-turn'}" id="btn-end-turn" ${!isPlayerTurn ? 'disabled' : ''}>
+            ${isPlayerTurn ? '턴 종료' : '상대 턴'}
+          </button>
+        </div>
+
+        <!-- PLAYER AREA (Bottom Hero + Mana + Curved Fanned Hand) -->
+        <div class="hs-player-zone">
+          <div class="hs-hero-row player">
+            <div class="hs-deck-pile" title="내 남은 덱: ${pl.deck.length}장">
+              <div class="dp-count">${pl.deck.length}</div>
+              <small>DECK</small>
+            </div>
+
+            ${pl.weapon ? `
+              <div class="hs-weapon-medallion ${plHeroCanAttack ? 'can-attack' : ''} ${pl.weapon.critical ? 'is-crit' : ''} ${pl.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${pl.weapon.name} (${pl.weapon.atk}/${pl.weapon.dur})${pl.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${pl.weapon.bleed > 0 ? ` · 🩸 출혈 ${pl.weapon.bleed}` : ''} — 영웅을 클릭해 공격!">
+                <img src="${customArt.resolveCardArt(pl.weapon.id, pl.weapon.art)}" alt="${pl.weapon.name}">
+                ${pl.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
+                ${pl.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${pl.weapon.bleed}</span>` : ''}
+                <span class="wm-atk">${pl.weapon.atk}</span>
+                <span class="wm-dur">${pl.weapon.dur}</span>
+              </div>
+            ` : '<div class="hs-weapon-slot empty">무기 없음</div>'}
+
+            <div class="hs-hero-portrait player ${plHeroTarget ? 'valid-target' : ''} ${plHeroCanAttack ? 'can-attack' : ''} ${pl.heroFrozen ? 'is-frozen' : ''} ${pl.immuneThisTurn ? 'is-immune' : ''} ${pl.bleedTurns > 0 ? 'is-bleeding' : ''}" data-hero-side="${viewSide}" title="${plHeroCanAttack ? '클릭하여 영웅 공격!' : pl.heroName}">
+              <img src="${plPortrait}" alt="${pl.heroName}" draggable="false">
+              ${pl.secrets?.length ? `<div class="secret-orbs">${pl.secrets.map(sid => `<span class="secret-orb" title="내 비밀: ${SECRET_LABELS[sid] || sid}">?</span>`).join('')}</div>` : ''}
+              ${pl.activeQuest ? `<div class="quest-orb" title="진행 중인 퀘스트 [${pl.activeQuest.name}]: ${pl.activeQuest.label} ${pl.activeQuest.progress}/${pl.activeQuest.goal}">📜 ${pl.activeQuest.progress}/${pl.activeQuest.goal}</div>` : ''}
+              ${pl.bleedTurns > 0 && pl.bleedDmg > 0 ? `<div class="hero-bleed-pill" title="출혈 상태: 회복 50% 감소 · 내 턴 끝마다 피해 ${pl.bleedDmg} (${pl.bleedTurns}턴 남음)">🩸 -${pl.bleedDmg}/T (${pl.bleedTurns}턴 · 치유½)</div>` : ''}
+              <div class="hero-nameplate">${pl.heroName}</div>
+              ${plHeroAtkTotal > 0 ? `<div class="hero-atk-badge">${plHeroAtkTotal}</div>` : ''}
+              <div class="hero-hp-drop">${pl.hp}</div>
+              ${pl.armor > 0 ? `<div class="hero-armor-shield">${pl.armor}</div>` : ''}
+            </div>
+
+            <button class="hs-hero-power player ${pl.heroPowerUsed ? 'used' : ''} ${pl.transformedHeroPower ? 'dk-power' : ''} ${isPlayerTurn && !pl.heroPowerUsed && pl.mana >= plHpDef.cost ? 'ready' : ''}" id="btn-hero-power" title="${plHpDef.name}: ${plHpDef.desc}">
+              <span class="hp-cost">${plHpDef.cost}</span>
+              <span class="hp-name">${plHpDef.name}</span>
+            </button>
+
+            <div class="hs-mana-tray">
+              <div class="mt-num"><b>${pl.mana}</b> / ${pl.maxMana} ${(pl.classDef?.usesCorpses || (pl.corpses || 0) > 0) ? `<span class="corpse-pill" title="💀 시체 자원: 아군 하수인이 죽을 때마다 +1 획득!">💀 ${pl.corpses || 0}</span>` : ''}</div>
+              <div class="mt-crystals">${manaCrystals}</div>
+            </div>
+
+            ${(() => {
+              const forgeables = isPlayerTurn ? pl.hand.filter(c => e.canForgeCard(viewSide, c)) : [];
+              if (!forgeables.length) return '';
+              return `
+                <div class="hs-quick-forge-bar" title="손패의 제련 가능 카드를 즉시 2마나로 강화합니다!">
+                  ${forgeables.map(fc => `<button type="button" class="hs-quick-forge-btn" data-forge-uid="${fc.uid}">⚒️ ${fc.name} 제련 (2코)</button>`).join('')}
+                </div>
+              `;
+            })()}
+          </div>
+
+          <!-- Curved Fanned Hand -->
+          <div class="hs-player-hand" id="hs-player-hand">
+            ${pl.hand.map((card, idx) => {
+              const n = pl.hand.length;
+              const mid = (n - 1) / 2;
+              const offset = idx - mid;
+              const angle = offset * Math.min(4.8, 28 / Math.max(1, n));
+              const liftY = Math.abs(offset) * Math.abs(offset) * 1.9;
+              const playable = e.canPlayCard(viewSide, card) && isPlayerTurn;
+              const canTrade = e.canTradeCard(viewSide, card) && isPlayerTurn;
+              const canForge = e.canForgeCard(viewSide, card) && isPlayerTurn;
+              const outcastActive = !!(card.def?.outcast && (idx === 0 || idx === n - 1));
+              const selected = (this.targeting?.mode === 'spell' && this.targeting?.sourceUid === card.uid) || (this.coachSuggestion?.highlightUid === card.uid);
+              return `
+                <div class="hand-fan-slot" style="--rot:${angle}deg; --dy:${liftY}px; --z:${idx + 1}">
+                  ${renderFullCardHTML(card, { playable, canTrade, canForge, outcastActive, selected, extraClass: this.coachSuggestion?.highlightUid === card.uid ? 'coach-highlight' : '', effectiveCost: e.getEffectiveCardCost(viewSide, card), descHTML: e.getDynamicCardDesc(card, viewSide) })}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- LOCAL 2P PRIVACY HANDOFF MODAL -->
+        ${this.local2PHandoff && e.phase === 'playing' ? `
+          <div class="hs-modal-backdrop" style="background:rgba(8,6,14,0.96)">
+            <div class="hs-mulligan-box">
+              <h2>🤝 ${e.activeSide === 'player' ? '🔵 PLAYER 1' : '🔴 PLAYER 2'} 차례입니다!</h2>
+              <p>상대 손패가 보이지 않도록 화면을 넘겨주세요. 준비되면 아래 버튼을 눌러 턴을 시작하세요!</p>
+              <button class="tavern-gold-btn lg" id="btn-l2p-ready">${e.activeSide === 'player' ? '🔵 PLAYER 1' : '🔴 PLAYER 2'} 손패 공개 & 턴 시작!</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- MULLIGAN MODAL -->
+        ${e.phase === 'mulligan' ? `
+          <div class="hs-modal-backdrop">
+            <div class="hs-mulligan-box">
+              <h2>시작 손패 선택 (멀리건)</h2>
+              <p>교체하고 싶은 카드를 클릭한 뒤 확정하세요. (선공 3장 시작)</p>
+              <div class="mulligan-cards">
+                ${pl.hand.map(c => {
+                  const marked = e.mulliganMarked.has(c.uid);
+                  return `
+                    <div class="mulligan-pick ${marked ? 'marked' : ''}" data-mul-uid="${c.uid}">
+                      ${renderFullCardHTML(c, { playable: true })}
+                      ${marked ? '<div class="mul-x-badge">✕ 교체</div>' : '<div class="mul-keep-badge">유지</div>'}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <button class="tavern-gold-btn lg" id="btn-mulligan-confirm">손패 확정 & 게임 시작!</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- TITAN 3-ABILITY PICKER MODAL -->
+        ${this.titanModalUid && e.phase === 'playing' ? (() => {
+          const tm = pl.board.find(x => x.uid === this.titanModalUid);
+          if (!tm || !e.canUseTitanAbility(viewSide, tm)) return '';
+          const usedSet = new Set(tm.titanUsed || []);
+          return `
+            <div class="hs-modal-backdrop" id="titan-modal-backdrop">
+              <div class="hs-mulligan-box titan-modal-box">
+                <div class="tm-header">
+                  <h2>⚜️ 티탄 권능 선택: ${tm.name}</h2>
+                  <button class="tavern-chip sm" id="btn-close-titan-modal">✕ 닫기</button>
+                </div>
+                <p>이번 턴에 발동할 티탄 권능 1개를 선택하세요! (남은 권능 ${3 - usedSet.size}/3 — 모두 사용 시 각성하여 직접 공격 가능!)</p>
+                <div class="titan-abilities-grid">
+                  ${(tm.titanAbilities || []).map(ab => {
+                    const used = usedSet.has(ab.id);
+                    return `
+                      <button class="titan-ab-card ${used ? 'used' : 'ready'}" data-titan-ab="${ab.id}" ${used ? 'disabled' : ''}>
+                        <div class="tab-icon">${ab.icon}</div>
+                        <div class="tab-name">${ab.name}</div>
+                        <div class="tab-desc">${ab.desc}</div>
+                        <div class="tab-state">${used ? '✔ 사용 완료' : '⚡ 클릭해 발동!'}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        })() : ''}
+
+        <!-- DISCOVER 3-CARD MODAL -->
+        ${e.phase === 'discover' && e.discoverState ? `
+          <div class="hs-modal-backdrop">
+            <div class="hs-mulligan-box">
+              <h2>✦ 발견 (DISCOVER) ✦</h2>
+              <p>손으로 가져올 카드 1장을 선택하세요!</p>
+              <div class="mulligan-cards">
+                ${e.discoverState.options.map(c => `
+                  <div class="discover-pick" data-disc-uid="${c.uid}">
+                    ${renderFullCardHTML(c, { playable: true, descHTML: e.getDynamicCardDesc(c, 'player') })}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- VICTORY / DEFEAT MODAL -->
+        ${e.phase === 'ended' && Date.now() >= this.delayEndModalUntil ? `
+          <div class="hs-modal-backdrop">
+            <div class="hs-result-box ${e.winner === 'player' ? 'win' : 'lose'}">
+              <div class="hr-crown">${e.winner === 'player' ? '👑 VICTORY' : '💀 DEFEAT'}</div>
+              <h2>${e.winner === 'player' ? '승리했습니다!' : '패배했습니다!'}</h2>
+              ${matchMode === 'arena' ? `
+                <p>🏟️ 투기장 현재 전적: <b>${eloRes?.wins ?? 0}승 ${eloRes?.losses ?? 0}패</b>${eloRes?.finished ? ' — 투기장 종료! 보상 상자를 열어보세요!' : ''}</p>
+                <div class="hr-actions">
+                  ${!eloRes?.finished ? '<button class="tavern-gold-btn" id="btn-hs-rematch">⚔ 다음 투기장 대전</button>' : ''}
+                  <button class="tavern-chip lg" id="btn-hs-return">${eloRes?.finished ? '🎁 보상 상자 열기' : '투기장 화면으로'}</button>
+                </div>
+              ` : matchMode === 'dungeon' ? `
+                <p>🗺️ 성계 보스 원정 STAGE ${this.currentMatchOpts?.dungeonStage || 1} — ${e.winner === 'player' ? (eloRes?.status === 'victory' ? '🏆 최종 보스 아콘 Ω 격파! 원정 완전 정복!!' : '보스 격파! 유물/카드 보상을 선택하세요!') : '원정이 종료되었습니다.'}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-return">${e.winner === 'player' ? '🎁 보상 선택 & 다음 스테이지' : '🗺️ 보스 원정 화면으로'}</button>
+                </div>
+              ` : matchMode === 'puzzle' ? `
+                <p>🧩 ${e.winner === 'player'
+                  ? `퍼즐 [${e.puzzleConfig?.name}] 완벽 클리어!!${eloRes?.firstClear ? ` (최초 보상 🪙 +${eloRes.goldEarned}G · ✨ +${eloRes.dustEarned} 가루!)` : ''}`
+                  : '1턴 내 목표를 달성하지 못했습니다. 힌트를 보고 다시 도전해보세요!'}</p>
+                <div class="hr-actions">
+                  ${e.winner !== 'player' ? '<button class="tavern-gold-btn" id="btn-puz-retry-end">🔄 즉시 재시도</button>' : ''}
+                  <button class="tavern-chip lg" id="btn-hs-return">🧩 퍼즐 목록으로</button>
+                </div>
+              ` : matchMode === 'local2p' ? `
+                <p>🤝 로컬 2인 대전 종료! <b>${e.winner === 'player' ? '🔵 PLAYER 1' : '🔴 PLAYER 2'}</b> (${e.players[e.winner]?.heroName})의 승리입니다!</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">다시 대전하기</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">2P 설정으로</button>
+                </div>
+              ` : matchMode === 'spire' ? `
+                <p>♾️ 무한 승천 타워 ${this.currentMatchOpts?.spireFloor || 1}F — ${e.winner === 'player' ? `돌파 성공! (🪙 +${eloRes?.goldEarned || 0}G · ✨ +${eloRes?.dustEarned || 0} 가루)` : `아쉽게 패배했습니다. (최종 도달 ${eloRes?.floorReached || 0}F · 보상 +${eloRes?.goldEarned || 0}G)`}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-return">${e.winner === 'player' ? '🎁 보상 선택 & 다음 층' : '♾️ 타워 로비로'}</button>
+                </div>
+              ` : matchMode === 'raid' ? `
+                <p>🐉 ${e.raidConfig?.name} 레이드 — ${e.winner === 'player' ? `고대신 격파 성공!! (🪙 +${eloRes?.goldEarned || 0}G · ✨ +${eloRes?.dustEarned || 0} 가루${eloRes?.unlockedCardBack ? ' · 🃏 전용 카드 뒷면 해금!' : ''})` : `레이드 전멸 (참가 보상 +${eloRes?.goldEarned || 50}G)`}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">⚔ 재도전</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">🐉 레이드 목록으로</button>
+                </div>
+              ` : matchMode === 'brawl' ? `
+                <p>🎪 ${this.currentMatchOpts?.brawlName} — ${e.winner === 'player' ? `난투 승리!! (🪙 +${eloRes?.goldEarned || 60}G${eloRes?.dustEarned ? ` · ✨ +${eloRes.dustEarned} 가루` : ''})` : '난투 패배 (+30G)'}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">다시 난투하기</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">🎪 난투 목록으로</button>
+                </div>
+              ` : `
+                <p>${e.winner === 'player'
+                  ? `${en.heroName} (${enElo} ELO)을(를) 제압하고 여관 골드 +${eloRes?.goldEarned ?? 120}을 획득했습니다!`
+                  : `${en.heroName} (${enElo} ELO)에게 패배했습니다. (참가 보상 +${eloRes?.goldEarned ?? 30}G)`}</p>
+                ${eloRes?.newTier ? `
+                  <div class="hr-elo-card" style="--tier-col:${eloRes.newTier.color}">
+                    <div class="hre-tier">${eloRes.newTier.icon} ${eloRes.newTier.name} 티어</div>
+                    <div class="hre-score">
+                      <span class="hre-old">${eloRes.oldElo}</span>
+                      <span class="hre-arrow">→</span>
+                      <strong class="hre-new">${eloRes.newElo} ELO</strong>
+                      <span class="hre-delta ${eloRes.delta >= 0 ? 'pos' : 'neg'}">${eloRes.delta >= 0 ? `+${eloRes.delta}` : eloRes.delta}</span>
+                    </div>
+                    ${eloRes.promoted ? `<div class="hre-promo up">🎉 티어 승격! ${eloRes.oldTier.name} → ${eloRes.newTier.icon} ${eloRes.newTier.name}</div>` : ''}
+                    ${eloRes.demoted ? `<div class="hre-promo down">⬇ 티어 하락 (${eloRes.oldTier.name} → ${eloRes.newTier.name})</div>` : ''}
+                    ${eloRes.isPlacement ? `<div class="hre-streak">⚡ 배치고사 2배(K=64) 반영됨</div>` : ''}
+                    ${eloRes.streak >= 2 ? `<div class="hre-streak">🔥 현재 ${eloRes.streak}연승 중!${eloRes.streakBonus ? ` (연승 보너스 +${eloRes.streakBonus} 포함)` : ''}</div>` : ''}
+                  </div>
+                ` : ''}
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">다시 대전하기</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">여관 로비로</button>
+                </div>
+              `}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    this.bindRenderedHandlers();
+    this.bindHoverInspector();
+    if (this.targeting) this.drawTargetingArrow();
+  }
+
+  bindRenderedHandlers() {
+    const e = this.engine;
+    const viewSide = this.getActiveViewSide();
+    const isPlayerTurn = e.phase === 'playing' && e.activeSide === viewSide && !this.aiRunning && !this.local2PHandoff;
+
+    this.root.querySelector('#btn-l2p-ready')?.addEventListener('click', () => {
+      this.local2PHandoff = false;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#btn-puz-hint')?.addEventListener('click', () => {
+      this.showPuzzleHint = !this.showPuzzleHint;
+      this.render();
+    });
+    const retryPuz = () => {
+      if (this.currentMatchOpts?.puzzleConfig) this.startMatch(this.currentMatchOpts);
+    };
+    this.root.querySelector('#btn-puz-retry')?.addEventListener('click', retryPuz);
+    this.root.querySelector('#btn-puz-retry-end')?.addEventListener('click', retryPuz);
+
+    this.root.querySelector('#btn-hs-menu')?.addEventListener('click', () => {
+      this.matchToken += 1;
+      this.hideHoverInspector();
+      this.cb.onExitToTavern?.();
+    });
+    this.root.querySelector('#btn-hs-coach')?.addEventListener('click', () => this.runAiCoach());
+    this.root.querySelector('#btn-hs-glossary')?.addEventListener('click', () => {
+      this.audio.play('card_draw');
+      openGlossaryModal();
+    });
+    this.root.querySelector('#btn-coach-close')?.addEventListener('click', () => { this.coachSuggestion = null; this.render(); });
+    this.root.querySelector('#btn-hs-settings')?.addEventListener('click', () => {
+      this.settingsMenuOpen = !this.settingsMenuOpen;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelectorAll('[data-pick-skin]').forEach(b => {
+      b.addEventListener('click', () => {
+        this.cb.onSetBoardSkin?.(b.dataset.pickSkin);
+        this.audio.play('card_draw');
+        this.render();
+      });
+    });
+    this.root.querySelectorAll('[data-pick-bgm]').forEach(b => {
+      b.addEventListener('click', () => {
+        this.audio.init();
+        this.audio.setTrack(b.dataset.pickBgm);
+        this.cb.onSetBgmTrack?.(b.dataset.pickBgm);
+        this.render();
+      });
+    });
+    this.root.querySelector('#rng-bgm-vol')?.addEventListener('input', (ev) => {
+      this.audio.setBgmVolume(Number(ev.target.value) / 100);
+    });
+    this.root.querySelector('#rng-sfx-vol')?.addEventListener('input', (ev) => {
+      this.audio.setSfxVolume(Number(ev.target.value) / 100);
+    });
+    this.root.querySelector('#btn-hs-emote')?.addEventListener('click', () => {
+      this.emoteMenuOpen = !this.emoteMenuOpen;
+      this.audio.play('emote');
+      this.render();
+    });
+    this.root.querySelectorAll('[data-emote-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const em = PLAYER_EMOTES.find(x => x.id === btn.dataset.emoteId);
+        this.emoteMenuOpen = false;
+        this.render();
+        if (em) {
+          this.showEmoteBubble('player', em.text);
+          setTimeout(() => {
+            const clsId = this.engine.players.enemy?.classId;
+            const reply = (BOSS_BANTER[clsId] || BOSS_BANTER.default).emote;
+            this.showEmoteBubble('enemy', reply);
+          }, 950);
+        }
+      });
+    });
+    this.root.querySelector('#btn-hs-concede')?.addEventListener('click', () => {
+      if (!this.confirmConcede) {
+        this.confirmConcede = true;
+        this.audio.play('card_draw');
+        this.render();
+        return;
+      }
+      this.confirmConcede = false;
+      this.matchToken += 1;
+      this.aiRunning = false;
+      this.targeting = null;
+      this.clearArrow();
+      const evs = this.engine.concede('player');
+      this.render();
+      this.playVisualEvents(evs);
+    });
+    this.root.querySelector('#btn-hs-mute')?.addEventListener('click', () => {
+      this.audio.toggleMute();
+      this.render();
+    });
+
+    // Interactive Board Corner Toys!
+    this.root.querySelectorAll('.board-toy').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        this.audio.play('board_click');
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+        this.spawnFloatAt(ev.clientX, ev.clientY, '✦', 'toy');
+      });
+    });
+
+    // Mulligan clicks
+    this.root.querySelectorAll('[data-mul-uid]').forEach(el => {
+      el.addEventListener('click', () => {
+        this.audio.play('card_draw');
+        e.toggleMulliganCard(el.dataset.mulUid);
+        this.render();
+      });
+    });
+    this.root.querySelector('#btn-mulligan-confirm')?.addEventListener('click', () => {
+      this.audio.play('end_turn');
+      const evs = e.confirmMulligan();
+      this.render();
+      this.playVisualEvents(evs);
+      this.showTurnBanner('내 턴!', '카드를 내거나 하수인으로 공격하세요');
+    });
+
+    // Titan Ability Modal Clicks
+    this.root.querySelector('#btn-close-titan-modal')?.addEventListener('click', () => {
+      this.titanModalUid = null;
+      this.render();
+    });
+    this.root.querySelectorAll('[data-titan-ab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!this.titanModalUid) return;
+        const uid = this.titanModalUid;
+        const abId = btn.dataset.titanAb;
+        this.titanModalUid = null;
+        this.audio.play('legendary');
+        const evs = e.useTitanAbility(viewSide, uid, abId);
+        this.render();
+        this.playVisualEvents(evs);
+      });
+    });
+
+    this.vfx.attach(this.root.querySelector('#hs-vfx-canvas'));
+    this.root.querySelector('#btn-hs-winmeter')?.addEventListener('click', () => {
+      this.showWinMeter = !this.showWinMeter;
+      this.render();
+    });
+    // Discover clicks
+    this.root.querySelectorAll('[data-disc-uid]').forEach(el => {
+      el.addEventListener('click', () => {
+        this.audio.play('legendary');
+        e.pickDiscoverCard(el.dataset.discUid);
+        this.render();
+      });
+    });
+
+    // Victory/Defeat modal
+    this.root.querySelector('#btn-hs-rematch')?.addEventListener('click', () => this.cb.onRematch?.());
+    this.root.querySelector('#btn-hs-return')?.addEventListener('click', () => this.cb.onExitToTavern?.());
+
+    // End Turn
+    this.root.querySelector('#btn-end-turn')?.addEventListener('click', () => this.onClickEndTurn());
+
+    // Hero Power
+    this.root.querySelector('#btn-hero-power')?.addEventListener('click', (ev) => {
+      if (!isPlayerTurn) return;
+      const pl = e.players[viewSide];
+      const hp = e.getHeroPower(viewSide);
+      if (!hp || pl.heroPowerUsed || pl.mana < hp.cost) return;
+      if (hp.needsTarget) {
+        const rect = ev.currentTarget.getBoundingClientRect();
+        this.targeting = {
+          mode: 'hero_power',
+          sourceUid: 'hero_power',
+          originX: rect.left + rect.width / 2,
+          originY: rect.top + rect.height / 2,
+          validTargets: e.getValidSpellTargets(viewSide, hp.targetFilter)
+        };
+        this.audio.play('spell_cast');
+        this.render();
+      } else {
+        this.audio.play(hp.effect.type === 'armor' ? 'armor' : 'card_slam');
+        const evs = e.useHeroPower(viewSide, null);
+        this.render();
+        this.playVisualEvents(evs);
+      }
+    });
+
+    // Tradeable 1-Mana Cycle Button on Hand Cards (instant pointerdown trigger so hover animation never drops clicks!)
+    this.root.querySelectorAll('.hs-trade-btn').forEach(btn => {
+      const doTrade = (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        if (!isPlayerTurn) return;
+        const uid = btn.dataset.tradeUid;
+        if (!uid) return;
+        this._suppressClickUntil = Date.now() + 260;
+        this.targeting = null;
+        this.dragState = null;
+        this.audio.play('card_draw');
+        const evs = e.tradeCard(viewSide, uid);
+        this.render();
+        this.playVisualEvents(evs);
+      };
+      btn.addEventListener('pointerdown', doTrade);
+      btn.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
+    });
+
+    // Forge 2-Mana Upgrade Button (both on hand cards & stationary quick-forge bar!)
+    this.root.querySelectorAll('.hs-forge-btn, .hs-quick-forge-btn').forEach(btn => {
+      const doForge = (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        if (!isPlayerTurn) return;
+        const uid = btn.dataset.forgeUid;
+        if (!uid) return;
+        this._suppressClickUntil = Date.now() + 260;
+        this.targeting = null;
+        this.dragState = null;
+        this.coachSuggestion = null;
+        this.audio.play('forge_hammer');
+        const evs = e.forgeCard(viewSide, uid);
+        this.render();
+        this.playVisualEvents(evs);
+      };
+      btn.addEventListener('pointerdown', doForge);
+      btn.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
+    });
+
+    // Player Hand Card Clicks + Pointer Drag-and-Drop + Right-Click Quick Forge!
+    this.root.querySelectorAll('#hs-player-hand .hs-card').forEach(cardEl => {
+      cardEl.addEventListener('contextmenu', (ev) => {
+        if (!isPlayerTurn || this.targeting) return;
+        const uid = cardEl.dataset.cardUid;
+        const card = e.players[viewSide].hand.find(c => c.uid === uid);
+        if (card && e.canForgeCard(viewSide, card)) {
+          ev.preventDefault();
+          this.coachSuggestion = null;
+          this.audio.play('forge_hammer');
+          const evs = e.forgeCard(viewSide, card.uid);
+          this.render();
+          this.playVisualEvents(evs);
+        }
+      });
+      cardEl.addEventListener('pointerdown', (ev) => {
+        if (!isPlayerTurn || ev.button !== 0 || ev.target.closest('.hs-trade-btn') || ev.target.closest('.hs-forge-btn')) return;
+        const uid = cardEl.dataset.cardUid;
+        const card = e.players[viewSide].hand.find(c => c.uid === uid);
+        if (!card || (!e.canPlayCard(viewSide, card) && !e.canForgeCard(viewSide, card) && !e.canTradeCard(viewSide, card))) return;
+        this.dragState = {
+          kind: 'card', uid: card.uid, startX: ev.clientX, startY: ev.clientY, active: false,
+          needsTarget: !!card.def.needsTarget,
+          validTargets: card.def.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : []
+        };
+      });
+      cardEl.addEventListener('click', (ev) => {
+        if (ev.target.closest('.hs-trade-btn') || ev.target.closest('.hs-forge-btn')) return;
+        if (Date.now() < this._suppressClickUntil) return;
+        if (!isPlayerTurn) return;
+        this.coachSuggestion = null;
+        const uid = cardEl.dataset.cardUid;
+        const card = e.players[viewSide].hand.find(c => c.uid === uid);
+        if (!card || !e.canPlayCard(viewSide, card)) return;
+
+        if (card.def.needsTarget) {
+          const rect = cardEl.getBoundingClientRect();
+          this.targeting = {
+            mode: 'spell',
+            sourceUid: card.uid,
+            originX: rect.left + rect.width / 2,
+            originY: rect.top + rect.height / 3,
+            validTargets: e.getValidSpellTargets(viewSide, card.def.targetFilter)
+          };
+          this.audio.play('card_draw');
+          this.render();
+        } else if (card.type === 'minion' && card.def?.magnetic && e.players[viewSide].board.some(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech')) {
+          // Click Magnetic minion once to pick friendly Mech to fuse; click same card again to summon standalone!
+          if (this.targeting?.mode === 'spell' && this.targeting?.sourceUid === card.uid && e.players[viewSide].board.length < 7) {
+            this.targeting = null;
+            this.audio.play('card_slam');
+            const evs = e.playCard(viewSide, card.uid, null);
+            this.render();
+            this.playVisualEvents(evs);
+            return;
+          }
+          const rect = cardEl.getBoundingClientRect();
+          const mechTargets = e.players[viewSide].board
+            .filter(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech')
+            .map(m => ({ kind: 'minion', side: viewSide, uid: m.uid }));
+          this.targeting = {
+            mode: 'spell',
+            sourceUid: card.uid,
+            originX: rect.left + rect.width / 2,
+            originY: rect.top + rect.height / 3,
+            validTargets: mechTargets
+          };
+          this.audio.play('card_draw');
+          this.render();
+        } else {
+          this.targeting = null;
+          this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
+          const evs = e.playCard(viewSide, card.uid, null);
+          this.render();
+          this.playVisualEvents(evs);
+        }
+      });
+    });
+
+    // Board Minion Clicks + Pointer Drag-to-Attack!
+    this.root.querySelectorAll('.hs-minion').forEach(el => {
+      el.addEventListener('pointerdown', (ev) => {
+        if (!isPlayerTurn || ev.button !== 0 || this.targeting) return;
+        if (el.dataset.side !== viewSide || el.classList.contains('is-location')) return;
+        const m = e.players[viewSide].board.find(x => x.uid === el.dataset.minionUid);
+        if (!m || m.attacksLeft <= 0 || m.frozen || m.atk <= 0) return;
+        const valid = e.getValidAttackTargets(viewSide, m.rushTurnOnly);
+        if (valid.length === 0) return;
+        const rect = el.getBoundingClientRect();
+        this.dragState = {
+          kind: 'minion', uid: m.uid,
+          startX: rect.left + rect.width / 2, startY: rect.top + rect.height / 2,
+          active: false, needsTarget: true, validTargets: valid
+        };
+      });
+      el.addEventListener('click', (ev) => {
+        if (Date.now() < this._suppressClickUntil) return;
+        if (!isPlayerTurn) return;
+        this.coachSuggestion = null;
+        const uid = el.dataset.minionUid;
+        const side = el.dataset.side;
+
+        // If currently targeting, check if this minion is a valid target!
+        if (this.targeting) {
+          const match = this.targeting.validTargets.find(v => v.kind === 'minion' && v.side === side && v.uid === uid);
+          if (match) {
+            this.resolveTargetClick(match);
+            return;
+          }
+          this.cancelTargeting();
+          return;
+        }
+
+        // Location Activation Click!
+        if (side === viewSide && el.classList.contains('is-location')) {
+          const loc = e.players[viewSide].board.find(x => x.uid === uid);
+          if (loc && e.canActivateLocation(viewSide, loc)) {
+            this.audio.play('spell_cast');
+            const evs = e.activateLocation(viewSide, uid);
+            this.render();
+            this.playVisualEvents(evs);
+          }
+          return;
+        }
+
+        // Titan Ability Modal Click!
+        if (side === viewSide) {
+          const tm = e.players[viewSide].board.find(x => x.uid === uid);
+          if (tm && e.canUseTitanAbility(viewSide, tm)) {
+            this.titanModalUid = tm.uid;
+            this.audio.play('spell_cast');
+            this.render();
+            return;
+          }
+        }
+
+        // Otherwise start attack arrow from friendly ready minion!
+        if (side === viewSide) {
+          const m = e.players[viewSide].board.find(x => x.uid === uid);
+          if (m && m.attacksLeft > 0 && !m.frozen && m.atk > 0) {
+            const valid = e.getValidAttackTargets(viewSide, m.rushTurnOnly);
+            if (valid.length > 0) {
+              const rect = el.getBoundingClientRect();
+              this.targeting = {
+                mode: 'attack_minion',
+                sourceUid: m.uid,
+                originX: rect.left + rect.width / 2,
+                originY: rect.top + rect.height / 2,
+                validTargets: valid
+              };
+              this.audio.play('card_draw');
+              this.render();
+            }
+          }
+        }
+      });
+    });
+
+    // Hero Portrait Clicks (Weapon Attack OR Confirm Hero Target!)
+    this.root.querySelectorAll('.hs-hero-portrait').forEach(el => {
+      el.addEventListener('click', () => {
+        if (!isPlayerTurn) return;
+        const side = el.dataset.heroSide;
+
+        if (this.targeting) {
+          const match = this.targeting.validTargets.find(v => v.kind === 'hero' && v.side === side);
+          if (match) {
+            this.resolveTargetClick(match);
+            return;
+          }
+          this.cancelTargeting();
+          return;
+        }
+
+        // Start Weapon / Shapeshift Attack from Active Hero!
+        const pl = e.players[viewSide];
+        const heroAtk = (pl.weapon ? pl.weapon.atk : 0) + (pl.tempHeroAtk || 0);
+        if (side === viewSide && heroAtk > 0 && pl.heroAttacksLeft > 0 && !pl.heroFrozen) {
+          const valid = e.getValidAttackTargets(viewSide, false);
+          if (valid.length > 0) {
+            const rect = el.getBoundingClientRect();
+            this.targeting = {
+              mode: 'attack_hero',
+              sourceUid: 'hero',
+              originX: rect.left + rect.width / 2,
+              originY: rect.top + rect.height / 2,
+              validTargets: valid
+            };
+            this.audio.play('card_draw');
+            this.render();
+          }
+        }
+      });
+    });
+  }
+
+  resolveTargetClick(target) {
+    const t = this.targeting;
+    const viewSide = this.getActiveViewSide();
+    this.targeting = null;
+    this.clearArrow();
+
+    let evs = [];
+    if (t.mode === 'spell') {
+      this.audio.play('spell_cast');
+      evs = this.engine.playCard(viewSide, t.sourceUid, target);
+    } else if (t.mode === 'hero_power') {
+      this.audio.play('spell_cast');
+      evs = this.engine.useHeroPower(viewSide, target);
+    } else if (t.mode === 'attack_minion') {
+      this.audio.play('attack_hit');
+      evs = this.engine.performAttack(viewSide, { kind: 'minion', uid: t.sourceUid }, target);
+    } else if (t.mode === 'attack_hero') {
+      this.audio.play('attack_hit');
+      evs = this.engine.performAttack(viewSide, { kind: 'hero' }, target);
+    }
+    this.render();
+    this.playVisualEvents(evs);
+  }
+
+  async onClickEndTurn() {
+    const viewSide = this.getActiveViewSide();
+    if (this.engine.phase !== 'playing' || this.engine.activeSide !== viewSide || this.aiRunning || this.local2PHandoff) return;
+    this.cancelTargeting();
+
+    // In 1-turn Puzzle Lab, ending turn without solving = defeat!
+    if (this.engine.puzzleConfig) {
+      if (!this.engine.checkPuzzleVictory()) {
+        this.engine.phase = 'ended';
+        this.engine.winner = 'enemy';
+        this.playVisualEvents([{ type: 'game_over', winner: 'enemy' }]);
+      }
+      return;
+    }
+
+    this.audio.play('end_turn');
+    const evs = this.engine.endTurn(viewSide);
+    const hasVoidStrike = evs.some(ev => ev.type === 'void_entity_strike');
+    if (hasVoidStrike && this.engine.phase === 'ended') {
+      this.delayEndModalUntil = Date.now() + 2400;
+    }
+
+    if (this.engine.local2P) {
+      if (this.engine.phase === 'playing') this.local2PHandoff = true;
+      this.render();
+      this.playVisualEvents(evs);
+      return;
+    }
+
+    this.render();
+    this.playVisualEvents(evs);
+
+    if (this.engine.phase === 'playing' && this.engine.activeSide === 'enemy') {
+      if (hasVoidStrike) await sleep(2250);
+      await this.runEnemyAiLoop(this.matchToken);
+    }
+  }
+
+  async runEnemyAiLoop(token) {
+    this.aiRunning = true;
+    this.showTurnBanner('상대의 턴!', `${this.engine.players.enemy.heroName}이(가) 생각 중...`);
+    await sleep(650);
+
+    let safety = 0;
+    while (token === this.matchToken && this.engine.phase === 'playing' && this.engine.activeSide === 'enemy' && safety++ < 25) {
+      const action = this.engine.getNextAiAction();
+      if (!action || action.kind === 'end_turn') break;
+
+      let evs = [];
+      if (action.kind === 'play_card') {
+        const card = this.engine.players.enemy.hand.find(c => c.uid === action.cardUid);
+        this.audio.play(card?.rarity === 'legendary' ? 'legendary' : card?.type === 'spell' ? 'spell_cast' : 'card_slam');
+        evs = this.engine.playCard('enemy', action.cardUid, action.target);
+      } else if (action.kind === 'attack') {
+        this.audio.play('attack_hit');
+        evs = this.engine.performAttack('enemy', action.attackerRef, action.target);
+      } else if (action.kind === 'hero_power') {
+        this.audio.play('spell_cast');
+        evs = this.engine.useHeroPower('enemy', action.target);
+      } else if (action.kind === 'activate_location') {
+        this.audio.play('spell_cast');
+        evs = this.engine.activateLocation('enemy', action.locUid);
+      } else if (action.kind === 'use_titan') {
+        this.audio.play('legendary');
+        evs = this.engine.useTitanAbility('enemy', action.minionUid, action.abilityId);
+      } else if (action.kind === 'forge_card') {
+        this.audio.play('armor');
+        evs = this.engine.forgeCard('enemy', action.cardUid);
+      }
+      this.render();
+      this.playVisualEvents(evs);
+      if (this.engine.phase === 'ended') break;
+      await sleep(620);
+    }
+
+    if (token !== this.matchToken) return;
+    if (this.engine.phase === 'playing' && this.engine.activeSide === 'enemy') {
+      const endEvs = this.engine.endTurn('enemy');
+      const hasVoidStrike = endEvs.some(ev => ev.type === 'void_entity_strike');
+      if (hasVoidStrike && this.engine.phase === 'ended') {
+        this.delayEndModalUntil = Date.now() + 2400;
+      }
+      this.aiRunning = false;
+      this.render();
+      this.playVisualEvents(endEvs);
+      if (this.engine.phase === 'playing') {
+        this.audio.play('card_draw');
+        if (!hasVoidStrike) {
+          this.showTurnBanner(`내 턴! (마나 ${this.engine.players.player.mana})`, '새로운 카드를 뽑았습니다');
+        }
+      }
+    } else {
+      this.aiRunning = false;
+      this.render();
+    }
+  }
+
+  playVisualEvents(evs) {
+    if (!evs || !evs.length) return;
+    const hasVoidStrike = evs.some(ev => ev.type === 'void_entity_strike');
+    const hasHemoKill = evs.some(ev => ev.type === 'hemorrhage' && ev.executed);
+    const hasCinematicFinish = hasVoidStrike || hasHemoKill;
+    const gameOverEv = evs.find(ev => ev.type === 'game_over');
+
+    // Record Elo/gold immediately on game_over, and only delay modal if Void Entity or Hemorrhage Kill cinematic is playing!
+    if (gameOverEv) {
+      if (hasCinematicFinish) {
+        this.delayEndModalUntil = Date.now() + 2350;
+      }
+      if (!this.matchRecorded) {
+        this.matchRecorded = true;
+        const en = this.engine.players.enemy;
+        this.lastEloResult = this.cb.onMatchEnd?.(gameOverEv.winner, {
+          matchMode: this.currentMatchOpts?.matchMode || 'ranked',
+          brawlId: this.currentMatchOpts?.brawlId,
+          puzzleId: this.currentMatchOpts?.puzzleId,
+          raidId: this.currentMatchOpts?.raidId,
+          spireFloor: this.currentMatchOpts?.spireFloor,
+          playerClass: this.engine.players.player?.classId,
+          enemyClass: en?.classId,
+          enemyName: en?.heroName,
+          enemyElo: this.currentMatchOpts?.enemyElo,
+          turns: this.engine.turnNumber,
+          difficulty: this.engine.aiDifficulty,
+          isRankedAuto: !!this.currentMatchOpts?.isRankedAuto,
+          matchStats: { ...(this.engine.matchStats || {}) },
+          replayFrames: [...(this.engine.replayFrames || [])]
+        }) || null;
+      }
+      if (hasCinematicFinish) {
+        this.render();
+        setTimeout(() => {
+          this.audio.play(gameOverEv.winner === 'player' ? 'victory' : 'defeat');
+          this.delayEndModalUntil = 0;
+          this.render();
+        }, 2400);
+      } else {
+        this.audio.play(gameOverEv.winner === 'player' ? 'victory' : 'defeat');
+        this.render();
+      }
+    }
+
+    const table = this.root.querySelector('#hs-tabletop');
+    for (const ev of evs) {
+      if (ev.type === 'play_card' && ev.card) {
+        this.showPlayedCardSplash(ev.side, ev.card);
+        if (ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
+          this.showCinematicCutin(ev.card, ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
+        }
+        if (ev.card.type === 'spell' && ev.target) {
+          this.playSpellProjectile(ev.side, ev.card, ev.target);
+          const tp = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid);
+          this.vfx.burst('fireball', tp.x, tp.y, 24);
+        }
+      } else if (ev.type === 'titan_ability') {
+        this.audio.play('titan_ability');
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        this.vfx.beam('titan_beam', pos.x, pos.y);
+        this.vfx.shake(table, true);
+      } else if (ev.type === 'magnetic_fuse') {
+        this.audio.play('magnetic_fuse');
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        this.vfx.burst('magnetic', pos.x, pos.y, 32);
+      } else if (ev.type === 'forge_card') {
+        this.audio.play('forge_hammer');
+        this.vfx.burst('forge', window.innerWidth / 2, window.innerHeight * 0.78, 34);
+        this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.72, `⚒️ 제련 완료! [${ev.card?.name || '강화'}]`, 'buff');
+      } else if (ev.type === 'outcast_trigger') {
+        this.audio.play('outcast_proc');
+        this.vfx.burst('outcast', window.innerWidth / 2, window.innerHeight * 0.72, 22);
+      } else if (ev.type === 'attack' && ev.target) {
+        this.playAttackClash(ev.attackerSide, ev.attackerRef, ev.target);
+      } else if (ev.type === 'damage') {
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        const cls = ev.crit ? 'crit-dmg'
+          : ev.label === '🩸 출혈' ? 'bleed-dmg'
+          : (ev.label === '공허 흡수' || ev.label === '공허 관통' ? 'void-dmg' : 'dmg');
+        this.spawnFloatAt(pos.x, pos.y, ev.label ? `${ev.label} -${ev.amount}` : `-${ev.amount}`, cls);
+        this.vfx.burst(ev.crit ? 'crit' : ev.label === '🩸 출혈' ? 'hemorrhage' : 'hit', pos.x, pos.y, ev.crit ? 34 : 18);
+        if ((ev.amount >= 4 || ev.crit) && table) {
+          this.vfx.shake(table, ev.amount >= 6 || ev.crit);
+        }
+      } else if (ev.type === 'bleed_apply') {
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        this.spawnFloatAt(pos.x, pos.y - 22, `🩸 출혈 -${ev.bleedDmg}/T`, 'bleed-apply');
+        this.vfx.burst('hemorrhage', pos.x, pos.y, 16);
+      } else if (ev.type === 'crit_cast') {
+        this.audio.play('crit');
+        this.vfx.burst('crit', window.innerWidth / 2, window.innerHeight * 0.46, 38);
+        this.vfx.shake(table, true);
+        this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.44, `💥 CRITICAL! ×1.5 (${ev.cardName})`, 'crit-banner');
+        if (ev.side === 'player' && Math.random() < 0.35) {
+          const clsId = this.engine.players.enemy?.classId;
+          this.showEmoteBubble('enemy', (BOSS_BANTER[clsId] || BOSS_BANTER.default).crit);
+        }
+      } else if (ev.type === 'hemorrhage') {
+        this.showHemorrhageEffect(ev);
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        this.vfx.burst('hemorrhage', pos.x, pos.y, 44);
+        if (ev.side === 'enemy') {
+          const clsId = this.engine.players.enemy?.classId;
+          this.showEmoteBubble('enemy', (BOSS_BANTER[clsId] || BOSS_BANTER.default).hemo);
+        }
+      } else if (ev.type === 'hero_transform') {
+        this.showHeroTransformCutscene(ev);
+        this.vfx.beam('titan_beam', window.innerWidth / 2, window.innerHeight * 0.52);
+      } else if (ev.type === 'void_entity_strike') {
+        this.showVoidEntityStrike(ev);
+        this.vfx.burst('void', window.innerWidth / 2, window.innerHeight * 0.48, 48);
+      } else if (ev.type === 'heal') {
+        this.audio.play('heal');
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        this.spawnFloatAt(pos.x, pos.y, ev.reducedByBleed ? `+${ev.amount} (🩸치유½)` : `+${ev.amount}`, 'heal');
+        this.vfx.burst('heal', pos.x, pos.y, 16);
+      } else if (ev.type === 'armor') {
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.spawnFloatAt(pos.x, pos.y, `🛡 +${ev.amount}`, 'armor');
+      } else if (ev.type === 'shield_pop') {
+        this.audio.play('shield_pop');
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        this.spawnFloatAt(pos.x, pos.y, '보호막 파괴!', 'shield');
+        this.vfx.burst('shield_pop', pos.x, pos.y, 24);
+      } else if (ev.type === 'buff') {
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        this.spawnFloatAt(pos.x, pos.y, ev.text, 'buff');
+      } else if (ev.type === 'banner') {
+        this.showTurnBanner(ev.text, ev.subtext);
+      }
+    }
+  }
+
+  showCinematicCutin(card, badgeText = '✦ LEGENDARY') {
+    const old = document.querySelector('.hs-cinematic-cutin');
+    if (old) old.remove();
+    const art = customArt.resolveCardArt(card.id, card.art);
+    const el = document.createElement('div');
+    el.className = 'hs-cinematic-cutin';
+    el.innerHTML = `
+      <div class="hcc-bg"></div>
+      <img src="${art}" alt="${card.name}">
+      <div class="hcc-txt">
+        <span class="hcc-badge">${badgeText}</span>
+        <strong>${card.name}</strong>
+      </div>
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 950);
+    setTimeout(() => el.remove(), 1300);
+  }
+
+  showVoidEntityStrike(ev) {
+    this.audio.play('legendary');
+    const table = this.root.querySelector('#hs-tabletop');
+    if (table) {
+      table.classList.remove('shake');
+      void table.offsetWidth;
+      table.classList.add('shake');
+    }
+
+    const bf = this.root.querySelector('#hs-battlefield');
+    const bfRect = bf ? bf.getBoundingClientRect() : null;
+    const cx = bfRect ? bfRect.left + bfRect.width / 2 : window.innerWidth / 2;
+    const cy = bfRect ? bfRect.top + bfRect.height / 2 : window.innerHeight * 0.48;
+
+    let tgtPos = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid);
+    if (ev.target.kind === 'minion' && !this.root.querySelector(`.hs-minion[data-minion-uid="${ev.target.uid}"]`)) {
+      const row = this.root.querySelector(`#hs-board-${ev.target.side}`);
+      if (row) {
+        const rr = row.getBoundingClientRect();
+        tgtPos = { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
+      }
+    }
+
+    const artSrc = customArt.resolveCardArt('tok_void_entity', './assets/art/void_entity.jpg');
+    const stage = document.createElement('div');
+    stage.className = 'hs-void-strike-stage';
+    stage.innerHTML = `
+      <svg class="void-beam-svg" viewBox="0 0 ${window.innerWidth} ${window.innerHeight}" preserveAspectRatio="none">
+        <defs>
+          <filter id="voidGlow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <line class="void-beam-outer" x1="${cx}" y1="${cy}" x2="${tgtPos.x}" y2="${tgtPos.y}" filter="url(#voidGlow)" />
+        <line class="void-beam-core" x1="${cx}" y1="${cy}" x2="${tgtPos.x}" y2="${tgtPos.y}" />
+        <circle class="void-impact-ring" cx="${tgtPos.x}" cy="${tgtPos.y}" r="42" />
+        <circle class="void-impact-core" cx="${tgtPos.x}" cy="${tgtPos.y}" r="18" />
+      </svg>
+      <div class="void-entity-manifest" style="left:${cx}px; top:${cy}px;">
+        <div class="vem-vortex"></div>
+        <div class="vem-portrait">
+          <img src="${artSrc}" alt="공허의 생물">
+          <span class="vem-atk">⚡ ${ev.dmg}</span>
+          <span class="vem-hp">1</span>
+        </div>
+        <div class="vem-caption">
+          <strong>🌌 공허의 생물 현현!</strong>
+          <span>무작위 (1/${ev.poolSize}) → <b>${ev.targetName}</b>에게 도발·방어 관통 <em>-${ev.dmg}</em>!!</span>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(stage);
+    setTimeout(() => stage.classList.add('fade-out'), 1850);
+    setTimeout(() => stage.remove(), 2300);
+  }
+
+  showHemorrhageEffect(ev) {
+    this.audio.play(ev.executed ? 'hemorrhage_kill' : 'hemorrhage');
+    const table = this.root.querySelector('#hs-tabletop');
+    if (table) {
+      table.classList.remove('shake');
+      void table.offsetWidth;
+      table.classList.add('shake');
+    }
+
+    let pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+    if (ev.targetKind === 'minion' && !this.root.querySelector(`.hs-minion[data-minion-uid="${ev.uid}"]`)) {
+      const row = this.root.querySelector(`#hs-board-${ev.side}`);
+      if (row) {
+        const rr = row.getBoundingClientRect();
+        pos = { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
+      }
+    }
+
+    const stage = document.createElement('div');
+    stage.className = `hs-hemo-stage ${ev.executed ? 'is-exec' : ''}`;
+    const x = pos.x, y = pos.y;
+    stage.innerHTML = `
+      <svg class="hemo-slash-svg" viewBox="0 0 ${window.innerWidth} ${window.innerHeight}" preserveAspectRatio="none">
+        <defs>
+          <filter id="hemoGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <line class="hemo-slash s1" x1="${x - 135}" y1="${y - 95}" x2="${x + 135}" y2="${y + 95}" filter="url(#hemoGlow)" />
+        <line class="hemo-slash s2" x1="${x + 135}" y1="${y - 95}" x2="${x - 135}" y2="${y + 95}" filter="url(#hemoGlow)" />
+        <line class="hemo-slash-core s1" x1="${x - 130}" y1="${y - 90}" x2="${x + 130}" y2="${y + 90}" />
+        <line class="hemo-slash-core s2" x1="${x + 130}" y1="${y - 90}" x2="${x - 130}" y2="${y + 90}" />
+        <circle class="hemo-burst-ring" cx="${x}" cy="${y}" r="48" />
+        <circle class="hemo-burst-ring r2" cx="${x}" cy="${y}" r="76" />
+      </svg>
+      <div class="hemo-banner ${ev.executed ? 'exec' : ''}" style="left:${window.innerWidth / 2}px; top:${window.innerHeight * 0.42}px;">
+        <div class="hb-title">${ev.executed ? '🩸☠ 대출혈 — 즉사!!' : '🩸💥 대출혈!! (HEMORRHAGE)'}</div>
+        <div class="hb-sub">${ev.executed
+          ? `<b>${ev.targetName}</b> 과다출혈 즉사 발동!! (10% 확률 적중!)`
+          : `<b>${ev.targetName}</b> 치명 출혈 심화! (턴당 -${ev.bleedDmg} · 치유 50% 감소)`}</div>
+      </div>
+    `;
+    document.body.appendChild(stage);
+    const hold = ev.executed ? 1850 : 1250;
+    setTimeout(() => stage.classList.add('fade-out'), hold);
+    setTimeout(() => stage.remove(), hold + 420);
+  }
+
+  findTargetCenter(kind, side, uid) {
+    let el = null;
+    if (kind === 'hero') el = this.root.querySelector(`.hs-hero-portrait[data-hero-side="${side}"]`);
+    else if (uid) el = this.root.querySelector(`.hs-minion[data-minion-uid="${uid}"]`);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    return { x: window.innerWidth / 2, y: side === 'enemy' ? window.innerHeight * 0.25 : window.innerHeight * 0.72 };
+  }
+
+  spawnFloatAt(x, y, text, cls) {
+    const layer = this.root.querySelector('#hs-fx-layer');
+    if (!layer) return;
+    const el = document.createElement('div');
+    el.className = `hs-float ${cls}`;
+    el.style.left = `${x + (Math.random() - 0.5) * 28}px`;
+    el.style.top = `${y}px`;
+    el.textContent = text;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
+  showTurnBanner(title, sub = '') {
+    const el = this.root.querySelector('#hs-turn-banner');
+    if (!el) return;
+    el.innerHTML = `<div class="tb-main">${title}</div>${sub ? `<div class="tb-sub">${sub}</div>` : ''}`;
+    el.classList.remove('hidden');
+    clearTimeout(this._tbTimer);
+    this._tbTimer = setTimeout(() => el.classList.add('hidden'), 1350);
+  }
+
+  drawTargetingArrow() {
+    const svg = this.root.querySelector('#hs-arrow-svg');
+    if (!svg || !this.targeting) return;
+    const x1 = this.targeting.originX, y1 = this.targeting.originY;
+    const x2 = this.pointerPos.x, y2 = this.pointerPos.y;
+    const cx = (x1 + x2) / 2;
+    const cy = Math.min(y1, y2) - 80;
+    const col = this.targeting.mode === 'spell' ? '#4de0ff' : '#ff4055';
+    svg.innerHTML = `
+      <defs>
+        <marker id="hs-arrowhead" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto">
+          <path d="M0,1 L9,5 L0,9 Z" fill="${col}" />
+        </marker>
+      </defs>
+      <path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="12 8" stroke-linecap="round" marker-end="url(#hs-arrowhead)" />
+      <circle cx="${x2}" cy="${y2}" r="18" fill="none" stroke="${col}" stroke-width="3" opacity="0.85" />
+    `;
+  }
+
+  clearArrow() {
+    const svg = this.root.querySelector('#hs-arrow-svg');
+    if (svg) svg.innerHTML = '';
+  }
+
+  // ==================== v4.0 COMBAT JUICE: CARD SPLASH, PROJECTILES, HOVER ZOOM & EMOTES ====================
+  showPlayedCardSplash(side, card) {
+    document.querySelectorAll('.hs-played-splash').forEach(el => el.remove());
+    const wrap = document.createElement('div');
+    wrap.className = `hs-played-splash from-${side}`;
+    wrap.innerHTML = `
+      <div class="hps-tag">${side === 'enemy' ? '상대 카드 발동!' : '카드 발동!'}</div>
+      ${renderFullCardHTML(card, { playable: false, descHTML: this.engine.getDynamicCardDesc(card, side) })}
+    `;
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.classList.add('fade-out'), 1050);
+    setTimeout(() => wrap.remove(), 1450);
+  }
+
+  playAttackClash(attackerSide, attackerRef, target) {
+    const src = attackerRef.kind === 'hero'
+      ? this.findTargetCenter('hero', attackerSide)
+      : this.findTargetCenter('minion', attackerSide, attackerRef.uid);
+    const dst = this.findTargetCenter(target.kind, target.side, target.uid);
+    this.spawnProjectileLine(src, dst, '#ffae38', '#fff4cc', 440, true);
+  }
+
+  playSpellProjectile(side, card, target) {
+    const src = this.findTargetCenter('hero', side);
+    const dst = this.findTargetCenter(target.kind, target.side, target.uid);
+    const nm = (card.name || '') + (card.id || '');
+    let col = '#4de0ff', core = '#e8fbff';
+    if (card.def?.bleed > 0 || nm.includes('절개') || nm.includes('기습')) { col = '#e62244'; core = '#ffe2e8'; }
+    else if (nm.includes('화염') || nm.includes('불') || nm.includes('fire') || nm.includes('pyro')) { col = '#ff6a22'; core = '#fff0b8'; }
+    else if (nm.includes('공허') || nm.includes('황천') || nm.includes('void')) { col = '#b84dff'; core = '#f5ddff'; }
+    else if (nm.includes('신성') || nm.includes('축복') || nm.includes('holy')) { col = '#ffd85e'; core = '#fffbe0'; }
+    this.spawnProjectileLine(src, dst, col, core, 520, false);
+  }
+
+  spawnProjectileLine(src, dst, outerCol, coreCol, durationMs = 460, isSlash = false) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'hs-proj-svg');
+    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    svg.innerHTML = `
+      <line class="proj-outer" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${outerCol}" stroke-width="${isSlash ? 10 : 14}" stroke-linecap="round" />
+      <line class="proj-core" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${coreCol}" stroke-width="${isSlash ? 4 : 5}" stroke-linecap="round" />
+      <circle class="proj-impact" cx="${dst.x}" cy="${dst.y}" r="${isSlash ? 28 : 34}" stroke="${outerCol}" fill="none" stroke-width="4" />
+    `;
+    document.body.appendChild(svg);
+    setTimeout(() => svg.remove(), durationMs);
+  }
+
+  showHeroTransformCutscene(ev) {
+    this.audio.play('hero_transform');
+    const table = this.root.querySelector('#hs-tabletop');
+    if (table) {
+      table.classList.remove('shake');
+      void table.offsetWidth;
+      table.classList.add('shake');
+    }
+    const c = ev.card;
+    const artSrc = customArt.resolveCardArt(c.id, c.art);
+    const stage = document.createElement('div');
+    stage.className = 'hs-hero-tf-stage';
+    stage.innerHTML = `
+      <div class="htf-card">
+        <div class="htf-ring"></div>
+        <img src="${artSrc}" alt="${c.name}">
+        <div class="htf-caption">
+          <span class="htf-kicker">👑 LEGENDARY HERO AWAKENING</span>
+          <strong>${c.name}</strong>
+          <small>방어도 +${ev.armorGain} · 강화 영웅 능력 [${c.def?.heroPower?.name || ''}] 개방!</small>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(stage);
+    setTimeout(() => stage.classList.add('fade-out'), 1550);
+    setTimeout(() => stage.remove(), 1980);
+  }
+
+  showEmoteBubble(side, text) {
+    this.audio.play('emote');
+    document.querySelectorAll(`.hs-emote-bubble.side-${side}`).forEach(el => el.remove());
+    const pos = this.findTargetCenter('hero', side);
+    const b = document.createElement('div');
+    b.className = `hs-emote-bubble side-${side}`;
+    b.style.left = `${Math.min(window.innerWidth - 170, Math.max(150, pos.x + (side === 'enemy' ? 120 : 120)))}px`;
+    b.style.top = `${pos.y + (side === 'enemy' ? 12 : -26)}px`;
+    b.textContent = text;
+    document.body.appendChild(b);
+    setTimeout(() => b.classList.add('fade-out'), 2100);
+    setTimeout(() => b.remove(), 2550);
+  }
+
+  bindHoverInspector() {
+    this.hideHoverInspector();
+    const bindTarget = (el, getModel) => {
+      el.addEventListener('mouseenter', () => {
+        clearTimeout(this._hoverTimer);
+        this._hoverTimer = setTimeout(() => {
+          if (this.targeting) return;
+          const model = getModel();
+          if (model) this.showHoverInspector(el, model.card, model.keywords, model.extraNote);
+        }, 160);
+      });
+      el.addEventListener('mouseleave', () => this.hideHoverInspector());
+      el.addEventListener('pointerdown', () => this.hideHoverInspector());
+    };
+
+    this.root.querySelectorAll('.hs-minion').forEach(el => {
+      bindTarget(el, () => {
+        const side = el.dataset.side;
+        const uid = el.dataset.minionUid;
+        const m = this.engine.players[side]?.board.find(x => x.uid === uid);
+        if (!m) return null;
+        const def = m.def || CARDS[m.id] || m;
+        const card = {
+          id: m.id, name: m.name, classId: def.classId || 'neutral', type: m.isLocation ? 'location' : 'minion',
+          rarity: m.rarity || def.rarity || 'common', cost: m.cost ?? def.cost ?? 1, baseCost: def.cost ?? m.cost ?? 1,
+          atk: m.atk, hp: m.hp, dur: m.dur, art: m.art, desc: def.desc || '', keywords: def.keywords || [], bleed: m.bleed || 0, def
+        };
+        const kws = [];
+        if (m.isLocation) kws.push('location');
+        if (m.taunt) kws.push('taunt');
+        if (m.divineShield) kws.push('divineShield');
+        if (m.charge) kws.push('charge');
+        if (m.rush) kws.push('rush');
+        if (m.windfury) kws.push('windfury');
+        if (m.lifesteal) kws.push('lifesteal');
+        if (m.poisonous) kws.push('poisonous');
+        if (m.stealth) kws.push('stealth');
+        if (m.reflect) kws.push('reflect');
+        if (m.reborn) kws.push('reborn');
+        if (m.spellburst) kws.push('spellburst');
+        if (def.colossalTokens?.length) kws.push('colossal');
+        if (def.tradeable) kws.push('tradeable');
+        if (m.critical) kws.push('critical');
+        if (m.bleed > 0 || (m.bleedTurns > 0 && m.bleedDmg > 0)) kws.push('bleed');
+        if (m.deathrattle) kws.push('deathrattle');
+        if (m.spellDamage > 0) kws.push('spellDamage');
+        if (m.frozen) kws.push('frozen');
+        const note = m.isLocation
+          ? `🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`
+          : (m.bleedTurns > 0 && m.bleedDmg > 0 ? `🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)` : '');
+        return { card, keywords: kws, extraNote: note };
+      });
+    });
+
+    this.root.querySelectorAll('.hs-weapon-medallion').forEach(el => {
+      bindTarget(el, () => {
+        const isEn = !!el.closest('.enemy');
+        const side = isEn ? 'enemy' : 'player';
+        const w = this.engine.players[side]?.weapon;
+        if (!w) return null;
+        const def = CARDS[w.id] || {};
+        const card = {
+          id: w.id || 'weapon', name: w.name, classId: def.classId || 'neutral', type: 'weapon',
+          rarity: def.rarity || 'rare', cost: def.cost ?? 3, baseCost: def.cost ?? 3,
+          atk: w.atk, dur: w.dur, art: w.art, desc: def.desc || '', keywords: w.critical ? ['critical'] : [], bleed: w.bleed || 0, def
+        };
+        const kws = [];
+        if (w.critical) kws.push('critical');
+        if (w.bleed > 0) kws.push('bleed');
+        return { card, keywords: kws, extraNote: '' };
+      });
+    });
+  }
+
+  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '') {
+    this.hideHoverInspector();
+    const rect = anchorEl.getBoundingClientRect();
+    const showRight = rect.left < window.innerWidth * 0.56;
+    const panel = document.createElement('div');
+    panel.className = 'hs-hover-inspector';
+    panel.style.top = `${Math.max(70, Math.min(window.innerHeight - 280, rect.top - 40))}px`;
+    if (showRight) panel.style.left = `${Math.min(window.innerWidth - 360, rect.right + 16)}px`;
+    else panel.style.left = `${Math.max(14, rect.left - 330)}px`;
+
+    const uniqueKws = [...new Set(kwKeys)].filter(k => KEYWORD_GLOSSARY[k]).slice(0, 5);
+    panel.innerHTML = `
+      <div class="hhi-card-wrap">${renderFullCardHTML(card, { playable: false })}</div>
+      ${(uniqueKws.length || extraNote) ? `
+        <div class="hhi-glossary">
+          ${extraNote ? `<div class="hhi-note">${extraNote}</div>` : ''}
+          ${uniqueKws.map(k => `<div class="hhi-kw"><b>${KEYWORD_GLOSSARY[k].name}</b><span>${KEYWORD_GLOSSARY[k].desc}</span></div>`).join('')}
+        </div>
+      ` : ''}
+    `;
+    document.body.appendChild(panel);
+    this._hoverEl = panel;
+  }
+
+  hideHoverInspector() {
+    clearTimeout(this._hoverTimer);
+    if (this._hoverEl) {
+      this._hoverEl.remove();
+      this._hoverEl = null;
+    }
+  }
+
+  runAiCoach() {
+    const viewSide = this.getActiveViewSide();
+    const e = this.engine;
+    if (e.phase !== 'playing' || e.activeSide !== viewSide || this.aiRunning) return;
+    this.audio.play('emote');
+    e._planCache = null;
+    const act = e.getBeamSearchAction(viewSide, 8, 'expectimax');
+    const me = e.players[viewSide];
+
+    const fmtTarget = (tgt) => {
+      if (!tgt) return '';
+      if (tgt.kind === 'hero') return ` → ${e.players[tgt.side]?.heroName || '영웅'}`;
+      const m = e.players[tgt.side]?.board.find(x => x.uid === tgt.uid);
+      return m ? ` → [${m.name}]` : '';
+    };
+
+    if (!act || act.kind === 'end_turn') {
+      this.coachSuggestion = { text: '⏭ 추가 이득 수 없음 — 지금 턴 종료가 최선입니다!', highlightUid: null };
+    } else if (act.kind === 'play_card') {
+      const c = me.hand.find(x => x.uid === act.cardUid);
+      this.coachSuggestion = { text: `🃏 [${c?.name || '카드'}] 사용${fmtTarget(act.target)} (1.5-Ply 기대 승률 최선!)`, highlightUid: act.cardUid };
+    } else if (act.kind === 'attack') {
+      const atkName = act.attackerRef.kind === 'hero'
+        ? me.heroName
+        : (me.board.find(x => x.uid === act.attackerRef.uid)?.name || '하수인');
+      this.coachSuggestion = { text: `⚔ [${atkName}] 공격${fmtTarget(act.target)}`, highlightUid: act.attackerRef.uid || null };
+    } else if (act.kind === 'activate_location') {
+      const loc = me.board.find(x => x.uid === act.locUid);
+      this.coachSuggestion = { text: `🏛️ 장소 [${loc?.name || '장소'}] 클릭 발동!`, highlightUid: act.locUid };
+    } else if (act.kind === 'use_titan') {
+      const tm = me.board.find(x => x.uid === act.minionUid);
+      const ab = tm?.titanAbilities?.find(a => a.id === act.abilityId);
+      this.coachSuggestion = { text: `⚜️ 티탄 [${tm?.name || '티탄'}] 클릭 → 권능 [${ab?.name || ''}] 발동!`, highlightUid: act.minionUid };
+    } else if (act.kind === 'forge_card') {
+      const fc = me.hand.find(x => x.uid === act.cardUid);
+      this.coachSuggestion = { text: `⚒️ [${fc?.name || '카드'}]의 [⚒️ 2코 제련] 버튼 클릭 (또는 우클릭)!`, highlightUid: act.cardUid };
+    } else if (act.kind === 'hero_power') {
+      const hp = e.getHeroPower(viewSide);
+      this.coachSuggestion = { text: `👑 영웅 능력 [${hp?.name || ''}] 사용${fmtTarget(act.target)}`, highlightUid: null };
+    }
+    this.render();
+  }
+}

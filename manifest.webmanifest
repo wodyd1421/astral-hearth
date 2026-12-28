@@ -1,0 +1,27 @@
+{
+  "name": "ASTRAL HEARTH — 별빛 여관의 하스스톤",
+  "short_name": "ASTRAL HEARTH",
+  "description": "11개 직업, 845장 카드, 10개 게임 모드(전장·토너먼트·던전·투기장·퍼즐·아콘 레이드)를 오프라인에서도 즐길 수 있는 전략 카드 게임",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120b06",
+  "theme_color": "#120b06",
+  "lang": "ko",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
