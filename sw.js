@@ -1,11 +1,12 @@
-// ASTRAL HEARTH PWA Service Worker (v10.1.0 ARCANE GRIMOIRE 100 — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1010';
+// ASTRAL HEARTH PWA Service Worker (v10.2.0 SHADOWS & SECRETS — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1020';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1010',
-  './src/main.js?v=1010',
+  './styles/hearth.css?v=1020',
+  './src/main.js?v=1020',
+  './src/data/shadowsSecrets60.js',
   './src/data/grimoireSpells100.js',
   './src/data/cosmos300_batchA.js',
   './src/data/cosmos300_batchB.js',

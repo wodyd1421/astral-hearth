@@ -17,6 +17,7 @@ import { COSMOS300_BATCH_B } from './cosmos300_batchB.js';
 import { COSMOS300_BATCH_C } from './cosmos300_batchC.js';
 import { COSMOS300_BATCH_D } from './cosmos300_batchD.js';
 import { GRIMOIRE_SPELLS_100 } from './grimoireSpells100.js';
+import { SHADOWS_SECRETS_60 } from './shadowsSecrets60.js';
 
 export const CLASSES = {
   mage: {
@@ -523,7 +524,7 @@ export const CARDS = {
 
 // Merge 11 Playable Classes, Tokens, Expansion Cards, Hero Cards, Season I, Twilight 60, Low-Cost Legendaries & Demon Hunter!
 Object.assign(CLASSES, EXPANSION_CLASSES, DEATHKNIGHT_CLASS, DEMONHUNTER_CLASS);
-Object.assign(CARDS, EXPANSION_TOKENS, MEGA_TOKENS, HERO_CARD_TOKENS, SEASON1_TOKENS, DEMONHUNTER_TOKENS, EXPEDITION_TOKENS, GREAT_DARK_TOKENS, EXPANSION_CARDS, MEGA_EXPANSION_CARDS, HERO_CARDS, SEASON1_CARDS, TWILIGHT_EXPANSION_60, LOW_COST_LEGENDARIES_30, LOW_COST_LEGENDARIES_WAVE2, DEMONHUNTER_CARDS, TITAN_CARDS, MECHANICS_V7_CARDS, TITAN_WAR_EXPANSION_80, EXPEDITION_TREASURES, EXPEDITION_EXPANSION_70, GREAT_DARK_EXPANSION_70, COSMOS300_BATCH_A, COSMOS300_BATCH_B, COSMOS300_BATCH_C, COSMOS300_BATCH_D, GRIMOIRE_SPELLS_100);
+Object.assign(CARDS, EXPANSION_TOKENS, MEGA_TOKENS, HERO_CARD_TOKENS, SEASON1_TOKENS, DEMONHUNTER_TOKENS, EXPEDITION_TOKENS, GREAT_DARK_TOKENS, EXPANSION_CARDS, MEGA_EXPANSION_CARDS, HERO_CARDS, SEASON1_CARDS, TWILIGHT_EXPANSION_60, LOW_COST_LEGENDARIES_30, LOW_COST_LEGENDARIES_WAVE2, DEMONHUNTER_CARDS, TITAN_CARDS, MECHANICS_V7_CARDS, TITAN_WAR_EXPANSION_80, EXPEDITION_TREASURES, EXPEDITION_EXPANSION_70, GREAT_DARK_EXPANSION_70, COSMOS300_BATCH_A, COSMOS300_BATCH_B, COSMOS300_BATCH_C, COSMOS300_BATCH_D, GRIMOIRE_SPELLS_100, SHADOWS_SECRETS_60);
 
 // Retrofit mech, undead, elemental tribes onto iconic existing cards!
 for (const [tr, ids] of Object.entries(MECHANICS_V7_TRIBE_RETROFIT)) {
@@ -845,7 +846,7 @@ function injectExpansionVariety(deck, classId, swapCount, allowLegendaries = tru
   const isBoss = classId === 'boss_lich';
   const pool = COLLECTIBLE_CARDS.filter(c => {
     if (c.uncollectible || EXODIA_SOLO_SKIP.has(c.id)) return false;
-    if (isBoss && (c.set === 'great_dark' || c.set === 'cosmos300' || c.set === 'grimoire100')) return false;
+    if (isBoss && (c.set === 'great_dark' || c.set === 'cosmos300' || c.set === 'grimoire100' || c.set === 'shadows60')) return false;
     if (!isBoss && c.classId !== classId && c.classId !== 'neutral') return false;
     if (!allowLegendaries && (c.rarity === 'legendary' || c.rarity === 'epic')) return false;
     return c.isExpansion || c.isCustomForged;

@@ -1,0 +1,380 @@
+// ASTRAL HEARTH v10.2.0 — SHADOWS & SECRETS (60 Cards)
+// 15 Brand-New Secrets (with dedicated engine triggers!) + 24 Legendary Spells + 21 Outcast Cards = 60 Cards
+
+const A = {
+  fireball: './assets/art/card_fireball.jpg',
+  excalibur: './assets/art/card_excalibur.jpg',
+  sacrifice: './assets/art/card_human_sacrifice.jpg',
+  glaive: './assets/art/card_outcast_glaive.jpg',
+  twilight: './assets/art/card_twilight_god.jpg',
+  paladin: './assets/art/card_paladin.jpg',
+  axe: './assets/art/card_axe.jpg',
+  dragon: './assets/art/card_dragon.jpg',
+  starfall: './assets/art/quest_starfall.jpg',
+  lcAstral: './assets/art/lc_astral_edge.jpg',
+  lcFrozen: './assets/art/lc_frozen_oath.jpg',
+  lcStar: './assets/art/lc_star_symphony.jpg',
+  lcVoid: './assets/art/lc_void_eclipse.jpg',
+  voidEnt: './assets/art/void_entity.jpg',
+  sanctum: './assets/art/loc_sanctum.jpg',
+  citadel: './assets/art/loc_citadel.jpg',
+  blackTemple: './assets/art/loc_black_temple.jpg',
+  solarFlare: './assets/art/hs_solar_flare.jpg',
+  meteor: './assets/art/hs_meteor_storm.jpg',
+  supernova: './assets/art/hs_supernova.jpg',
+  nebula: './assets/art/hs_nebula.jpg',
+  quasar: './assets/art/hs_quasar.jpg',
+  blackHole: './assets/art/hs_black_hole.jpg',
+  ceaseless: './assets/art/hs_ceaseless.jpg',
+  celestialAura: './assets/art/hs_celestial_aura.jpg',
+  airlock: './assets/art/hs_airlock_breach.jpg',
+  baitedArrow: './assets/art/hs_baited_arrow.jpg',
+  grav: './assets/art/hs_grav_displacer.jpg',
+  pocketDim: './assets/art/hs_pocket_dim.jpg',
+  cloakfield: './assets/art/hs_shatari_cloakfield.jpg',
+  reactor: './assets/art/hs_starlight_reactor.jpg',
+  schematic: './assets/art/hs_starship_schematic.jpg',
+  soulSpire: './assets/art/hs_soulbound_spire.jpg',
+  dimCore: './assets/art/hs_dimensional_core.jpg',
+  anima: './assets/art/hs_anima_extractor.jpg',
+  felfire: './assets/art/hs_felfire_thrusters.jpg',
+  felBattery: './assets/art/hs_felfused_battery.jpg',
+  yrel: './assets/art/hs_yrel_beacon.jpg',
+  kure: './assets/art/hs_kure_light.jpg',
+  oracle: './assets/art/hs_ethereal_oracle.jpg',
+  saruun: './assets/art/hs_saruun.jpg',
+  redGiant: './assets/art/hs_red_giant.jpg',
+  shattershard: './assets/art/hs_shattershard_turret.jpg',
+  starslicer: './assets/art/hs_starslicer.jpg',
+  remornia: './assets/art/hs_remornia.jpg',
+  sulthraze: './assets/art/hs_sulthraze.jpg',
+  xortoth: './assets/art/hs_xortoth.jpg',
+  velen: './assets/art/hs_velen.jpg',
+  nobundo: './assets/art/hs_nobundo.jpg',
+  maladaar: './assets/art/hs_maladaar.jpg',
+  lumia: './assets/art/hs_lumia.jpg',
+  kara: './assets/art/hs_kara_star.jpg',
+  akama: './assets/art/hs_akama.jpg',
+  dirdra: './assets/art/hs_dirdra.jpg',
+  kiljaeden: './assets/art/hs_kiljaeden.jpg',
+  archimonde: './assets/art/hs_archimonde.jpg',
+  denathrius: './assets/art/hs_denathrius.jpg',
+  renathal: './assets/art/hs_renathal.jpg',
+  specimen: './assets/art/hs_specimen_claw.jpg',
+  dkMage: './assets/art/dk_mage.jpg',
+  dkPaladin: './assets/art/dk_paladin.jpg',
+  dkHunter: './assets/art/dk_hunter.jpg',
+  dkWarrior: './assets/art/dk_warrior.jpg',
+  dkWarlock: './assets/art/dk_warlock.jpg',
+  dkRogue: './assets/art/dk_rogue.jpg',
+  dkPriest: './assets/art/dk_priest.jpg',
+  dkDruid: './assets/art/dk_druid.jpg',
+  dkShaman: './assets/art/dk_shaman.jpg',
+  dkDh: './assets/art/dk_demonhunter.jpg',
+  heroDk: './assets/art/hero_dk_class.jpg',
+  heroDh: './assets/art/hero_dh_class.jpg',
+  titanNorg: './assets/art/titan_norgannon.jpg',
+  titanAmitus: './assets/art/titan_amitus.jpg',
+  titanEonar: './assets/art/titan_eonar.jpg',
+  titanKhaz: './assets/art/titan_khazgoroth.jpg',
+  titanSarg: './assets/art/titan_sargeras.jpg',
+  raidHelios: './assets/art/raid_helios.jpg',
+  raidLeviathan: './assets/art/raid_leviathan_empress.jpg'
+};
+
+const SEC = (id, name, classId, rarity, cost, artKey, secretId, desc, extra = {}) => ({
+  id, name, classId, type: 'spell', rarity, cost,
+  art: A[artKey] || A.cloakfield,
+  isSecret: true,
+  desc: `<b>비밀:</b> ${desc}`,
+  effect: { type: 'secret', secretId },
+  isExpansion: true, set: 'shadows60', ...extra
+});
+
+const LSP = (id, name, classId, cost, artKey, desc, effect, extra = {}) => ({
+  id, name, classId, type: 'spell', rarity: 'legendary', cost,
+  art: A[artKey] || A.supernova, desc, effect,
+  isExpansion: true, set: 'shadows60', ...extra
+});
+
+const OSP = (id, name, classId, rarity, cost, artKey, desc, effect, outcast, extra = {}) => ({
+  id, name, classId, type: 'spell', rarity, cost,
+  art: A[artKey] || A.felfire, desc, effect, outcast,
+  isExpansion: true, set: 'shadows60', ...extra
+});
+
+const OMN = (id, name, classId, rarity, cost, atk, hp, artKey, desc, outcast, extra = {}) => ({
+  id, name, classId, type: 'minion', rarity, cost, atk, hp,
+  art: A[artKey] || A.heroDh, desc, outcast,
+  isExpansion: true, set: 'shadows60', ...extra
+});
+
+const OWP = (id, name, classId, rarity, cost, atk, dur, artKey, desc, outcast, extra = {}) => ({
+  id, name, classId, type: 'weapon', rarity, cost, atk, dur,
+  art: A[artKey] || A.glaive, desc, outcast,
+  isExpansion: true, set: 'shadows60', ...extra
+});
+
+const LIST = [
+  // ==================== PART A: 15 BRAND-NEW SECRETS (All real engine triggers!) ====================
+  SEC('ss60_sec01', '증발의 화염진', 'mage', 'rare', 3, 'fireball', 'vaporize',
+    '적 하수인이 내 영웅을 공격할 때, 그 하수인을 즉시 처치합니다!'),
+  SEC('ss60_sec02', '만년설 얼음 보호막', 'mage', 'common', 3, 'lcFrozen', 'ice_barrier',
+    '내 영웅이 공격받을 때, 방어도를 +8 얻습니다!'),
+  SEC('ss60_sec03', '주문 복사 결계', 'mage', 'epic', 3, 'oracle', 'spellbender_ward',
+    '상대가 주문을 시전할 때, 그 주문의 복사본을 내 손으로 가져오고(비용 -2) 방어도 +3을 얻습니다!'),
+  SEC('ss60_sec04', '양 변이 물약', 'mage', 'rare', 3, 'pocketDim', 'potion_of_polymorph',
+    '상대가 하수인을 낼 때, 그 하수인을 1/1 양으로 변이시킵니다!'),
+
+  SEC('ss60_sec05', '성전의 복수', 'paladin', 'common', 1, 'paladin', 'avenge',
+    '상대 턴에 아군 하수인이 죽을 때, 남아있는 아군 하수인에게 +3/+2와 <b>천상의 보호막</b>을 부여합니다!'),
+  SEC('ss60_sec06', '이럴 수가! (성광 역전)', 'paladin', 'epic', 1, 'yrel', 'oh_my_yogg',
+    '상대가 주문을 시전할 때, 적 영웅에게 피해 3을 주고 모든 아군 하수인에게 +1/+1을 부여합니다!'),
+  SEC('ss60_sec07', '천상의 구원', 'paladin', 'rare', 1, 'kure', 'redemption',
+    '상대 턴에 아군 하수인이 죽을 때, 생명력 1과 <b>천상의 보호막</b>으로 즉시 부활시킵니다!'),
+
+  SEC('ss60_sec08', '정밀 저격 사격', 'hunter', 'common', 2, 'baitedArrow', 'snipe',
+    '상대가 하수인을 낼 때, 그 하수인에게 피해를 4 줍니다!'),
+  SEC('ss60_sec09', '그림자 표범 마술', 'hunter', 'rare', 2, 'dkHunter', 'cat_trick',
+    '상대가 주문을 시전할 때, <b>은신</b>을 가진 4/2 표범을 소환합니다!'),
+  SEC('ss60_sec10', '맹독 뱀 함정', 'hunter', 'rare', 2, 'specimen', 'venomstrike_trap',
+    '아군 하수인이 공격받을 때, 2/3 <b>독성</b> 맹독 뱀을 소환합니다!'),
+
+  SEC('ss60_sec11', '암시장 표절술', 'rogue', 'common', 2, 'cloakfield', 'plagiarize',
+    '상대가 주문을 시전할 때, 상대 직업 카드 2장을 내 손으로 가져옵니다(비용 -1)!'),
+  SEC('ss60_sec12', '환영 기만술', 'rogue', 'rare', 2, 'grav', 'bamboozle',
+    '아군 하수인이 공격받을 때, 그 하수인에게 +3/+3과 <b>천상의 보호막</b>을 부여합니다!'),
+  SEC('ss60_sec13', '회피의 그림자 장막', 'rogue', 'epic', 2, 'lcVoid', 'evasion_veil',
+    '상대 턴에 내 영웅이 피해를 입을 때, 이번 턴 동안 <b>면역</b>이 되고 카드 1장을 뽑습니다!'),
+
+  SEC('ss60_sec14', '지옥 인장 함정', 'demonhunter', 'epic', 2, 'felfire', 'fel_sigil_trap',
+    '상대가 하수인을 낼 때, 모든 적 하수인에게 피해를 2 주고 내 영웅에게 공격력 +2를 부여합니다!'),
+  SEC('ss60_sec15', '성계 반사 결계 Ω', 'neutral', 'legendary', 2, 'celestialAura', 'astral_mirror_ward',
+    '내 영웅이 공격받을 때, 방어도 +6을 얻고 공격자에게 피해 4를 반사합니다!'),
+
+  // ==================== PART B: 24 BRAND-NEW LEGENDARY SPELLS (2 per Class x 11 + 2 Neutral) ====================
+  // Mage (2)
+  LSP('ss60_ls_m1', '시간왜곡의 서막 Ω', 'mage', 2, 'quasar',
+    '마법사 주문을 <b>발견</b>합니다(비용 -3)! 🎵 <b>피날레:</b> 카드 1장 드로우 & 방어도 +4!',
+    { type: 'discover', pool: 'mage_spell', costReduce: 3 },
+    { finale: { draw: 1, gainArmor: 4 } }),
+  LSP('ss60_ls_m2', '은하 종말 유성우 Ω', 'mage', 8, 'meteor',
+    '<b class="kw-crit">치명</b>. 모든 적에게 피해 $6! 🩸 <b>주입 (3):</b> 모든 적에게 피해 $9!',
+    { type: 'aoe_all_enemies', amount: 6 },
+    {
+      keywords: ['critical'],
+      infuse: {
+        need: 3, name: '은하 종말 유성우 (주입)',
+        desc: '✨ <b>주입 완료!</b> <b class="kw-crit">치명</b>. 모든 적에게 피해를 $9 줍니다!',
+        effect: { type: 'aoe_all_enemies', amount: 9 }
+      }
+    }),
+
+  // Paladin (2)
+  LSP('ss60_ls_p1', '성광 소명서 Ω', 'paladin', 2, 'lumia',
+    '내 손의 모든 하수인 +3/+3! 🎵 <b>피날레:</b> 카드 2장 드로우!',
+    { type: 'buff_hand_all', atk: 3, hp: 3 },
+    { finale: { draw: 2 } }),
+  LSP('ss60_ls_p2', '태양왕의 성전 심판 Ω', 'paladin', 7, 'raidHelios',
+    '<b class="kw-crit">치명</b>. 5/3 전설 성검 장착 & 방어도 +12! 🎵 <b>피날레:</b> 모든 아군 +2/+2!',
+    { type: 'equip_weapon_and_armor', name: '태양왕의 성검', atk: 5, dur: 3, armor: 12, onAttackHeal: 4, critical: true },
+    { keywords: ['critical'], finale: { buffAll: { atk: 2, hp: 2 } } }),
+
+  // Hunter (2)
+  LSP('ss60_ls_h1', '별사냥꾼의 필살 화살 Ω', 'hunter', 2, 'baitedArrow',
+    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 대상에게 피해 $4 & 적 영웅 추가 피해 $2! 💥 <b>압살:</b> 카드 2장 드로우!',
+    { type: 'damage_and_face', amount: 4, face: 2 },
+    { needsTarget: true, targetFilter: 'any', keywords: ['critical', 'bleed'], bleed: 3, overkill: { type: 'draw', amount: 2 } }),
+  LSP('ss60_ls_h2', '야생 군주의 대사냥 Ω', 'hunter', 6, 'starslicer',
+    '모든 적 하수인 피해 $4 & 카드 3장 드로우! 💥 <b>압살:</b> 적 영웅 피해 5!',
+    { type: 'aoe_draw', amount: 4, draw: 3 },
+    { overkill: { type: 'dmg_enemy_hero', amount: 5 } }),
+
+  // Warrior (2)
+  LSP('ss60_ls_w1', '불굴의 강철 요새 Ω', 'warrior', 2, 'titanKhaz',
+    '방어도 +10 & 카드 2장 드로우! <b>⚒️ 제련 (2코):</b> 방어도 +16 & 카드 2장 드로우!',
+    { type: 'armor_draw', armor: 10, draw: 2 },
+    { forge: { cost: 2, name: '불굴의 강철 요새 (제련★)', desc: '<b>★ 제련 완료!</b> 방어도 +16 & 카드 2장 드로우!', effect: { type: 'armor_draw', armor: 16, draw: 2 } } }),
+  LSP('ss60_ls_w2', '성계 파멸 폭탄 포격 Ω', 'warrior', 6, 'airlock',
+    '상대 덱에 5피해 폭탄 5개를 매설합니다! 🎵 <b>피날레:</b> 방어도 +10 & 카드 1장 드로우!',
+    { type: 'shuffle_bombs', count: 5 },
+    { finale: { gainArmor: 10, draw: 1 } }),
+
+  // Warlock (2)
+  LSP('ss60_ls_wl1', '심연의 혈맹 계약 Ω', 'warlock', 2, 'denathrius',
+    '카드 3장 드로우(비용 -2)! 🎵 <b>피날레:</b> 내 영웅 생명력 5 회복!',
+    { type: 'draw_discount', amount: 3, discount: 2 },
+    { finale: { healHero: 5 } }),
+  LSP('ss60_ls_wl2', '킬제덴의 영혼 대재앙 Ω', 'warlock', 7, 'kiljaeden',
+    '<b class="kw-crit">치명</b>. 모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 6/6 지옥 악마 소환!',
+    { type: 'aoe_lifesteal', amount: 5 },
+    { keywords: ['critical'], overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }),
+
+  // Rogue (2)
+  LSP('ss60_ls_r1', '그림자 왕의 암살 지령 Ω', 'rogue', 1, 'akama',
+    '이번 턴 다음 주문 비용 (4) 감소! 🎵 <b>피날레:</b> 카드 2장 드로우!',
+    { type: 'next_spell_discount', amount: 4 },
+    { finale: { draw: 2 } }),
+  LSP('ss60_ls_r2', '성계 강탈자의 대절도 Ω', 'rogue', 5, 'xortoth',
+    '상대 직업 카드 4장 강탈(비용 -3)! 🎵 <b>피날레:</b> 모든 적 하수인 피해 3!',
+    { type: 'steal_cards', count: 4, costReduce: 3 },
+    { finale: { aoe: 3 } }),
+
+  // Priest (2)
+  LSP('ss60_ls_pr1', '벨렌의 빛의 계시 Ω', 'priest', 2, 'velen',
+    '내 영웅 생명력 8 회복 & 카드 2장 드로우! 🎵 <b>피날레:</b> 방어도 +5!',
+    { type: 'heal_and_draw', heal: 8, draw: 2 },
+    { finale: { gainArmor: 5 } }),
+  LSP('ss60_ls_pr2', '천사장 부활의 성가 Ω', 'priest', 7, 'sanctum',
+    '이번 대전에서 죽은 아군 하수인 4기를 즉시 부활시킵니다! 🎵 <b>피날레:</b> 모든 아군 +2/+2!',
+    { type: 'resurrect', count: 4 },
+    { finale: { buffAll: { atk: 2, hp: 2 } } }),
+
+  // Druid (2)
+  LSP('ss60_ls_d1', '에메랄드 마력 폭증 Ω', 'druid', 3, 'titanEonar',
+    '빈 마나 수정 +2 (10 초과 가능!) & 방어도 +6! 🎵 <b>피날레:</b> 카드 1장 드로우!',
+    { type: 'ramp_and_armor', mana: 2, armor: 6 },
+    { finale: { draw: 1 } }),
+  LSP('ss60_ls_d2', '성좌 숲의 대각성 Ω', 'druid', 7, 'kara',
+    '모든 아군 하수인 +4/+4, <b>도발</b> & <b>천상의 보호막</b>! 🎵 <b>피날레:</b> 방어도 +8!',
+    { type: 'buff_all_allies', atk: 4, hp: 4, taunt: true, shield: true },
+    { finale: { gainArmor: 8 } }),
+
+  // Shaman (2)
+  LSP('ss60_ls_s1', '노분도의 원소 공명 Ω', 'shaman', 2, 'nobundo',
+    '모든 아군 하수인을 +2코스트 상위 하수인으로 진화! 🎵 <b>피날레:</b> 카드 2장 드로우!',
+    { type: 'evolve_allies', step: 2 },
+    { finale: { draw: 2 } }),
+  LSP('ss60_ls_s2', '천둥 군주의 대격류 Ω', 'shaman', 7, 'saruun',
+    '<b class="kw-crit">치명</b>. 대상에게 피해 $7 및 모든 적 하수인 피해 $3! 💥 <b>압살:</b> 적 영웅 피해 6!',
+    { type: 'damage_and_aoe', amount: 7, aoe: 3 },
+    { needsTarget: true, targetFilter: 'any', keywords: ['critical'], overkill: { type: 'dmg_enemy_hero', amount: 6 } }),
+
+  // Death Knight (2)
+  LSP('ss60_ls_dk1', '말라다르의 룬 폭발 Ω', 'deathknight', 3, 'maladaar',
+    '모든 적 하수인 피해 $3 (시체 3 소모 시: 피해 $7)! 💥 <b>압살:</b> 방어도 +5!',
+    { type: 'corpse_aoe', corpseCost: 3, amount: 3, bonusAmount: 7 },
+    { overkill: { type: 'gain_armor', amount: 5 } }),
+  LSP('ss60_ls_dk2', '아이스크라운 종말 서리 Ω', 'deathknight', 8, 'citadel',
+    '<b class="kw-crit">치명</b>. 적 영웅 피해 $8, 모든 적 하수인 <b>빙결</b> & 5/5 서리고룡 소환! 🎵 <b>피날레:</b> 방어도 +8!',
+    { type: 'dk_frostwyrm_fury', amount: 8 },
+    { keywords: ['critical'], finale: { gainArmor: 8 } }),
+
+  // Demon Hunter (2)
+  LSP('ss60_ls_dh1', '지옥군주의 추방 선고 Ω', 'demonhunter', 2, 'dirdra',
+    '<b class="kw-crit">치명</b>. 카드 2장 드로우(비용 -2)! 🟣 <b>추방자:</b> 적 영웅 피해 4 & 내 영웅 공격력 +3!',
+    { type: 'draw_discount', amount: 2, discount: 2 },
+    { keywords: ['critical'], outcast: { dmgEnemyHero: 4, heroAtk: 3 } }),
+  LSP('ss60_ls_dh2', '아키몬드의 지옥 대멸망 Ω', 'demonhunter', 7, 'archimonde',
+    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 모든 적 하수인 피해 $6 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (2) 감소 & 영웅 생명력 6 회복!',
+    { type: 'aoe_and_summon', amount: 6, tokenId: 'tok_fel_demon' },
+    { keywords: ['critical', 'bleed'], bleed: 3, outcast: { costReduce: 2, healHero: 6 } }),
+
+  // Neutral (2)
+  LSP('ss60_ls_n1', '레나탈의 성계 대마도서 Ω', 'neutral', 3, 'renathal',
+    '아무 주문 카드를 <b>발견</b>합니다(비용 -3)! 🎵 <b>피날레:</b> 방어도 +6 & 카드 1장 드로우!',
+    { type: 'discover', pool: 'any_spell', costReduce: 3 },
+    { finale: { gainArmor: 6, draw: 1 } }),
+  LSP('ss60_ls_n2', '무한의 성좌 붕괴 Ω', 'neutral', 9, 'ceaseless',
+    '<b class="kw-crit">치명</b>. 적 영웅 방어 관통 피해 $12 & 방어도 +12! 🎵 <b>피날레:</b> 모든 적 하수인 피해 4!',
+    { type: 'piercing_and_armor', amount: 12, armor: 12 },
+    { keywords: ['critical'], finale: { aoe: 4 } }),
+
+  // ==================== PART C: 21 BRAND-NEW OUTCAST (추방자) CARDS ====================
+  // Demon Hunter Outcast (13: 6 Spells, 5 Minions, 2 Weapons)
+  OSP('ss60_oc01', '추방된 날개의 도약', 'demonhunter', 'common', 1, 'glaive',
+    '내 영웅 공격력 +2 & 1드로우. 🟣 <b>추방자:</b> 비용 (1) 감소 & 적 영웅 피해 2!',
+    { type: 'dh_strike_draw', atk: 2, draw: 1 },
+    { costReduce: 1, dmgEnemyHero: 2 }),
+  OSP('ss60_oc02', '지옥 추방자의 화살', 'demonhunter', 'common', 2, 'felfire',
+    '대상에게 피해 $3! 🟣 <b>추방자:</b> 모든 적 하수인 추가 피해 2!',
+    { type: 'damage', amount: 3 },
+    { aoe: 2 },
+    { needsTarget: true, targetFilter: 'any' }),
+  OSP('ss60_oc03', '황폐한 사원의 흡혈파', 'demonhunter', 'rare', 3, 'felBattery',
+    '대상에게 <b>생명력 흡수</b> 피해 $4! 🟣 <b>추방자:</b> 카드 2장 드로우!',
+    { type: 'damage_lifesteal', amount: 4 },
+    { draw: 2 },
+    { needsTarget: true, targetFilter: 'any' }),
+  OSP('ss60_oc04', '추방자의 우주선 출격령', 'demonhunter', 'rare', 3, 'schematic',
+    '🚀 내 <b>우주선</b>에 3/2 <b>속공</b> 부품 추가! 🟣 <b>추방자:</b> 비용 (1) 감소 & 카드 1장 드로우!',
+    { type: 'build_starship', name: '지옥 추적 선체', atk: 3, hp: 2, keywords: ['rush'] },
+    { costReduce: 1, draw: 1 }),
+  OSP('ss60_oc05', '공허 절단 일섬', 'demonhunter', 'epic', 4, 'blackTemple',
+    '적 하수인 1기를 즉시 처치! 🟣 <b>추방자:</b> 비용 (2) 감소 & 내 영웅 공격력 +2!',
+    { type: 'destroy' },
+    { costReduce: 2, heroAtk: 2 },
+    { needsTarget: true, targetFilter: 'enemy_minion' }),
+  OSP('ss60_oc06', '일리단의 추방 해골서', 'demonhunter', 'epic', 5, 'dkDh',
+    '카드 3장 드로우! 🟣 <b>추방자:</b> 뽑은 카드 비용 (3) 감소 & 방어도 +5!',
+    { type: 'dh_skull_draw', count: 3 },
+    { discountDrawn: 3, gainArmor: 5 }),
+
+  OMN('ss60_oc07', '추방된 일리다리 정찰병', 'demonhunter', 'common', 1, 2, 1, 'heroDh',
+    '<b>속공</b>. 🟣 <b>추방자:</b> +1/+1 & 카드 1장 드로우!',
+    { bonusAtk: 1, bonusHp: 1, draw: 1 },
+    { keywords: ['rush'] }),
+  OMN('ss60_oc08', '지옥불 추방 검귀', 'demonhunter', 'common', 2, 3, 2, 'dirdra',
+    '<b>생명력 흡수</b>. 🟣 <b>추방자:</b> +1/+2 & 내 영웅 공격력 +2!',
+    { bonusAtk: 1, bonusHp: 2, heroAtk: 2 },
+    { keywords: ['lifesteal'] }),
+  OMN('ss60_oc09', '어둠의 추방 암살자', 'demonhunter', 'rare', 3, 4, 3, 'akama',
+    '<b>속공</b>, <b class="kw-bleed">출혈 2</b>. 🟣 <b>추방자:</b> <b>은신</b> & <b class="kw-crit">치명</b> 획득!',
+    { grantStealth: true, grantCrit: true },
+    { keywords: ['rush', 'bleed'], bleed: 2 }),
+  OMN('ss60_oc10', '검은 사원 추방 지휘관', 'demonhunter', 'epic', 4, 4, 4, 'blackTemple',
+    '악마. <b>도발</b>. 🟣 <b>추방자:</b> +2/+2, 적 전체 피해 2 & 1/1 속공 일리다리 소환!',
+    { bonusAtk: 2, bonusHp: 2, aoe: 2, summonToken: 'tok_illidari_rush' },
+    { tribe: 'demon', keywords: ['taunt'] }),
+  OMN('ss60_oc11', '추방된 지옥 군주 카일 Ω', 'demonhunter', 'legendary', 5, 5, 5, 'kiljaeden',
+    '악마. <b>속공</b>, <b>생명력 흡수</b>. 🟣 <b>추방자:</b> 비용 (2) 감소, +2/+2 & 카드 2장 드로우!',
+    { costReduce: 2, bonusAtk: 2, bonusHp: 2, draw: 2 },
+    { tribe: 'demon', keywords: ['rush', 'lifesteal'] }),
+
+  OWP('ss60_oc12', '추방자의 쌍날 단검', 'demonhunter', 'rare', 2, 2, 2, 'glaive',
+    '🟣 <b>추방자:</b> 공격력 +2 & 내 영웅 생명력 3 회복!',
+    { bonusAtk: 2, healHero: 3 }),
+  OWP('ss60_oc13', '지옥 일식의 대낫 Ω', 'demonhunter', 'legendary', 4, 4, 2, 'remornia',
+    '<b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>. 🟣 <b>추방자:</b> 공격력 +2, <b class="kw-crit">치명</b> 획득 & 1드로우!',
+    { bonusAtk: 2, grantCrit: true, draw: 1 },
+    { keywords: ['lifesteal', 'bleed'], bleed: 2 }),
+
+  // Rogue Outcast (4: 2 Spells, 2 Minions)
+  OSP('ss60_oc14', '추방된 그림자 찌르기', 'rogue', 'common', 1, 'lcVoid',
+    '<b class="kw-bleed">출혈 2</b>. 대상에게 피해 $2! 🟣 <b>추방자:</b> 카드 1장 드로우 & 적 영웅 피해 2!',
+    { type: 'damage', amount: 2 },
+    { draw: 1, dmgEnemyHero: 2 },
+    { needsTarget: true, targetFilter: 'any', bleed: 2, keywords: ['bleed'] }),
+  OSP('ss60_oc15', '변방의 비술 약탈', 'rogue', 'rare', 2, 'cloakfield',
+    '상대 직업 카드 2장 강탈(비용 -1)! 🟣 <b>추방자:</b> 비용 (1) 감소 & 방어도 +3!',
+    { type: 'steal_cards', count: 2, costReduce: 1 },
+    { costReduce: 1, gainArmor: 3 }),
+  OMN('ss60_oc16', '추방된 유령 협객', 'rogue', 'rare', 2, 2, 3, 'dkRogue',
+    '<b>속공</b>. 🟣 <b>추방자:</b> +2/+1 & <b>은신</b> 획득!',
+    { bonusAtk: 2, bonusHp: 1, grantStealth: true },
+    { keywords: ['rush'] }),
+  OMN('ss60_oc17', '그림자 추방단장 베스퍼 Ω', 'rogue', 'legendary', 3, 3, 4, 'xortoth',
+    '<b class="kw-crit">치명</b>. 🟣 <b>추방자:</b> 비용 (1) 감소, +2/+2 & 카드 2장 드로우!',
+    { costReduce: 1, bonusAtk: 2, bonusHp: 2, draw: 2 },
+    { keywords: ['critical'] }),
+
+  // Neutral Outcast (4: 2 Spells, 2 Minions — lets ANY class run Outcast!)
+  OSP('ss60_oc18', '방랑자의 비전 서한', 'neutral', 'common', 2, 'oracle',
+    '카드 1장 드로우 (비용 -1)! 🟣 <b>추방자:</b> 추가 1장 드로우 & 방어도 +3!',
+    { type: 'draw_discount', amount: 1, discount: 1 },
+    { draw: 1, gainArmor: 3 }),
+  OSP('ss60_oc19', '성계 추방의 충격파', 'neutral', 'rare', 3, 'grav',
+    '모든 적 하수인에게 피해 $2! 🟣 <b>추방자:</b> 적 전체 추가 피해 1 & 1드로우!',
+    { type: 'aoe_enemies', amount: 2 },
+    { aoe: 1, draw: 1 }),
+  OMN('ss60_oc20', '성운 추방 보초병', 'neutral', 'common', 2, 2, 3, 'dimCore',
+    '<b>도발</b>. 🟣 <b>추방자:</b> +1/+2 & 방어도 +3!',
+    { bonusAtk: 1, bonusHp: 2, gainArmor: 3 },
+    { keywords: ['taunt'] }),
+  OMN('ss60_oc21', '영원의 추방자 아스트랄 Ω', 'neutral', 'legendary', 4, 4, 4, 'twilight',
+    '<b>천상의 보호막</b>, <b>속공</b>. 🟣 <b>추방자:</b> 비용 (1) 감소, +2/+2, 적 영웅 피해 3 & 영웅 생명력 3 회복!',
+    { costReduce: 1, bonusAtk: 2, bonusHp: 2, dmgEnemyHero: 3, healHero: 3 },
+    { keywords: ['divineShield', 'rush'] })
+];
+
+export const SHADOWS_SECRETS_60 = Object.fromEntries(LIST.map(c => [c.id, c]));

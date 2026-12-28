@@ -12,7 +12,23 @@ const SECRET_NAMES = {
   ambush: '그림자 매복',
   cheat_death: '구사일생',
   explosive_runes: '폭발 룬',
-  reckoning_humility: '심판의 성서'
+  reckoning_humility: '심판의 성서',
+  // v10.2.0: 15 brand-new secrets!
+  vaporize: '증발의 화염진',
+  ice_barrier: '만년설 얼음 보호막',
+  spellbender_ward: '주문 복사 결계',
+  potion_of_polymorph: '양 변이 물약',
+  avenge: '성전의 복수',
+  oh_my_yogg: '이럴 수가!',
+  redemption: '천상의 구원',
+  snipe: '정밀 저격 사격',
+  cat_trick: '그림자 표범 마술',
+  venomstrike_trap: '맹독 뱀 함정',
+  plagiarize: '암시장 표절술',
+  bamboozle: '환영 기만술',
+  evasion_veil: '회피의 그림자 장막',
+  fel_sigil_trap: '지옥 인장 함정',
+  astral_mirror_ward: '성계 반사 결계'
 };
 
 // Calibrated 10-Tier AI Skill, Beam Search & Ascension Boss Profiles (930 -> 3000 ELO)
@@ -2386,6 +2402,36 @@ export class HearthEngine {
         if (m.hp <= 0) this.resolveDeaths();
       }
 
+      // Enemy Secret: Snipe! (Hunter)
+      if (opp.secrets.includes('snipe') && m.hp > 0) {
+        this.triggerSecret(oppSide, 'snipe', `[${m.name}]에게 정밀 저격 피해 4!`);
+        this.damageMinion(side, m, 4, oppSide, false);
+        if (m.hp <= 0) this.resolveDeaths();
+      }
+
+      // Enemy Secret: Potion of Polymorph! (Mage)
+      let activeM = m;
+      if (opp.secrets.includes('potion_of_polymorph') && activeM.hp > 0) {
+        const pIdx = p.board.findIndex(x => x.uid === activeM.uid);
+        if (pIdx >= 0) {
+          const sheepCi = this.makeCardInstance('tok_sheep');
+          if (sheepCi) {
+            const sheep = this.makeMinionInstance(sheepCi, side);
+            p.board[pIdx] = sheep;
+            activeM = sheep;
+            this.triggerSecret(oppSide, 'potion_of_polymorph', `[${card.name}]이(가) 1/1 양으로 변이되었습니다!`);
+          }
+        }
+      }
+
+      // Enemy Secret: Fel Sigil Trap! (Demon Hunter)
+      if (opp.secrets.includes('fel_sigil_trap')) {
+        this.triggerSecret(oppSide, 'fel_sigil_trap', '모든 적 하수인 피해 2 & 내 영웅 공격력 +2!');
+        for (const pm of [...p.board]) { if (!pm.isLocation && !pm.dormantTurns) this.damageMinion(side, pm, 2, oppSide, false); }
+        opp.tempHeroAtk = (opp.tempHeroAtk || 0) + 2;
+        this.resolveDeaths();
+      }
+
       // Enemy Secret: Ambush!
       if (opp.secrets.includes('ambush') && opp.board.length < 7) {
         this.triggerSecret(oppSide, 'ambush', '2/3 독성 그림자 매복자가 습격합니다!');
@@ -2393,9 +2439,9 @@ export class HearthEngine {
       }
 
       // Enemy Secret: Mirror Entity!
-      if (opp.secrets.includes('mirror_entity') && opp.board.length < 7 && m.hp > 0) {
-        this.triggerSecret(oppSide, 'mirror_entity', `[${m.name}]의 복사본을 소환했습니다!`);
-        const copy = { ...m, uid: nextUid('m'), summoningSick: true, attacksLeft: 0 };
+      if (opp.secrets.includes('mirror_entity') && opp.board.length < 7 && activeM.hp > 0) {
+        this.triggerSecret(oppSide, 'mirror_entity', `[${activeM.name}]의 복사본을 소환했습니다!`);
+        const copy = { ...activeM, uid: nextUid('m'), summoningSick: true, attacksLeft: 0 };
         opp.board.push(copy);
         this.onMinionSummoned(oppSide, copy);
       }
@@ -2475,6 +2521,42 @@ export class HearthEngine {
         this.triggerSecret(oppSide, 'counterspell', `[${card.name}] 주문이 무효화되었습니다!`);
         this.addHistory(`비밀 [마법 차단] → [${card.name}] 무효화!`);
         return this.flushEvents();
+      }
+
+      // Enemy Secret: Spellbender Ward (Mage) — copies cast spell (cost -2) + armor +3
+      if (opp.secrets.includes('spellbender_ward')) {
+        this.triggerSecret(oppSide, 'spellbender_ward', `[${card.name}] 복사본 획득(비용 -2) & 방어도 +3!`);
+        this.gainArmor(oppSide, 3);
+        if (opp.hand.length < 10 && CARDS[card.id]) {
+          opp.hand.push(this.makeCardInstance(card.id, Math.max(0, (CARDS[card.id].cost || 0) - 2)));
+        }
+      }
+
+      // Enemy Secret: Oh My Yogg (Paladin) — 3 dmg to enemy hero + all friendly minions +1/+1
+      if (opp.secrets.includes('oh_my_yogg')) {
+        this.triggerSecret(oppSide, 'oh_my_yogg', '적 영웅 피해 3 & 모든 아군 하수인 +1/+1!');
+        this.damageHero(side, 3, oppSide);
+        for (const om of opp.board) {
+          if (!om.isLocation && !om.dormantTurns) { om.atk += 1; om.hp += 1; om.maxHp += 1; }
+        }
+      }
+
+      // Enemy Secret: Cat Trick (Hunter) — summon 4/2 Stealth panther
+      if (opp.secrets.includes('cat_trick') && opp.board.length < 7) {
+        this.triggerSecret(oppSide, 'cat_trick', '4/2 은신 표범을 소환합니다!');
+        const cat = this.summonToken(oppSide, 'tok_hyena');
+        if (cat) { cat.name = '그림자 표범'; cat.atk = 4; cat.hp = 2; cat.maxHp = 2; cat.stealth = true; }
+      }
+
+      // Enemy Secret: Plagiarize (Rogue) — steal 2 caster-class cards (cost -1)
+      if (opp.secrets.includes('plagiarize')) {
+        this.triggerSecret(oppSide, 'plagiarize', '상대 직업 카드 2장을 강탈합니다 (비용 -1)!');
+        const cPool = COLLECTIBLE_CARDS.filter(c => c.classId === p.classId);
+        const src = cPool.length > 0 ? cPool : COLLECTIBLE_CARDS;
+        for (let k = 0; k < 2 && opp.hand.length < 10; k++) {
+          const pick = this.isSearchSim ? src[k % src.length] : src[Math.floor(Math.random() * src.length)];
+          if (pick) opp.hand.push(this.makeCardInstance(pick.id, Math.max(0, pick.cost - 1)));
+        }
       }
 
       if (!card.def?.isQuest) this.advanceQuest(side, 'spell', 1);
@@ -4462,6 +4544,40 @@ export class HearthEngine {
 
     // Check Opponent Secrets on Attack!
     let effTarget = target;
+    if (effTarget.kind === 'hero' && opp.secrets.includes('ice_barrier')) {
+      this.triggerSecret(opp.side, 'ice_barrier', '만년설 얼음 보호막! 방어도 +8!');
+      this.gainArmor(opp.side, 8);
+    }
+    if (effTarget.kind === 'hero' && opp.secrets.includes('astral_mirror_ward')) {
+      this.triggerSecret(opp.side, 'astral_mirror_ward', '방어도 +6 & 공격자에게 반사 피해 4!');
+      this.gainArmor(opp.side, 6);
+      if (isHeroAtk) this.damageHero(attackerSide, 4, opp.side, '🪞 결계 반사');
+      else if (attackerMinion && attackerMinion.hp > 0) this.damageMinion(attackerSide, attackerMinion, 4, opp.side, false, '🪞 결계 반사');
+      this.resolveDeaths();
+      if (!isHeroAtk && (!attackerMinion || attackerMinion.hp <= 0)) {
+        this.checkGameOver();
+        return this.flushEvents();
+      }
+    }
+    if (!isHeroAtk && effTarget.kind === 'hero' && opp.secrets.includes('vaporize') && attackerMinion && attackerMinion.hp > 0) {
+      this.triggerSecret(opp.side, 'vaporize', `[${attackerMinion.name}]이(가) 화염진에 증발했습니다!`);
+      attackerMinion.hp = 0;
+      this.resolveDeaths();
+      this.checkGameOver();
+      return this.flushEvents();
+    }
+    if (effTarget.kind === 'minion' && opp.secrets.includes('venomstrike_trap') && opp.board.length < 7) {
+      this.triggerSecret(opp.side, 'venomstrike_trap', '2/3 독성 맹독 뱀이 소환되었습니다!');
+      const snk = this.summonToken(opp.side, 'tok_ambush_assassin');
+      if (snk) snk.name = '맹독 뱀';
+    }
+    if (effTarget.kind === 'minion' && opp.secrets.includes('bamboozle')) {
+      const defTarget = opp.board.find(m => m.uid === effTarget.uid);
+      if (defTarget && !defTarget.isLocation) {
+        this.triggerSecret(opp.side, 'bamboozle', `[${defTarget.name}]이(가) +3/+3 & 천상의 보호막을 얻었습니다!`);
+        defTarget.atk += 3; defTarget.hp += 3; defTarget.maxHp += 3; defTarget.divineShield = true;
+      }
+    }
     if (effTarget.kind === 'hero' && opp.secrets.includes('explosive_trap')) {
       this.triggerSecret(opp.side, 'explosive_trap', '모든 적에게 화염 피해 2!');
       this.damageHero(attackerSide, 2, opp.side);
@@ -4736,6 +4852,11 @@ export class HearthEngine {
       p.immuneThisTurn = true;
       return;
     }
+    if (side !== this.activeSide && p.secrets.includes('evasion_veil')) {
+      this.triggerSecret(side, 'evasion_veil', '피해 직후 이번 턴 면역 & 카드 1장 드로우!');
+      p.immuneThisTurn = true;
+      this.drawCard(side, false);
+    }
     if (!ignoreArmor && p.armor > 0) {
       const abs = Math.min(p.armor, rem);
       p.armor -= abs;
@@ -4834,6 +4955,26 @@ export class HearthEngine {
               if (bounced) {
                 p.hand.push(bounced);
                 this.triggerSecret(side, 'cheat_death', `[${bounced.name}]이(가) 비용 (${bounced.cost})으로 손에 돌아왔습니다!`);
+              }
+            }
+            // Secret: Redemption! (Paladin — revive with 1 HP & Divine Shield)
+            if (side !== this.activeSide && p.secrets.includes('redemption') && p.board.length < 7 && CARDS[m.id]) {
+              const rci = this.makeBouncedCardInstance(m);
+              if (rci) {
+                const rev = this.makeMinionInstance(rci, side);
+                rev.hp = 1;
+                rev.divineShield = true;
+                p.board.push(rev);
+                this.triggerSecret(side, 'redemption', `[${rev.name}]이(가) 생명력 1·천상의 보호막으로 부활했습니다!`);
+              }
+            }
+            // Secret: Avenge! (Paladin — buff another living ally +3/+2 & Divine Shield)
+            if (side !== this.activeSide && p.secrets.includes('avenge')) {
+              const survivors = p.board.filter(am => !am.isLocation && !am.dormantTurns && am.hp > 0);
+              if (survivors.length > 0) {
+                const chosen = this.isSearchSim ? survivors[0] : survivors[Math.floor(Math.random() * survivors.length)];
+                chosen.atk += 3; chosen.hp += 2; chosen.maxHp += 2; chosen.divineShield = true;
+                this.triggerSecret(side, 'avenge', `[${chosen.name}]에게 +3/+2 & 천상의 보호막 부여!`);
               }
             }
             // Reborn keyword: revives once with 1 HP!
