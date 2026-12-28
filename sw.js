@@ -1,11 +1,15 @@
-// ASTRAL HEARTH PWA Service Worker (v9.0.0 GREAT DARK BEYOND — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v900';
+// ASTRAL HEARTH PWA Service Worker (v10.0.0 COSMOS 300 — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1000';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=900',
-  './src/main.js?v=900',
+  './styles/hearth.css?v=1000',
+  './src/main.js?v=1000',
+  './src/data/cosmos300_batchA.js',
+  './src/data/cosmos300_batchB.js',
+  './src/data/cosmos300_batchC.js',
+  './src/data/cosmos300_batchD.js',
   './src/data/expeditionExpansion70.js',
   './src/data/greatDarkExpansion70.js',
   './src/data/twistSystem.js',

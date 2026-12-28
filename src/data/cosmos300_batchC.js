@@ -1,0 +1,356 @@
+// ASTRAL HEARTH v10.0.0 — COSMOS 300 Batch C (Shaman 20 · Death Knight 20 · Demon Hunter 20 = 60 Cards)
+
+const A = {
+  // Shaman
+  dkSha: './assets/art/dk_shaman.jpg',
+  nobundo: './assets/art/hs_nobundo.jpg',
+  saruun: './assets/art/hs_saruun.jpg',
+  nebula: './assets/art/hs_nebula.jpg',
+  meteor: './assets/art/hs_meteor_storm.jpg',
+  bolide: './assets/art/hs_bolide_behemoth.jpg',
+  levEmp: './assets/art/raid_leviathan_empress.jpg',
+  bossLev: './assets/art/boss_leviathan.jpg',
+  conductor: './assets/art/boss_conductor.jpg',
+  supernova: './assets/art/hs_supernova.jpg',
+  solarFlare: './assets/art/hs_solar_flare.jpg',
+  arkonite: './assets/art/hs_arkonite_crystal.jpg',
+  reactor: './assets/art/hs_starlight_reactor.jpg',
+  parallax: './assets/art/hs_parallax_cannon.jpg',
+  exodar: './assets/art/hs_exodar.jpg',
+  norg: './assets/art/titan_norgannon.jpg',
+  hydra: './assets/art/col_hydra.jpg',
+  starSym: './assets/art/lc_star_symphony.jpg',
+  kara: './assets/art/hs_kara_star.jpg',
+
+  // Death Knight
+  dkHero: './assets/art/hero_dk_class.jpg',
+  dkPal: './assets/art/dk_paladin.jpg',
+  dkWar: './assets/art/dk_warrior.jpg',
+  dkRog: './assets/art/dk_rogue.jpg',
+  dkHun: './assets/art/dk_hunter.jpg',
+  dkPri: './assets/art/dk_priest.jpg',
+  dkWlk: './assets/art/dk_warlock.jpg',
+  citadel: './assets/art/loc_citadel.jpg',
+  maladaar: './assets/art/hs_maladaar.jpg',
+  denathrius: './assets/art/hs_denathrius.jpg',
+  renathal: './assets/art/hs_renathal.jpg',
+  soulSpire: './assets/art/hs_soulbound_spire.jpg',
+  airlock: './assets/art/hs_airlock_breach.jpg',
+  sulthraze: './assets/art/hs_sulthraze.jpg',
+  remornia: './assets/art/hs_remornia.jpg',
+  anima: './assets/art/hs_anima_extractor.jpg',
+  devourer: './assets/art/hs_devourer.jpg',
+  frozen: './assets/art/lc_frozen_oath.jpg',
+  dragon: './assets/art/card_dragon.jpg',
+  sargeras: './assets/art/titan_sargeras.jpg',
+
+  // Demon Hunter
+  dhHero: './assets/art/hero_dh_class.jpg',
+  dhDk: './assets/art/dk_demonhunter.jpg',
+  blackTemple: './assets/art/loc_black_temple.jpg',
+  glaive: './assets/art/card_outcast_glaive.jpg',
+  xortoth: './assets/art/hs_xortoth.jpg',
+  archimonde: './assets/art/hs_archimonde.jpg',
+  kiljaeden: './assets/art/hs_kiljaeden.jpg',
+  dirdra: './assets/art/hs_dirdra.jpg',
+  akama: './assets/art/hs_akama.jpg',
+  starslicer: './assets/art/hs_starslicer.jpg',
+  felThrusters: './assets/art/hs_felfire_thrusters.jpg',
+  felfused: './assets/art/hs_felfused_battery.jpg',
+  heartLegion: './assets/art/hs_heart_legion.jpg',
+  displacer: './assets/art/hs_grav_displacer.jpg',
+  blackHole: './assets/art/hs_black_hole.jpg',
+  quasar: './assets/art/hs_quasar.jpg',
+  shattershard: './assets/art/hs_shattershard_turret.jpg',
+  voidEcl: './assets/art/lc_void_eclipse.jpg',
+  kagura: './assets/art/char_kagura.jpg',
+  voidEnt: './assets/art/void_entity.jpg'
+};
+
+const M = (id, name, classId, rarity, cost, atk, hp, artKey, desc, extra = {}) => ({
+  id, name, classId, type: 'minion', rarity, cost, atk, hp,
+  art: A[artKey] || A.exodar, desc, isExpansion: true, set: 'cosmos300', ...extra
+});
+const S = (id, name, classId, rarity, cost, artKey, desc, effect, extra = {}) => ({
+  id, name, classId, type: 'spell', rarity, cost,
+  art: A[artKey] || A.nebula, desc, effect, isExpansion: true, set: 'cosmos300', ...extra
+});
+const W = (id, name, classId, rarity, cost, atk, dur, artKey, desc, extra = {}) => ({
+  id, name, classId, type: 'weapon', rarity, cost, atk, dur,
+  art: A[artKey] || A.starslicer, desc, isExpansion: true, set: 'cosmos300', ...extra
+});
+const L = (id, name, classId, rarity, cost, dur, artKey, desc, locEffect, extra = {}) => ({
+  id, name, classId, type: 'location', rarity, cost, dur,
+  art: A[artKey] || A.citadel, desc, locEffect, isExpansion: true, set: 'cosmos300', ...extra
+});
+
+const LIST = [
+  // ==================== 1. SHAMAN (20: c300_s01 .. c300_s20) ====================
+  M('c300_s01', '성좌 불꽃 정령', 'shaman', 'common', 1, 1, 2, 'dkSha',
+    '정령. <b>속공</b>. 🔥 <b>정령 연쇄:</b> +1/+1을 얻습니다.',
+    { tribe: 'elemental', keywords: ['rush'], elementalChain: { bonusAtk: 1, bonusHp: 1 } }),
+  S('c300_s02', '성운 전격', 'shaman', 'common', 1, 'meteor',
+    '대상에게 피해를 $2 줍니다. 💥 <b>압살:</b> 방어도 +2 획득!',
+    { type: 'damage', amount: 2 },
+    { needsTarget: true, targetFilter: 'any', overkill: { type: 'gain_armor', amount: 2 } }),
+  M('c300_s03', '성계 진동 토템포드', 'shaman', 'common', 2, 2, 3, 'arkonite',
+    '기계. <b>주문 공격력 +1</b>. 🚀 <b>우주선 부품</b> (발사 시 0/2 도발 토템 소환).',
+    { tribe: 'mech', spellDamage: 1, starshipPiece: true, starshipBonus: { type: 'summon', tokenId: 'tok_totem_taunt' } }),
+  W('c300_s04', '폭풍 파동 건틀릿', 'shaman', 'rare', 2, 2, 2, 'parallax',
+    '<b>질풍</b>. 🎵 <b>피날레:</b> 방어도 +3 획득!',
+    { keywords: ['windfury'], finale: { gainArmor: 3 } }),
+  M('c300_s05', '모래시계 스파크 정령', 'shaman', 'common', 2, 2, 2, 'solarFlare',
+    '정령. <b>천상의 보호막</b>. <b>함성:</b> <b>비취 골렘</b>을 소환합니다.',
+    { tribe: 'elemental', keywords: ['divineShield'], battlecry: { type: 'summon_jade' } }),
+  L('c300_s06', '성운 폭풍 사원', 'shaman', 'rare', 2, 3, 'levEmp',
+    '<b>🏛️ 장소 (내구도 3)</b>. 발동: 모든 적 하수인에게 피해 1 & 무작위 아군 +2/+1!',
+    { type: 'loc_storm_altar' }),
+  M('c300_s07', '전자기 합체 토템', 'shaman', 'common', 3, 3, 3, 'reactor',
+    '기계. <b>🧲 합체</b>, <b>도발</b>, <b>주문 공격력 +1</b>.',
+    { tribe: 'mech', magnetic: true, keywords: ['taunt'], spellDamage: 1 }),
+  S('c300_s08', '성계 진화 파동', 'shaman', 'rare', 3, 'nebula',
+    '모든 아군 하수인을 비용 +1 높은 하수인으로 진화시킵니다. 🎵 <b>피날레:</b> 천벌의 토템 소환!',
+    { type: 'evolve_allies', step: 1 },
+    { finale: { summonToken: 'tok_totem_spell' } }),
+  M('c300_s09', '대류 폭풍 정령', 'shaman', 'common', 3, 3, 4, 'bolide',
+    '정령. <b>도발</b>. <b>🔥 광폭:</b> 모든 적 하수인에게 피해 1 & <b>빙결</b>!',
+    { tribe: 'elemental', keywords: ['taunt'], frenzy: { type: 'aoe_freeze', amount: 1 } }),
+  M('c300_s10', '심해의 토템 주술사', 'shaman', 'epic', 3, 2, 4, 'bossLev',
+    '멀록. <b>도발</b>. 멀록 소환 시 공격력 +1. <b>✨ 마법폭주:</b> 치유의 토템 소환!',
+    { tribe: 'murloc', keywords: ['taunt'], onMurlocSummonAtk: 1, spellburst: { type: 'summon', tokenId: 'tok_totem_heal' } }),
+  S('c300_s11', '이중 뇌전 섬광', 'shaman', 'rare', 4, 'supernova',
+    '대상에게 피해 $4 및 모든 적 하수인에게 피해 $1. 💥 <b>압살:</b> 카드 1장 드로우!',
+    { type: 'damage_and_aoe', amount: 4, aoe: 1 },
+    { needsTarget: true, targetFilter: 'any', overkill: { type: 'draw', amount: 1 } }),
+  M('c300_s12', '운석핵 화염 정령', 'shaman', 'common', 4, 4, 4, 'saruun',
+    '정령. <b>속공</b>. 🔥 <b>정령 연쇄:</b> 적 영웅에게 피해 3 & 방어도 +3!',
+    { tribe: 'elemental', keywords: ['rush'], elementalChain: { faceDmg: 3, armor: 3 } }),
+  W('c300_s13', '태초의 번개 철퇴', 'shaman', 'epic', 4, 3, 3, 'conductor',
+    '<b class="kw-crit">치명</b>. 💥 <b>압살:</b> 모든 적 하수인 피해 2! <b>죽음의 메아리:</b> 카드 1장 드로우.',
+    { keywords: ['critical'], overkill: { type: 'aoe_enemies', amount: 2 }, deathrattle: { type: 'draw' } }),
+  M('c300_s14', '성계 우주 토템기지', 'shaman', 'rare', 5, 4, 5, 'exodar',
+    '정령. <b>도발</b>. <b>함성:</b> 🚀 3/3 <b>질풍</b> 부품 건조. 🚀 <b>우주선 발사됨:</b> +2/+2 & 1드로우!',
+    {
+      tribe: 'elemental', keywords: ['taunt'],
+      battlecry: { type: 'build_starship', atk: 3, hp: 3, keywords: ['windfury'], name: '폭풍 토템 모듈', art: A.exodar },
+      requireStarshipLaunched: { bonusAtk: 2, bonusHp: 2, draw: 1 }
+    }),
+  M('c300_s15', '고대 정령 소환사', 'shaman', 'epic', 5, 4, 6, 'nobundo',
+    '정령. <b>🌑 휴면 2턴</b>, <b>도발</b>, <b>생명력 흡수</b>. 각성 시 모든 적 하수인에게 피해 3!',
+    { tribe: 'elemental', keywords: ['taunt', 'lifesteal'], dormantTurns: 2, dormantAwaken: { type: 'aoe_enemies', amount: 3 } }),
+  S('c300_s16', '성좌의 원소 대융합', 'shaman', 'rare', 6, 'starSym',
+    '<b>⚒️ 제련 (2코)</b>. 모든 적 하수인에게 피해 $3 (제련 시: 피해 $4 & 방어도 +6!).',
+    { type: 'aoe_enemies', amount: 3 },
+    {
+      forge: {
+        cost: 2, name: '성좌의 원소 대융합 (제련★)',
+        desc: '<b>★ 제련 완료!</b> 모든 적 하수인 피해 $4 & 방어도 +6!',
+        effect: { type: 'aoe_and_armor', amount: 4, armor: 6 }
+      }
+    }),
+  M('c300_s17', '성계 영혼 주술사', 'shaman', 'epic', 6, 5, 6, 'kara',
+    '정령. <b>도발</b>. 🩸 <b>주입 (3):</b> 7/8 <b>질풍</b> & 함성 적 전체 피해 3!',
+    {
+      tribe: 'elemental', keywords: ['taunt'],
+      infuse: {
+        need: 3, name: '성계 영혼 대주술사 (주입)', atk: 7, hp: 8,
+        keywords: ['taunt', 'windfury'],
+        battlecry: { type: 'damage_enemies_aoe', amount: 3 },
+        desc: '✨ <b>주입 완료!</b> <b>도발</b>, <b>질풍</b>. <b>함성:</b> 모든 적 하수인에게 피해 3!'
+      }
+    }),
+  M('c300_s18', '폭풍의 군주 알라키르 Ω', 'shaman', 'legendary', 7, 5, 7, 'norg',
+    '정령. <b>돌진</b>, <b>천상의 보호막</b>, <b>도발</b>, <b>질풍</b>. 🔥 <b>정령 연쇄:</b> 모든 적 하수인 피해 2 & <b>빙결</b>!',
+    { tribe: 'elemental', keywords: ['charge', 'divineShield', 'taunt', 'windfury'], elementalChain: { aoe: 2, freezeAll: true } }),
+  M('c300_s19', '거수: 성운 해일 리바이어던', 'shaman', 'legendary', 8, 6, 8, 'hydra',
+    '야수. <b>⚡ 거수 +2</b>, <b>도발</b>, <b>생명력 흡수</b>. 집게발 2기 소환 & <b>함성:</b> 적 전체 피해 2 & 1드로우!',
+    { tribe: 'beast', keywords: ['taunt', 'lifesteal'], colossalTokens: ['tok_col_claw', 'tok_col_claw'], battlecry: { type: 'aoe_and_draw', dmg: 2, draw: 1 } }),
+  M('c300_s20', '태초의 성운신 넵튤론 Ω', 'shaman', 'legendary', 9, 7, 9, 'levEmp',
+    '정령. <b>질풍</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 비취 골렘 소환. 턴 종료 시 아군 +2/+2! 🚀 <b>우주선 발사됨:</b> +3/+3 & 방어도 +8!',
+    {
+      tribe: 'elemental', keywords: ['windfury', 'critical'],
+      battlecry: { type: 'summon_jade' },
+      endOfTurnBuffAllies: { atk: 2, hp: 2 },
+      requireStarshipLaunched: { bonusAtk: 3, bonusHp: 3, armor: 8 }
+    }),
+
+  // ==================== 2. DEATH KNIGHT (20: c300_dk01 .. c300_dk20) ====================
+  M('c300_dk01', '서리 룬 해골병', 'deathknight', 'common', 1, 1, 2, 'dkRog',
+    '언데드. <b>환생</b>. <b>함성:</b> 💀 <b>시체 +1</b>을 얻습니다.',
+    { tribe: 'undead', keywords: ['reborn'], battlecry: { type: 'gain_corpses', amount: 1 } }),
+  S('c300_dk02', '빙결의 심장 일격', 'deathknight', 'common', 1, 'airlock',
+    '적 하수인에게 피해 2. 처치 시 💀 <b>시체 +1</b>! 🎵 <b>피날레:</b> 1/1 돌진 구울 소환!',
+    { type: 'dk_heart_strike', amount: 2 },
+    { needsTarget: true, targetFilter: 'enemy_minion', finale: { summonToken: 'tok_dk_ghoul_charge' } }),
+  M('c300_dk03', '역병 사육 구더기', 'deathknight', 'common', 2, 2, 2, 'devourer',
+    '언데드. <b>생명력 흡수</b>. <b>죽음의 메아리:</b> 2/2 생흡 선혈 구더기 소환!',
+    { tribe: 'undead', keywords: ['lifesteal'], deathrattle: { type: 'summon', tokenId: 'tok_dk_bloodworm' } }),
+  W('c300_dk04', '서리한 파편 도끼', 'deathknight', 'rare', 2, 2, 2, 'sulthraze',
+    '<b class="kw-bleed">출혈 1</b>. 💥 <b>압살:</b> 방어도 +3! <b>죽음의 메아리:</b> 카드 1장 드로우.',
+    { bleed: 1, overkill: { type: 'gain_armor', amount: 3 }, deathrattle: { type: 'draw' } }),
+  M('c300_dk05', '영혼방주 부품', 'deathknight', 'common', 2, 2, 3, 'soulSpire',
+    '언데드. <b>도발</b>. 🚀 <b>우주선 부품</b> (발사 시 💀 시체 +3).',
+    { tribe: 'undead', keywords: ['taunt'], starshipPiece: true, starshipBonus: { type: 'gain_corpses', amount: 3 } }),
+  L('c300_dk06', '얼음왕관 사령 회랑', 'deathknight', 'rare', 2, 3, 'citadel',
+    '<b>🏛️ 장소 (내구도 3)</b>. 발동: 💀 <b>시체 +2</b> & 2/2 <b>속공</b> 죽음기사 소환!',
+    { type: 'loc_icecrown_spire' }),
+  M('c300_dk07', '부정한 뼈 수호병', 'deathknight', 'common', 3, 3, 3, 'dkWar',
+    '언데드. <b>속공</b>, <b>환생</b>. <b>🔥 광폭:</b> 💀 시체 +2 & 2/2 속공 죽음기사 소환!',
+    { tribe: 'undead', keywords: ['rush', 'reborn'], frenzy: { type: 'dk_corpse_summon', corpses: 2 } }),
+  S('c300_dk08', '선혈 시체 착취', 'deathknight', 'rare', 3, 'anima',
+    '방어도 +5 & 카드 1장 드로우 (💀 시체 2 소모 시 방어도 +9!).',
+    { type: 'corpse_armor_draw', corpseCost: 2, armor: 5, bonusArmor: 9, draw: 1 }),
+  M('c300_dk09', '역병의 서리 주교', 'deathknight', 'common', 3, 3, 4, 'dkPri',
+    '언데드. 🧩 <b>미니미</b>. <b>함성:</b> 적 하수인 하나를 <b>빙결</b>시킵니다.',
+    { tribe: 'undead', miniaturize: true, needsTarget: true, targetFilter: 'enemy_minion', battlecry: { type: 'target_freeze' } }),
+  M('c300_dk10', '피의 제련 사령술사', 'deathknight', 'epic', 3, 2, 4, 'maladaar',
+    '언데드. <b>⚒️ 제련 (2코)</b>, <b>생명력 흡수</b> (제련 시: 4/6 환생 & 💀 시체 +3!).',
+    {
+      tribe: 'undead', keywords: ['lifesteal'],
+      forge: {
+        cost: 2, name: '피의 제련 사령술사 (제련★)', atk: 4, hp: 6,
+        keywords: ['lifesteal', 'reborn'],
+        desc: '<b>★ 제련 완료!</b> 언데드. <b>생명력 흡수</b>, <b>환생</b>. <b>함성:</b> 💀 시체 +3!',
+        battlecry: { type: 'gain_corpses', amount: 3 }
+      }
+    }),
+  S('c300_dk11', '서리고룡의 역병 파동', 'deathknight', 'rare', 4, 'frozen',
+    '모든 적 하수인에게 피해 2 (💀 시체 3 소모 시 피해 4!).',
+    { type: 'corpse_aoe', corpseCost: 3, amount: 2, bonusAmount: 4 }),
+  M('c300_dk12', '시체 포식 구울', 'deathknight', 'common', 4, 4, 4, 'dkHun',
+    '언데드. <b>속공</b>. <b>함성:</b> 💀 시체 2 소모 시 +2/+2 획득!',
+    { tribe: 'undead', keywords: ['rush'], battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 2, hp: 2 } }),
+  W('c300_dk13', '룬각인 흡혈 대검', 'deathknight', 'epic', 4, 4, 2, 'remornia',
+    '<b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>. 💥 <b>압살:</b> 2/2 속공 죽음기사 소환!',
+    { keywords: ['lifesteal'], bleed: 2, overkill: { type: 'summon', tokenId: 'tok_dk_risen_knight' } }),
+  M('c300_dk14', '성계 죽음 함선 사령관', 'deathknight', 'rare', 5, 4, 5, 'dkPal',
+    '언데드. <b>도발</b>, <b>환생</b>. <b>함성:</b> 🚀 3/3 부품 건조. 🚀 <b>우주선 발사됨:</b> +2/+2 & 방어도 +5!',
+    {
+      tribe: 'undead', keywords: ['taunt', 'reborn'],
+      battlecry: { type: 'build_starship', atk: 3, hp: 3, keywords: ['reborn', 'lifesteal'], name: '망자 함대 선체', art: A.soulSpire },
+      requireStarshipLaunched: { bonusAtk: 2, bonusHp: 2, armor: 5 }
+    }),
+  M('c300_dk15', '얼어붙은 공허 리치', 'deathknight', 'epic', 5, 5, 6, 'dkWlk',
+    '언데드. <b>🌑 휴면 2턴</b>, <b>도발</b>, <b>반사</b>. 각성 시 모든 적 하수인 <b>빙결</b> & 💀 시체 +4!',
+    { tribe: 'undead', keywords: ['taunt', 'reflect'], dormantTurns: 2, dormantAwaken: { type: 'freeze_corpses', corpses: 4 } }),
+  S('c300_dk16', '대영주의 영혼 추출', 'deathknight', 'rare', 6, 'denathrius',
+    '대상에게 <b>생명력 흡수</b> 피해 $5. 💥 <b>압살:</b> 2/2 선혈 노예 소환! 🚀 <b>우주선 발사됨:</b> 2드로우 & 방어도 +4!',
+    { type: 'damage_lifesteal', amount: 5 },
+    { needsTarget: true, targetFilter: 'any', overkill: { type: 'summon', tokenId: 'tok_blood_thrall' }, requireStarshipLaunched: { draw: 2, armor: 4 } }),
+  M('c300_dk17', '혈기사 백작', 'deathknight', 'epic', 6, 5, 6, 'renathal',
+    '언데드. <b>도발</b>, <b>생명력 흡수</b>. 🩸 <b>주입 (3):</b> 7/8 <b>환생</b> & 함성 적 영웅 4 흡수!',
+    {
+      tribe: 'undead', keywords: ['taunt', 'lifesteal'],
+      infuse: {
+        need: 3, name: '혈군주 백작 (주입)', atk: 7, hp: 8,
+        keywords: ['taunt', 'lifesteal', 'reborn'],
+        battlecry: { type: 'drain_hero', amount: 4 },
+        desc: '✨ <b>주입 완료!</b> <b>도발</b>, <b>생명력 흡수</b>, <b>환생</b>. <b>함성:</b> 적 영웅 4 흡수!'
+      }
+    }),
+  M('c300_dk18', '죽음군주 다리온 Ω', 'deathknight', 'legendary', 7, 5, 7, 'dkHero',
+    '언데드. <b>환생</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 💀 시체를 최대 4 소모해 2/2 속공 기사 소환!',
+    { tribe: 'undead', keywords: ['reborn', 'critical'], bleed: 2, battlecry: { type: 'corpse_summon_swarm', maxCorpses: 4, tokenId: 'tok_dk_risen_knight' } }),
+  M('c300_dk19', '거수: 서리뼈 고룡 사피론', 'deathknight', 'legendary', 8, 6, 8, 'dragon',
+    '용족. <b>⚡ 거수 +2</b>, <b>도발</b>, <b>환생</b>. 날개 2기 소환 & <b>함성:</b> 모든 적 <b>빙결</b> & 💀 시체 +4!',
+    { tribe: 'dragon', keywords: ['taunt', 'reborn'], colossalTokens: ['tok_col_wing', 'tok_col_wing'], battlecry: { type: 'dk_freeze_corpses', corpses: 4 } }),
+  M('c300_dk20', '역병의 대영주 프라이무스 Ω', 'deathknight', 'legendary', 9, 7, 9, 'sargeras',
+    '언데드. <b>도발</b>, <b>생명력 흡수</b>, <b>환생</b>. <b>함성:</b> ⛏️ <b>발굴</b>! 턴 종료 시 2/2 속공 기사 소환. 💥 <b>압살:</b> 적 전체 피해 3!',
+    {
+      tribe: 'undead', keywords: ['taunt', 'lifesteal', 'reborn'],
+      battlecry: { type: 'excavate' },
+      endOfTurnSummon: 'tok_dk_risen_knight',
+      overkill: { type: 'aoe_enemies', amount: 3 }
+    }),
+
+  // ==================== 3. DEMON HUNTER (20: c300_dh01 .. c300_dh20) ====================
+  M('c300_dh01', '지옥불 척후 임프', 'demonhunter', 'common', 1, 2, 1, 'felThrusters',
+    '악마. <b>속공</b>. <b>추방자:</b> +1/+1 획득 & 카드 1장 드로우!',
+    { tribe: 'demon', keywords: ['rush'], outcast: { bonusAtk: 1, bonusHp: 1, draw: 1 } }),
+  S('c300_dh02', '추방자의 날칼 일섬', 'demonhunter', 'common', 1, 'glaive',
+    '이번 턴 내 영웅 공격력 +2. <b>추방자:</b> 비용 (0)으로 사용 & 카드 1장 드로우!',
+    { type: 'temp_hero_atk', amount: 2 },
+    { outcast: { costReduce: 1, draw: 1 } }),
+  M('c300_dh03', '지옥핵 우주선 포탑', 'demonhunter', 'common', 2, 2, 2, 'felfused',
+    '기계. <b>속공</b>. 🚀 <b>우주선 부품</b> (발사 시 적 영웅 피해 3).',
+    { tribe: 'mech', keywords: ['rush'], starshipPiece: true, starshipBonus: { type: 'dmg_enemy_hero', amount: 3 } }),
+  W('c300_dh04', '악마사냥꾼의 성계쌍검', 'demonhunter', 'rare', 2, 2, 2, 'starslicer',
+    '<b class="kw-bleed">출혈 1</b>. 공격 시 생명력 +2 회복. <b>추방자:</b> 공격력 +1 & <b class="kw-crit">치명</b>!',
+    { bleed: 1, onAttackHeal: 2, outcast: { bonusAtk: 1, grantCrit: true } }),
+  M('c300_dh05', '일리다리 급습 악마', 'demonhunter', 'common', 2, 2, 3, 'heartLegion',
+    '악마. <b>속공</b>, <b>생명력 흡수</b>. 🎵 <b>피날레:</b> 적 영웅에게 피해 2!',
+    { tribe: 'demon', keywords: ['rush', 'lifesteal'], finale: { dmgEnemyHero: 2 } }),
+  L('c300_dh06', '지옥불 추방자의 제단', 'demonhunter', 'rare', 2, 3, 'blackTemple',
+    '<b>🏛️ 장소 (내구도 3)</b>. 발동: 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!',
+    { type: 'loc_black_temple' }),
+  M('c300_dh07', '어둠날개 암살 추적자', 'demonhunter', 'common', 3, 3, 3, 'kagura',
+    '악마. <b>은신</b>. <b>추방자:</b> <b class="kw-crit">치명</b> & 이번 턴 영웅 공격력 +2!',
+    { tribe: 'demon', keywords: ['stealth'], outcast: { grantCrit: true, heroAtk: 2 } }),
+  S('c300_dh08', '별파괴 일리다리 습격', 'demonhunter', 'rare', 3, 'xortoth',
+    '대상에게 피해 $3 & 적 영웅에게 피해 $2. <b>추방자:</b> 비용 (1) 감소 & 1/1 속공 일리다리 소환!',
+    { type: 'damage_and_face', amount: 3, face: 2 },
+    { needsTarget: true, targetFilter: 'any', outcast: { costReduce: 1, summonToken: 'tok_illidari_rush', summonCount: 1 } }),
+  M('c300_dh09', '분노의 추방 전사', 'demonhunter', 'common', 3, 3, 4, 'dirdra',
+    '악마. <b>속공</b>. <b>🔥 광폭:</b> 이번 턴 영웅 공격력 +3 & 카드 1장 드로우!',
+    { tribe: 'demon', keywords: ['rush'], frenzy: { type: 'dh_atk_draw', heroAtk: 3, draw: 1 } }),
+  M('c300_dh10', '성계 지옥 대장장이', 'demonhunter', 'epic', 3, 3, 3, 'akama',
+    '악마. <b>⚒️ 제련 (2코)</b>, <b>돌진</b> (제련 시: 5/5 <b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>!).',
+    {
+      tribe: 'demon', keywords: ['charge'],
+      forge: {
+        cost: 2, name: '성계 지옥 대장장이 (제련★)', atk: 5, hp: 5,
+        keywords: ['charge', 'lifesteal'], bleed: 2,
+        desc: '<b>★ 제련 완료!</b> 악마. <b>돌진</b>, <b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>!'
+      }
+    }),
+  S('c300_dh11', '혼돈의 성운 베기', 'demonhunter', 'rare', 4, 'quasar',
+    '모든 적 하수인에게 피해 3 & 4/4 지옥불 악마 소환! <b>추방자:</b> 비용 (1) 감소 & 방어도 +4!',
+    { type: 'aoe_and_summon', amount: 3, tokenId: 'tok_fel_demon' },
+    { outcast: { costReduce: 1, gainArmor: 4 } }),
+  M('c300_dh12', '차원의 날개 악마', 'demonhunter', 'common', 4, 4, 4, 'displacer',
+    '악마. <b>생명력 흡수</b>, 🧩 <b>미니미</b>. <b>함성:</b> 이번 턴 영웅 공격력 +2!',
+    { tribe: 'demon', keywords: ['lifesteal'], miniaturize: true, battlecry: { type: 'temp_hero_atk', amount: 2 } }),
+  W('c300_dh13', '일식의 지옥 전투검', 'demonhunter', 'epic', 4, 4, 2, 'voidEcl',
+    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>. 💥 <b>압살:</b> 적 영웅에게 피해 4!',
+    { keywords: ['critical'], bleed: 2, overkill: { type: 'dmg_enemy_hero', amount: 4 } }),
+  M('c300_dh14', '파쇄 우주선 악마기수', 'demonhunter', 'rare', 5, 4, 5, 'shattershard',
+    '악마. <b>속공</b>, <b>생명력 흡수</b>. <b>함성:</b> 🚀 3/3 <b>돌진</b> 부품 건조. 🚀 <b>우주선 발사됨:</b> +2/+2 & 적 영웅 피해 4!',
+    {
+      tribe: 'demon', keywords: ['rush', 'lifesteal'],
+      battlecry: { type: 'build_starship', atk: 3, hp: 3, keywords: ['charge'], name: '파쇄 지옥포', art: A.shattershard },
+      requireStarshipLaunched: { bonusAtk: 2, bonusHp: 2, faceDmg: 4 }
+    }),
+  M('c300_dh15', '봉인된 지옥 군주', 'demonhunter', 'epic', 5, 6, 5, 'voidEnt',
+    '악마. <b>🌑 휴면 2턴</b>, <b>돌진</b>, <b>생명력 흡수</b>. 각성 시 내 영웅 공격력 +4!',
+    { tribe: 'demon', keywords: ['charge', 'lifesteal'], dormantTurns: 2, dormantAwaken: { type: 'hero_atk', amount: 4 } }),
+  S('c300_dh16', '심연의 영혼 소멸포', 'demonhunter', 'rare', 6, 'blackHole',
+    '카드를 3장 뽑습니다. <b>추방자:</b> 뽑은 카드 비용 (2) 감소 & 방어도 +5!',
+    { type: 'dh_skull_draw', count: 3 },
+    { outcast: { discountDrawn: 2, gainArmor: 5 } }),
+  M('c300_dh17', '지옥불 군단장 발티스', 'demonhunter', 'epic', 6, 5, 6, 'kiljaeden',
+    '악마. <b>속공</b>, <b>도발</b>. 🩸 <b>주입 (3):</b> 7/8 <b>돌진</b>·<b>생명력 흡수</b> & 함성 적 전체 피해 3!',
+    {
+      tribe: 'demon', keywords: ['rush', 'taunt'],
+      infuse: {
+        need: 3, name: '각성 군단장 발티스 (주입)', atk: 7, hp: 8,
+        keywords: ['charge', 'taunt', 'lifesteal'],
+        battlecry: { type: 'damage_enemies_aoe', amount: 3 },
+        desc: '✨ <b>주입 완료!</b> <b>돌진</b>, <b>도발</b>, <b>생명력 흡수</b>. <b>함성:</b> 적 전체 피해 3!'
+      }
+    }),
+  M('c300_dh18', '복수의 화신 아란나 Ω', 'demonhunter', 'legendary', 7, 6, 6, 'dhDk',
+    '악마. <b>돌진</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>. <b>추방자:</b> 비용 (2) 감소 & 영웅 공격력 +3!',
+    { tribe: 'demon', keywords: ['charge', 'lifesteal', 'critical'], bleed: 2, outcast: { costReduce: 2, heroAtk: 3 } }),
+  M('c300_dh19', '거수: 차원 파멸 아키몬드', 'demonhunter', 'legendary', 8, 7, 7, 'archimonde',
+    '악마. <b>⚡ 거수 +2</b>, <b>생명력 흡수</b>, <b>도발</b>. 히드라 머리 2기 & 1/1 <b>속공</b> 일리다리 2기 소환!',
+    { tribe: 'demon', keywords: ['lifesteal', 'taunt'], colossalTokens: ['tok_col_head', 'tok_col_head'], battlecry: { type: 'summon_multiple', tokenId: 'tok_illidari_rush', count: 2 } }),
+  M('c300_dh20', '영원한 배신자 일리단 Ω', 'demonhunter', 'legendary', 9, 8, 8, 'dhHero',
+    '악마. <b>돌진</b>, <b>질풍</b>, <b>생명력 흡수</b>. 💥 <b>압살:</b> 4/4 악마 소환! <b>추방자:</b> 비용 (2) 감소 & 2드로우!',
+    {
+      tribe: 'demon', keywords: ['charge', 'windfury', 'lifesteal'],
+      overkill: { type: 'summon', tokenId: 'tok_fel_demon' },
+      outcast: { costReduce: 2, draw: 2 }
+    })
+];
+
+export const COSMOS300_BATCH_C = Object.fromEntries(LIST.map(c => [c.id, c]));
