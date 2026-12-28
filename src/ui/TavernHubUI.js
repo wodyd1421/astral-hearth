@@ -71,7 +71,7 @@ export class TavernHubUI {
     this.deckToolsOpen = false;
     this._hubToastTimer = null;
     this._deckHoverEl = null;
-    this.packType = 'pantheon1000';
+    this.packType = 'eternity1000';
     this.deckRenderLimit = 150;
     this.packCards = null;
     this.packBulkSummary = null;
@@ -565,7 +565,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v11.2.0 MODE DECK PICKER · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v12.0.0 ETERNITY ODYSSEY 1000 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -1518,7 +1518,8 @@ export class TavernHubUI {
         </div>
 
         <div class="pack-selector-strip scrollable-strip" id="pack-selector-strip">
-          <button class="tavern-chip sm ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000 (NEW!)</button>
+          <button class="tavern-chip sm ${this.packType === 'eternity1000' ? 'gold' : ''}" data-pt="eternity1000">🌌 영겁의 오디세이 1000 (NEW!)</button>
+          <button class="tavern-chip sm ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000</button>
           <button class="tavern-chip sm ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 (60종)</button>
           <button class="tavern-chip sm ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 (주문)</button>
           <button class="tavern-chip sm ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300</button>
@@ -1543,8 +1544,10 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'pantheon1000'
+              <div class="sealed-pack-emblem">${this.packType === 'eternity1000' ? '🌌 ETERNITY ODYSSEY 1000 MEGA PACK 🌌' : this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${this.packType === 'eternity1000'
+                ? '🌌 v12.0.0 초대형 1,000장 확장팩! 전 11직업×75장 + 중립 175장 (주문 360 · 하수인 530 · 무기 65 · 장소 45 · 거수+2 · 휴면 각성 · 비취 · 방어관통 · 우주선·주입·압살·제련 총출동)! 전 슬롯 전설 35% · 마지막 칸 65%!'
+                : this.packType === 'pantheon1000'
                 ? '🌠 사상 최대 규모 1,000장 대형 확장팩! 전 11직업×75장 + 중립 175장 (신규 주문 350장 · 하수인 553장 · 무기 52장 · 장소 45장 · 전설 120종+)! 전 슬롯 전설 35% · 마지막 칸 65%!'
                 : this.packType === 'shadows60'
                 ? '🔮 신규 비밀 15종(전용 엔진 트리거!) + 전 11직업·중립 전설 주문 24종 + 추방자 21종 = 총 60종! 전 슬롯 전설 35% · 마지막 칸 65%!'
