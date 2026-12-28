@@ -1763,11 +1763,19 @@ export class BoardUI {
         this.playAttackClash(ev.attackerSide, ev.attackerRef, ev.target);
       } else if (ev.type === 'damage') {
         const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
-        const cls = ev.crit ? 'crit-dmg'
+        const fullBlocked = ev.targetKind === 'hero' && (ev.absorbed || 0) > 0 && (ev.hpDmg || 0) === 0;
+        const partialBlocked = ev.targetKind === 'hero' && (ev.absorbed || 0) > 0 && (ev.hpDmg || 0) > 0;
+        const cls = fullBlocked ? 'armor'
+          : ev.crit ? 'crit-dmg'
           : ev.label === '🩸 출혈' ? 'bleed-dmg'
           : (ev.label === '공허 흡수' || ev.label === '공허 관통' ? 'void-dmg' : 'dmg');
-        this.spawnFloatAt(pos.x, pos.y, ev.label ? `${ev.label} -${ev.amount}` : `-${ev.amount}`, cls);
-        this.vfx.burst(ev.crit ? 'crit' : ev.label === '🩸 출혈' ? 'hemorrhage' : 'hit', pos.x, pos.y, ev.crit ? 34 : 18);
+        const txt = fullBlocked
+          ? `${ev.label ? `${ev.label} ` : ''}🛡 -${ev.absorbed} (방어)`
+          : partialBlocked
+            ? `${ev.label ? `${ev.label} ` : ''}🛡-${ev.absorbed} · -${ev.hpDmg}`
+            : (ev.label ? `${ev.label} -${ev.amount}` : `-${ev.amount}`);
+        this.spawnFloatAt(pos.x, pos.y, txt, cls);
+        this.vfx.burst(fullBlocked ? 'shield_pop' : ev.crit ? 'crit' : ev.label === '🩸 출혈' ? 'hemorrhage' : 'hit', pos.x, pos.y, ev.crit ? 34 : 18);
         if ((ev.amount >= 4 || ev.crit) && table) {
           this.vfx.shake(table, ev.amount >= 6 || ev.crit);
         }
@@ -1804,8 +1812,10 @@ export class BoardUI {
         this.spawnFloatAt(pos.x, pos.y, ev.reducedByBleed ? `+${ev.amount} (🩸치유½)` : `+${ev.amount}`, 'heal');
         this.vfx.burst('heal', pos.x, pos.y, 16);
       } else if (ev.type === 'armor') {
+        this.audio.play('armor');
         const pos = this.findTargetCenter('hero', ev.side);
         this.spawnFloatAt(pos.x, pos.y, `🛡 +${ev.amount}`, 'armor');
+        this.vfx.burst('shield_pop', pos.x, pos.y, 14);
       } else if (ev.type === 'shield_pop') {
         this.audio.play('shield_pop');
         const pos = this.findTargetCenter('minion', ev.side, ev.uid);

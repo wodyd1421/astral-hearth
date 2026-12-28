@@ -1155,6 +1155,7 @@ export class HearthEngine {
       case 'loc_world_tree': {
         p.maxMana += 1;
         this.emit({ type: 'mana_gain', side, amount: 1 });
+        this.gainArmor(side, ef.armor || 3);
         this.summonJadeGolem(side);
         break;
       }
@@ -2597,6 +2598,9 @@ export class HearthEngine {
           } else if (sb.type === 'add_fireball' && p.hand.length < 10) {
             p.hand.push(this.makeCardInstance('m_fireball', 0));
           }
+          if (sb.armor && sb.type !== 'armor') {
+            this.gainArmor(side, sb.armor);
+          }
         }
       }
       this.resolveSpellEffect(side, card, card.def.effect, target, isCombo, isOutcast);
@@ -2677,6 +2681,7 @@ export class HearthEngine {
       }
     } else if (ef.type === 'enemy_hero_dmg') {
       this.damageHero(this.otherSide(side), ef.amount * pwr, side);
+      if (ef.armor) this.gainArmor(side, ef.armor * pwr);
     } else if (ef.type === 'heal_target' && target) {
       const amt = ef.amount * pwr;
       if (target.kind === 'hero') this.healHero(target.side, amt);
@@ -2748,9 +2753,7 @@ export class HearthEngine {
       const opp = this.players[this.otherSide(side)];
       const amt = (ef.amount || 1) * pwr;
       for (const m of [...opp.board]) this.damageMinion(opp.side, m, amt, side, false);
-      const arm = (ef.armor || 2) * pwr;
-      p.armor += arm;
-      this.emit({ type: 'armor', side, amount: arm });
+      this.gainArmor(side, (ef.armor || 2) * pwr);
     } else if (ef.type === 'dk_shadow_dagger') {
       if (p.hand.length < 10) {
         p.hand.push(this.makeCardInstance('tok_dk_shadow_dagger'));
@@ -2792,8 +2795,7 @@ export class HearthEngine {
     } else if (ef.type === 'db_valkyr') {
       this.damageHero(this.otherSide(side), 1, side, null, false, 1);
     } else if (ef.type === 'db_chronos') {
-      p.armor += 2;
-      this.emit({ type: 'armor', side, amount: 2 });
+      this.gainArmor(side, 2);
       this.drawCard(side, false);
     } else if (ef.type === 'db_nebula') {
       const opp = this.players[this.otherSide(side)];
@@ -2901,6 +2903,7 @@ export class HearthEngine {
           if (pick.kind === 'hero') this.damageHero(opp.side, dmg, side, critLbl, false, spBleed);
           else this.damageMinion(opp.side, pick.m, dmg, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
         break;
       }
       case 'aoe_enemies': {
@@ -3286,9 +3289,9 @@ export class HearthEngine {
         break;
       }
       case 'ultimate_infestation': {
-        const amt = mul(5 + sp);
-        const arm = mul(5);
-        const drw = mul(5);
+        const amt = mul((ef.amount || 5) + sp);
+        const arm = mul(ef.armor || 5);
+        const drw = mul(ef.draw || 5);
         if (target) {
           if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl);
           else {
@@ -3296,8 +3299,7 @@ export class HearthEngine {
             if (m) this.damageMinion(target.side, m, amt, side, false, critLbl);
           }
         }
-        p.armor += arm;
-        this.emit({ type: 'armor', side, amount: arm });
+        this.gainArmor(side, arm);
         this.summonToken(side, 'tok_ghoul_5');
         for (let i = 0; i < drw; i++) this.drawCard(side, false);
         break;
@@ -3390,6 +3392,7 @@ export class HearthEngine {
           t.hp = 0;
           this.emit({ type: 'damage', targetKind: 'minion', side: opp.side, uid: t.uid, amount: 99, label: '처치!' });
         }
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
         break;
       }
       case 'buff_all_allies': {
@@ -3437,8 +3440,8 @@ export class HearthEngine {
         break;
       }
       case 'heal_and_armor': {
-        if (ef.heal) this.healHero(side, ef.heal);
-        if (ef.armor) { p.armor += ef.armor; this.emit({ type: 'armor', side, amount: ef.armor }); }
+        if (ef.heal) this.healHero(side, mul(ef.heal));
+        if (ef.armor) this.gainArmor(side, mul(ef.armor));
         break;
       }
       case 'damage_all_minions': {
@@ -3491,8 +3494,7 @@ export class HearthEngine {
             if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
-        p.armor += arm;
-        this.emit({ type: 'armor', side, amount: arm });
+        this.gainArmor(side, arm);
         break;
       }
       case 'damage_and_draw': {
@@ -3517,8 +3519,7 @@ export class HearthEngine {
         const armorAmt = mul(ef.armor || 0);
         const wAtk = mul(ef.atk || 10);
         if (armorAmt > 0) {
-          p.armor += armorAmt;
-          this.emit({ type: 'armor', side, amount: armorAmt });
+          this.gainArmor(side, armorAmt);
         }
         p.weapon = {
           id: card.id,
@@ -3755,6 +3756,7 @@ export class HearthEngine {
     switch (bc.type) {
       case 'draw':
         for (let i = 0; i < mul(bc.amount); i++) this.drawCard(side, false);
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
         break;
       case 'add_card':
         if (p.hand.length < 10) p.hand.push(this.makeCardInstance(bc.cardId));
@@ -3783,6 +3785,7 @@ export class HearthEngine {
           opp.heroAttacksLeft = 0;
           this.emit({ type: 'banner', text: '무기 파괴!', subtext: '상대방의 무기가 산성액에 녹아내렸습니다!' });
         }
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
         break;
       case 'silence_random':
         if (opp.board.some(x => !x.isLocation)) {
@@ -3837,8 +3840,7 @@ export class HearthEngine {
         break;
       }
       case 'armor_and_summon':
-        p.armor += bc.armor;
-        this.emit({ type: 'armor', side, amount: bc.armor });
+        this.gainArmor(side, mul(bc.armor || 0));
         for (let i = 0; i < bc.count; i++) this.summonToken(side, bc.tokenId);
         break;
       case 'buff_tribe':
@@ -3849,6 +3851,7 @@ export class HearthEngine {
             this.emit({ type: 'buff', side, uid: m.uid, text: `+${bc.atk}/+${bc.hp}` });
           }
         }
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
         break;
       case 'buff_random_beast': {
         const beasts = p.board.filter(m => m.tribe === 'beast' && (!minion || m.uid !== minion.uid));
@@ -3890,6 +3893,7 @@ export class HearthEngine {
           m.atk += ba; m.hp += bh; m.maxHp += bh;
           this.emit({ type: 'buff', side, uid: m.uid, text: `${isCrit ? '💥' : ''}+${ba}/+${bh}` });
         }
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
         break;
       }
       case 'random_enemy_dmg': {
@@ -4025,6 +4029,7 @@ export class HearthEngine {
         break;
       case 'damage_enemies_aoe':
         for (const m of [...opp.board]) this.damageMinion(opp.side, m, bc.amount, side, false);
+        if (bc.armor) this.gainArmor(side, mul(bc.armor));
         break;
       case 'freeze_random_enemy':
         if (opp.board.length > 0) {
@@ -4367,6 +4372,11 @@ export class HearthEngine {
         break;
       case 'draw_and_shield':
         for (let i = 0; i < (frz.draw || 2); i++) this.drawCard(side, false);
+        if (frz.armor) this.gainArmor(side, frz.armor);
+        minion.divineShield = true;
+        break;
+      case 'armor_and_shield':
+        this.gainArmor(side, frz.armor || 4);
         minion.divineShield = true;
         break;
       case 'snipe_and_stealth': {
@@ -4857,10 +4867,11 @@ export class HearthEngine {
       p.immuneThisTurn = true;
       this.drawCard(side, false);
     }
+    let absorbed = 0;
     if (!ignoreArmor && p.armor > 0) {
-      const abs = Math.min(p.armor, rem);
-      p.armor -= abs;
-      rem -= abs;
+      absorbed = Math.min(p.armor, rem);
+      p.armor -= absorbed;
+      rem -= absorbed;
     }
     const isCrit = label === '💥 치명타';
     const wasBleeding = (p.bleedTurns || 0) > 0 && (p.bleedDmg || 0) > 0;
@@ -4869,7 +4880,7 @@ export class HearthEngine {
       if (!this.isSearchSim && side === 'enemy' && sourceSide === 'player') this.matchStats.heroDamageDealt += amount;
       this.advanceQuest(sourceSide, 'hero_dmg', amount);
     }
-    this.emit({ type: 'damage', targetKind: 'hero', side, amount, label, crit: isCrit });
+    this.emit({ type: 'damage', targetKind: 'hero', side, amount, absorbed, hpDmg: rem, label, crit: isCrit });
     if (bleedAmt > 0 && p.hp > 0) {
       this.applyBleedHero(side, bleedAmt);
     }
@@ -5006,7 +5017,7 @@ export class HearthEngine {
     else if (dr.type === 'draw') this.drawCard(side, false);
     else if (dr.type === 'dmg_enemy_hero') this.damageHero(this.otherSide(side), dr.amount, side);
     else if (dr.type === 'heal_hero') this.healHero(side, dr.amount || 4);
-    else if (dr.type === 'gain_armor') { p.armor += dr.amount || 4; this.emit({ type: 'armor', side, amount: dr.amount || 4 }); }
+    else if (dr.type === 'gain_armor') this.gainArmor(side, dr.amount || 4);
     else if (dr.type === 'random_enemy_dmg') {
       const pool = [{ kind: 'hero' }, ...opp.board.map(m => ({ kind: 'minion', m }))];
       const pick = this.isSearchSim ? pool[0] : pool[Math.floor(Math.random() * pool.length)];

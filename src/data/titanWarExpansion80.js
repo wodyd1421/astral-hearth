@@ -55,7 +55,7 @@ const LIST = [
   // ==================== 1. MAGE (6) ====================
   M('twar_m1', '성좌 불꽃 정령', 'mage', 'common', 1, 1, 2, 'fire', '정령. <b>정령 연쇄:</b> 직전 턴에 정령을 냈으면 +1/+1 & 1드로우!', { tribe: 'elemental', elementalChain: { bonusAtk: 1, bonusHp: 1, draw: 1 } }),
   M('twar_m2', '비전 꼬마 티탄 사서', 'mage', 'legendary', 1, 1, 3, 'norg', '<b>주문 공격력 +1</b>, <b>교환성</b>. <b>✨ 마법폭주:</b> 0코 [화염구] 1장 획득!', { set: 'low_leg', spellDamage: 1, tradeable: true, keywords: ['spellburst'], spellburst: { type: 'add_fireball' } }),
-  S('twar_m3', '노르간논의 별비', 'mage', 'rare', 2, 'norg', '<b class="kw-crit">치명</b>. 무작위 적에게 피해 $2를 2회 & 방어도 +2!', { type: 'arcane_missiles', count: 2, dmg: 2 }, { keywords: ['critical'] }),
+  S('twar_m3', '노르간논의 별비', 'mage', 'rare', 2, 'norg', '<b class="kw-crit">치명</b>. 무작위 적에게 피해 $2를 2회 & 방어도 +2!', { type: 'arcane_missiles', count: 2, dmg: 2, armor: 2 }, { keywords: ['critical'] }),
   M('twar_m4', '서리 수정 골렘', 'mage', 'rare', 3, 3, 4, 'frozen', '정령. <b>정령 연쇄:</b> 모든 적 하수인 피해 2 & 빙결!', { tribe: 'elemental', elementalChain: { aoe: 2, freezeAll: true } }),
   M('twar_m5', '별빛 천문대 기계병', 'mage', 'epic', 4, 4, 4, 'voltron', '기계. <b>🧲 합체</b>, <b>주문 공격력 +1</b>, <b>환생</b>.', { tribe: 'mech', magnetic: true, spellDamage: 1, keywords: ['reborn'] }),
   S('twar_m6', '성계의 대폭발', 'mage', 'epic', 7, 'starfall', '<b class="kw-crit">치명</b>. 모든 적 하수인에게 피해 $5 & 카드 2장 드로우!', { type: 'aoe_draw', amount: 5, draw: 2 }, { keywords: ['critical'] }),
@@ -145,7 +145,7 @@ const LIST = [
   M('twar_n02', '미니 합체 스파크봇', 'neutral', 'legendary', 0, 1, 1, 'voltron', '기계. <b>🧲 합체</b>, <b>천상의 보호막</b>, <b class="kw-crit">치명</b>!', { tribe: 'mech', magnetic: true, set: 'low_leg', keywords: ['divineShield', 'critical'] }),
   M('twar_n03', '황금 태엽 요정 핑키', 'neutral', 'legendary', 1, 2, 1, 'star', '기계. <b>속공</b>, <b>환생</b>. <b>함성:</b> 방어도 +2!', { tribe: 'mech', set: 'low_leg', keywords: ['rush', 'reborn'], battlecry: { type: 'gain_armor', amount: 2 } }),
   M('twar_n04', '별빛 해골 악사 본즈', 'neutral', 'legendary', 1, 2, 2, 'dk', '언데드. <b>환생</b>, <b class="kw-bleed">출혈 1</b>. <b>죽메:</b> 카드 1장 드로우!', { tribe: 'undead', set: 'low_leg', keywords: ['reborn'], bleed: 1, deathrattle: { type: 'draw', amount: 1 } }),
-  M('twar_n05', '티탄 파수꾼 미니 오딘', 'neutral', 'legendary', 2, 2, 4, 'amitus', '<b>도발</b>, <b>반사</b>, <b>🔥 광폭:</b> 방어도 +4 & 천보!', { set: 'low_leg', keywords: ['taunt', 'reflect'], frenzy: { type: 'draw_and_shield', draw: 1 } }),
+  M('twar_n05', '티탄 파수꾼 미니 오딘', 'neutral', 'legendary', 2, 2, 4, 'amitus', '<b>도발</b>, <b>반사</b>, <b>🔥 광폭:</b> 방어도 +4 & 천보!', { set: 'low_leg', keywords: ['taunt', 'reflect'], frenzy: { type: 'armor_and_shield', armor: 4 } }),
   M('twar_n06', '정령 군주 미니 라그나로스', 'neutral', 'legendary', 2, 2, 3, 'fire', '정령. <b class="kw-crit">치명</b>. <b>정령 연쇄:</b> 무작위 적에게 피해 3!', { tribe: 'elemental', set: 'low_leg', keywords: ['critical'], elementalChain: { snipe: 3 } }),
   M('twar_n07', '은신 기계 스파이 007', 'neutral', 'legendary', 2, 3, 2, 'night', '기계. <b>🧲 합체</b>, <b>은신</b>, <b class="kw-bleed">출혈 2</b>!', { tribe: 'mech', magnetic: true, set: 'low_leg', keywords: ['stealth'], bleed: 2 }),
   M('twar_n08', '별빛 시공 마술사 제피', 'neutral', 'legendary', 3, 3, 4, 'norg', '<b>주문 공격력 +1</b>, <b>교환성</b>. <b>함성:</b> 카드 2장 드로우!', { set: 'low_leg', spellDamage: 1, tradeable: true, battlecry: { type: 'draw', amount: 2 } }),

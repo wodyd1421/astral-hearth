@@ -457,7 +457,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v11.1.0 UX OVERHAUL · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v11.1.1 UX & ARMOR FIX · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -1660,6 +1660,7 @@ export class TavernHubUI {
                   <option value="sp_aoe">주문: 모든 적 하수인에게 N 피해</option>
                   <option value="sp_destroy">주문: 적 하수인 즉시 처치</option>
                   <option value="sp_draw">주문: 카드 N장 드로우</option>
+                  <option value="sp_armor">주문: 방어도 +N & 카드 1장 드로우</option>
                   <option value="sp_heal_draw">주문: 영웅 N회복 + 카드 2장 드로우</option>
                 </select>
               </label>
@@ -1770,9 +1771,13 @@ export class TavernHubUI {
         cardDef.locEffect = { type: 'loc_freeze_draw', amount: Math.max(1, Math.min(4, n)) };
         descParts.push(`<b>🏛️ 장소 (내구도 ${cardDef.dur})</b>. 발동: 무작위 적 피해 ${cardDef.locEffect.amount} & 빙결 + 1드로우!`);
       } else if (type === 'hero') {
-        cardDef.heroPower = { id: `hp_${cardDef.id}`, name: `${name}의 권능`, cost: 2, needsTarget: false, desc: `적 영웅에게 피해 ${Math.min(4, n)} & 방어도 +2`, effect: { type: 'enemy_hero_dmg', amount: Math.min(4, n) } };
+        cardDef.heroPower = { id: `hp_${cardDef.id}`, name: `${name}의 권능`, cost: 2, needsTarget: false, desc: `적 영웅에게 피해 ${Math.min(4, n)} & 방어도 +2`, effect: { type: 'enemy_hero_dmg', amount: Math.min(4, n), armor: 2 } };
         cardDef.battlecry = { type: 'gain_armor', amount: Math.min(10, n) };
-        descParts.push(`<b>👑 영웅 교체 (+방어도 ${cardDef.armorGain})</b>. 강화 영능: 적 영웅 피해 ${Math.min(4, n)}!`);
+        descParts.push(`<b>👑 영웅 교체 (+방어도 ${cardDef.armorGain})</b>. 강화 영능: 적 영웅 피해 ${Math.min(4, n)} & 방어도 +2!`);
+      } else if (type === 'weapon') {
+        if (fx === 'bc_armor') { cardDef.battlecry = { type: 'gain_armor', amount: n }; descParts.push(`<b>전투의 함성:</b> 방어도 +${n}.`); }
+        else if (fx === 'bc_draw') { cardDef.battlecry = { type: 'draw', amount: n }; descParts.push(`<b>전투의 함성:</b> 카드 ${n}장 드로우.`); }
+        else if (fx === 'bc_heal') { cardDef.battlecry = { type: 'heal_hero', amount: n }; descParts.push(`<b>전투의 함성:</b> 영웅 생명력 ${n} 회복.`); }
       } else if (type === 'minion') {
         if (fx === 'bc_draw') { cardDef.battlecry = { type: 'draw', amount: n }; descParts.push(`<b>전투의 함성:</b> 카드 ${n}장 드로우.`); }
         else if (fx === 'bc_heal') { cardDef.battlecry = { type: 'heal_hero', amount: n }; descParts.push(`<b>전투의 함성:</b> 영웅 생명력 ${n} 회복.`); }
@@ -1786,6 +1791,7 @@ export class TavernHubUI {
         if (fx === 'sp_aoe') { cardDef.effect = { type: 'aoe_enemies', amount: n }; descParts.push(`모든 적 하수인에게 피해 $${n}.`); }
         else if (fx === 'sp_destroy') { cardDef.needsTarget = true; cardDef.targetFilter = 'enemy_minion'; cardDef.effect = { type: 'destroy' }; descParts.push('적 하수인을 즉시 처치합니다.'); }
         else if (fx === 'sp_draw') { cardDef.effect = { type: 'draw', amount: n }; descParts.push(`카드를 ${n}장 뽑습니다.`); }
+        else if (fx === 'sp_armor' || fx === 'bc_armor') { cardDef.effect = { type: 'armor_draw', armor: n, draw: 1 }; descParts.push(`방어도 +${n} 및 카드 1장 드로우.`); }
         else if (fx === 'sp_heal_draw') { cardDef.effect = { type: 'heal_and_draw', heal: n, draw: 2 }; descParts.push(`영웅 생명력 ${n} 회복, 카드 2장 드로우.`); }
         else { cardDef.needsTarget = true; cardDef.targetFilter = 'any'; cardDef.effect = { type: 'damage', amount: n }; descParts.push(`대상에게 피해 $${n}를 줍니다.`); }
       }

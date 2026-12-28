@@ -154,7 +154,7 @@ export const SEASON1_TOKENS = {
     id: 'qr_druid', name: '세계수의 화신 세나리우스', classId: 'druid', type: 'minion', rarity: 'legendary', cost: 5, atk: 7, hp: 9,
     keywords: ['taunt', 'reflect'], uncollectible: true, art: ART.dkDru,
     desc: '<b>퀘스트 보상!</b> <b>도발</b>, <b>반사</b>. <b>함성:</b> 카드 3장 드로우 & 방어도 +8!',
-    battlecry: { type: 'draw', amount: 3 }
+    battlecry: { type: 'draw', amount: 3, armor: 8 }
   },
   qr_shaman: {
     id: 'qr_shaman', name: '폭풍군주 넵튤론', classId: 'shaman', type: 'minion', rarity: 'legendary', cost: 5, atk: 7, hp: 7,
