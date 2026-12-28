@@ -66,6 +66,11 @@ export class TavernHubUI {
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
     this.deckKwFilter = 'all'; // 'all' | 'starship' | 'infuse' | 'overkill' | 'excavate' | 'miniaturize' | 'finale' | 'titan' | 'low_leg' | 'outcast' | 'magnetic' | 'frenzy' | 'dormant' | 'forge' | 'elemental' | 'colossal' | 'location' | 'critical' | 'bleed'
+    this.deckOwnedOnly = false;
+    this.deckSort = 'cost'; // 'cost' | 'rarity' | 'atk'
+    this.deckToolsOpen = false;
+    this._hubToastTimer = null;
+    this._deckHoverEl = null;
     this.packType = 'pantheon1000';
     this.deckRenderLimit = 150;
     this.packCards = null;
@@ -311,7 +316,43 @@ export class TavernHubUI {
     };
   }
 
+  showHubToast(text, kind = 'info') {
+    document.querySelectorAll('.hs-ux-toast').forEach(el => el.remove());
+    const el = document.createElement('div');
+    el.className = `hs-ux-toast ${kind}`;
+    el.textContent = text;
+    document.body.appendChild(el);
+    clearTimeout(this._hubToastTimer);
+    this._hubToastTimer = setTimeout(() => {
+      el.classList.add('fade-out');
+      setTimeout(() => el.remove(), 300);
+    }, 1900);
+  }
+
+  showDeckRowPreview(anchorEl, card) {
+    this.hideDeckRowPreview();
+    if (!card) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'deck-row-preview';
+    const top = Math.max(12, Math.min(window.innerHeight - 255, rect.top - 70));
+    const left = Math.max(12, rect.left - 188);
+    el.style.top = `${top}px`;
+    el.style.left = `${left}px`;
+    el.innerHTML = renderFullCardHTML({ ...card, baseCost: card.cost, def: card }, { playable: false, compact: true });
+    document.body.appendChild(el);
+    this._deckHoverEl = el;
+  }
+
+  hideDeckRowPreview() {
+    if (this._deckHoverEl) {
+      this._deckHoverEl.remove();
+      this._deckHoverEl = null;
+    }
+  }
+
   open(screen = 'lobby') {
+    this.hideDeckRowPreview();
     this.screen = screen;
     this.confirmResetElo = false;
     this._resetScrollOnce = true;
@@ -404,12 +445,19 @@ export class TavernHubUI {
     const unlockedTitles = getUnlockedTitles(this.profile);
     const curTitleObj = PROFILE_TITLES.find(t => t.id === this.profile.equippedTitle) || unlockedTitles[0] || PROFILE_TITLES[0];
 
+    const curDeckSlots = this.profile.deckSlots?.[this.selectedClass];
+    const curSlotIdx = Math.max(0, Math.min(4, this.profile.activeDeckSlot?.[this.selectedClass] || 0));
+    const curDeckName = curDeckSlots?.[curSlotIdx]?.name || '기본 덱';
+    const selOppObj = this.selectedOpponent === 'ranked_auto'
+      ? { label: `⚔ ELO 자동 매칭`, elo: nearestPool.elo }
+      : (FIXED_OPPONENTS.find(o => o.id === this.selectedOpponent && o.diff === this.selectedDiff) || FIXED_OPPONENTS[0]);
+
     this.root.innerHTML = `
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v11.0.0 INFINITE PANTHEON 1000 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v11.1.0 UX OVERHAUL · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -419,34 +467,42 @@ export class TavernHubUI {
               <strong class="eb-num">${elo} ELO</strong>
               ${this.profile.streak >= 2 ? `<span class="eb-streak">🔥${this.profile.streak}연승</span>` : ''}
             </button>
-            <button class="tavern-chip" id="btn-cycle-title" title="클릭해 보유 칭호 교체 (${unlockedTitles.length}/${PROFILE_TITLES.length} 해금)">🏷️ 칭호 (${unlockedTitles.length}/${PROFILE_TITLES.length})</button>
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
-            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 시즌패스 Lv.${passInfo.level}/80${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
-            <button class="tavern-chip ${unclaimedCnt > 0 ? 'gold pulse-glow' : ''}" id="btn-go-quests">📜 퀘스트·업적${unclaimedCnt > 0 ? ` (${unclaimedCnt}!)` : ''}</button>
-            <button class="tavern-chip ${deckCount < 30 ? 'gold' : ''}" id="btn-go-deck">내 덱 편성 (${deckCount}/30)</button>
-            <button class="tavern-chip gold" id="btn-go-packs">카드팩 (${colProg.ownedExp}/${colProg.totalExp})</button>
-            <button class="tavern-chip" id="btn-go-cosmetics">📚 도감·뒷면</button>
-            <button class="tavern-chip" id="btn-go-replay">🎞️ 리플레이 (${replayCnt})</button>
-            <button class="tavern-chip" id="btn-go-forge">🛠 제작 V3</button>
-            <button class="tavern-chip art-btn" id="btn-go-art">🎨 일러스트</button>
-            <button class="tavern-chip" id="btn-go-backup" title="프로필·제작카드·커스텀 일러스트 JSON 백업 및 다른 기기 이전">💾 데이터 이전</button>
+            <button class="tavern-chip ${deckCount < 30 ? 'gold pulse-glow' : ''}" id="btn-go-deck">🃏 내 덱 편성 (${deckCount}/30)</button>
+            <button class="tavern-chip gold" id="btn-go-packs">🎁 카드팩 (${colProg.ownedExp}/${colProg.totalExp})</button>
+            <button class="tavern-chip ${passUnclaimed > 0 ? 'gold pulse-glow' : ''}" id="btn-go-pass">🎖️ 패스 Lv.${passInfo.level}/80${passUnclaimed > 0 ? ` (${passUnclaimed}!)` : ''}</button>
+            <button class="tavern-chip ${unclaimedCnt > 0 ? 'gold pulse-glow' : ''}" id="btn-go-quests">📜 퀘스트${unclaimedCnt > 0 ? ` (${unclaimedCnt}!)` : ''}</button>
           </div>
         </div>
 
+        <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
+        <div class="lobby-utility-strip">
+          <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
+          <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
+          <button class="tavern-chip sm" id="btn-go-forge">🛠 제작 V3</button>
+          <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
+          <button class="tavern-chip sm" id="btn-go-replay">🎞️ 리플레이 (${replayCnt})</button>
+          <button class="tavern-chip sm" id="btn-cycle-title" title="클릭해 보유 칭호 교체 (${unlockedTitles.length}/${PROFILE_TITLES.length} 해금)">🏷️ 칭호 (${unlockedTitles.length}/${PROFILE_TITLES.length})</button>
+          <button class="tavern-chip sm" id="btn-go-backup" title="프로필·제작카드·커스텀 일러스트 JSON 백업 및 다른 기기 이전">💾 데이터 이전</button>
+        </div>
+
         <!-- 10 Special Game Modes Quick Launch Strip (+ Ranked = 11 Modes!) -->
-        <div class="modes-strip">
-          <button class="tavern-chip mode-twist gold" id="btn-go-twist">🌌 아스트랄 트위스트 (${twistProf.clearedFormats.length}/4)</button>
-          <button class="tavern-chip mode-bg gold" id="btn-go-bg">♟️ 선술집 전장 (MMR ${bgp.mmr})</button>
-          <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
-          <button class="tavern-chip mode-arena" id="btn-go-arena">🏟️ 투기장${arBadge}</button>
-          <button class="tavern-chip mode-dungeon" id="btn-go-dungeon">🗺️ 보스 원정${drBadge}</button>
-          <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/10)</button>
-          <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/21)</button>
-          <button class="tavern-chip mode-local2p" id="btn-go-local2p">🤝 2인 로컬 대전</button>
-          <button class="tavern-chip mode-spire" id="btn-go-spire">♾️ 무한 타워 (${sp.bestFloor || 0}F)</button>
-          <button class="tavern-chip mode-raid" id="btn-go-raid">🐉 고대신 레이드 (${rp.cleared.length}/3)</button>
+        <div class="modes-strip-wrap">
+          <button type="button" class="strip-nav-btn left" id="btn-modes-left" title="왼쪽으로 스크롤">‹</button>
+          <div class="modes-strip">
+            <button class="tavern-chip mode-twist gold" id="btn-go-twist">🌌 아스트랄 트위스트 (${twistProf.clearedFormats.length}/4)</button>
+            <button class="tavern-chip mode-bg gold" id="btn-go-bg">♟️ 선술집 전장 (MMR ${bgp.mmr})</button>
+            <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
+            <button class="tavern-chip mode-arena" id="btn-go-arena">🏟️ 투기장${arBadge}</button>
+            <button class="tavern-chip mode-dungeon" id="btn-go-dungeon">🗺️ 보스 원정${drBadge}</button>
+            <button class="tavern-chip mode-brawl" id="btn-go-brawl">🎪 선술집 난투 (${bp.cleared.length}/10)</button>
+            <button class="tavern-chip mode-puzzle" id="btn-go-puzzle">🧩 퍼즐 연구소 (${pp.cleared.length}/21)</button>
+            <button class="tavern-chip mode-local2p" id="btn-go-local2p">🤝 2인 로컬 대전</button>
+            <button class="tavern-chip mode-spire" id="btn-go-spire">♾️ 무한 타워 (${sp.bestFloor || 0}F)</button>
+            <button class="tavern-chip mode-raid" id="btn-go-raid">🐉 고대신 레이드 (${rp.cleared.length}/3)</button>
+          </div>
+          <button type="button" class="strip-nav-btn right" id="btn-modes-right" title="오른쪽으로 스크롤">›</button>
         </div>
 
         <div class="lobby-grid">
@@ -518,6 +574,12 @@ export class TavernHubUI {
                 `;
               }).join('')}
             </div>
+            <div class="lobby-matchup-bar">
+              <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em></span>
+              <span class="lmb-vs">VS</span>
+              <span class="lmb-opp"><b>${selOppObj.label}</b> <small>(${selOppObj.elo} ELO)</small></span>
+              ${deckCount < 30 ? '<button type="button" class="tavern-chip sm gold" id="btn-lobby-fix-deck">덱 편집</button>' : ''}
+            </div>
             <div class="lobby-play-row">
               <button class="tavern-gold-btn xl" id="btn-start-duel">⚔ 랭크 대전 시작! (PLAY)</button>
             </div>
@@ -572,6 +634,16 @@ export class TavernHubUI {
         modesStrip.scrollLeft += ev.deltaY;
       }
     }, { passive: false });
+    this.root.querySelector('#btn-modes-left')?.addEventListener('click', () => {
+      modesStrip?.scrollBy({ left: -260, behavior: 'smooth' });
+    });
+    this.root.querySelector('#btn-modes-right')?.addEventListener('click', () => {
+      modesStrip?.scrollBy({ left: 260, behavior: 'smooth' });
+    });
+    this.root.querySelector('#btn-lobby-fix-deck')?.addEventListener('click', () => {
+      this.audio.play('card_draw');
+      this.open('deck');
+    });
     this.root.querySelector('#btn-go-quests').addEventListener('click', () => { this.audio.play('card_draw'); this.open('quests'); });
     this.root.querySelector('#btn-go-glossary').addEventListener('click', () => { this.audio.play('card_draw'); openGlossaryModal(); });
     this.root.querySelector('#btn-go-pass').addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = false; this.open('seasonpass'); });
@@ -644,11 +716,24 @@ export class TavernHubUI {
     const maxCurve = Math.max(4, ...curve);
     const isHighlander = deck.length > 0 && Object.values(counts).every(q => q === 1);
 
+    const RARITY_RANK = { legendary: 4, epic: 3, rare: 2, common: 1, free: 0 };
+    const sortCards = (a, b) => {
+      if (this.deckSort === 'rarity') {
+        return (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0) || a.cost - b.cost || a.name.localeCompare(b.name);
+      }
+      if (this.deckSort === 'atk') {
+        return (b.atk || 0) - (a.atk || 0) || a.cost - b.cost || a.name.localeCompare(b.name);
+      }
+      return a.cost - b.cost || a.name.localeCompare(b.name);
+    };
+    const hasActiveFilters = this.deckFilter !== 'all' || this.deckManaFilter !== 'all' || this.deckKwFilter !== 'all' || this.deckOwnedOnly || !!(this.deckSearch || '').trim();
+
     const q = (this.deckSearch || '').trim().toLowerCase();
     const pool = COLLECTIBLE_CARDS
       .filter(c => c.classId === this.selectedClass || c.classId === 'neutral')
       .filter(c => {
         const owned = getOwnedCount(this.profile, c.id);
+        if (this.deckOwnedOnly && owned === 0) return false;
         if (this.deckFilter === 'class' && c.classId !== this.selectedClass) return false;
         if (this.deckFilter === 'neutral' && c.classId !== 'neutral') return false;
         if (this.deckFilter === 'expansion' && !c.isExpansion) return false;
@@ -660,7 +745,7 @@ export class TavernHubUI {
         if (q && !matchesCardSearchQuery(c, q)) return false;
         return true;
       })
-      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+      .sort(sortCards);
 
     const deckList = Object.entries(counts)
       .map(([id, qty]) => ({ card: CARDS[id], qty }))
@@ -692,30 +777,39 @@ export class TavernHubUI {
 
         <div class="deck-search-bar">
           <div class="deck-slot-tabs">
-            ${slots.map((sl, idx) => `<button class="tavern-chip ${idx === slotIdx ? 'gold' : ''}" data-deck-slot="${idx}">#${idx + 1} ${sl.name} (${sl.cards.length})</button>`).join('')}
+            ${slots.map((sl, idx) => `<button class="tavern-chip sm ${idx === slotIdx ? 'gold' : ''}" data-deck-slot="${idx}">#${idx + 1} ${sl.name} (${sl.cards.length})</button>`).join('')}
           </div>
-          <input type="text" class="tavern-search-input" id="inp-deck-search" value="${this.deckSearch}" placeholder="🔍 이름·효과·타입 검색 (예: 주문, 무기, 전설, 주문 전설, 비밀, 출혈, 우주선...)">
-          <button class="tavern-chip ${this.deckManaFilter === 'all' ? 'gold' : ''}" data-mf="all">전 코스트</button>
-          <button class="tavern-chip ${this.deckManaFilter === 'low' ? 'gold' : ''}" data-mf="low">0~2코</button>
-          <button class="tavern-chip ${this.deckManaFilter === 'mid' ? 'gold' : ''}" data-mf="mid">3~5코</button>
-          <button class="tavern-chip ${this.deckManaFilter === 'high' ? 'gold' : ''}" data-mf="high">6코+</button>
-          <button class="tavern-chip art-btn" id="btn-deck-autofill" title="보유 카드로 빈 칸을 마나 커브에 맞춰 자동 완성!">⚡ 자동 완성</button>
-          <button class="tavern-chip" id="btn-deck-clear">🗑 비우기</button>
+          <div class="search-inp-wrap">
+            <input type="text" class="tavern-search-input" id="inp-deck-search" value="${this.deckSearch}" placeholder="🔍 이름·효과·타입 검색 (예: 주문, 무기, 전설, 비밀, 우주선...)">
+            <button type="button" class="search-clear-btn ${this.deckSearch ? '' : 'hidden'}" id="btn-search-clear" title="검색어 지우기">✕</button>
+          </div>
+          <button class="tavern-chip sm ${this.deckManaFilter === 'all' ? 'gold' : ''}" data-mf="all">전 코스트</button>
+          <button class="tavern-chip sm ${this.deckManaFilter === 'low' ? 'gold' : ''}" data-mf="low">0~2</button>
+          <button class="tavern-chip sm ${this.deckManaFilter === 'mid' ? 'gold' : ''}" data-mf="mid">3~5</button>
+          <button class="tavern-chip sm ${this.deckManaFilter === 'high' ? 'gold' : ''}" data-mf="high">6+</button>
+          <button class="tavern-chip sm ${this.deckOwnedOnly ? 'gold' : ''}" id="btn-deck-owned-only" title="현재 보유해서 덱에 넣을 수 있는 카드만 보기">✔ 보유만</button>
+          <button class="tavern-chip sm" id="btn-deck-sort" title="카드 정렬 순서 전환 (코스트순 / 등급순 / 공격력순)">⇅ ${this.deckSort === 'rarity' ? '등급순' : this.deckSort === 'atk' ? '공격력순' : '코스트순'}</button>
+          <button class="tavern-chip sm ${(this.deckToolsOpen || this.deckCodeMsg) ? 'gold' : ''}" id="btn-deck-tools-toggle" title="덱 이름·코드 복사/불러오기·추천 아키타입 자동 편성">📋 덱 도구 ${(this.deckToolsOpen || this.deckCodeMsg) ? '▴' : '▾'}</button>
+          <button class="tavern-chip sm art-btn" id="btn-deck-autofill" title="보유 카드로 빈 칸을 마나 커브에 맞춰 자동 완성!">⚡ 자동 완성</button>
+          <button class="tavern-chip sm" id="btn-deck-clear">🗑 비우기</button>
+          ${hasActiveFilters ? '<button class="tavern-chip sm gold" id="btn-deck-reset-filters" title="모든 필터와 검색어 초기화">🔄 필터 초기화</button>' : ''}
           <span class="search-cnt-lbl">표시: ${pool.length}종</span>
         </div>
 
-        <div class="deck-code-bar">
-          <input type="text" class="tavern-search-input sm" id="inp-deck-name" value="${curSlot.name}" maxlength="18" placeholder="덱 이름">
-          <input type="text" class="tavern-search-input" id="inp-deck-code" value="${this.deckCodeInput}" placeholder="AH4_... 덱 코드 붙여넣기 또는 복사">
-          <button class="tavern-chip gold" id="btn-deck-copy">📋 덱 코드 복사</button>
-          <button class="tavern-chip" id="btn-deck-import">📥 코드 불러오기</button>
-          <button class="tavern-chip sm" data-arch-build="aggro" title="보유 카드로 초고속 어그로 덱 자동 편성!">⚡ 어그로</button>
-          <button class="tavern-chip sm" data-arch-build="titan_control" title="티탄·영웅교체·장소 중심 컨트롤 덱 자동 편성!">⚜️ 티탄 컨트롤</button>
-          <button class="tavern-chip sm gold" data-arch-build="low_legendary" title="보유 0~3코 저코 전설 총동원 러시 덱 자동 편성!">🌟 저코전설</button>
-          ${this.deckCodeMsg ? `<span class="deck-code-msg">${this.deckCodeMsg}</span>` : ''}
-        </div>
+        ${(this.deckToolsOpen || this.deckCodeMsg) ? `
+          <div class="deck-code-bar">
+            <input type="text" class="tavern-search-input sm" id="inp-deck-name" value="${curSlot.name}" maxlength="18" placeholder="덱 이름">
+            <input type="text" class="tavern-search-input" id="inp-deck-code" value="${this.deckCodeInput}" placeholder="AH4_... 덱 코드 붙여넣기 또는 복사">
+            <button class="tavern-chip sm gold" id="btn-deck-copy">📋 덱 코드 복사</button>
+            <button class="tavern-chip sm" id="btn-deck-import">📥 코드 불러오기</button>
+            <button class="tavern-chip sm" data-arch-build="aggro" title="보유 카드로 초고속 어그로 덱 자동 편성!">⚡ 어그로</button>
+            <button class="tavern-chip sm" data-arch-build="titan_control" title="티탄·영웅교체·장소 중심 컨트롤 덱 자동 편성!">⚜️ 티탄 컨트롤</button>
+            <button class="tavern-chip sm gold" data-arch-build="low_legendary" title="보유 0~3코 저코 전설 총동원 러시 덱 자동 편성!">🌟 저코전설</button>
+            ${this.deckCodeMsg ? `<span class="deck-code-msg">${this.deckCodeMsg}</span>` : ''}
+          </div>
+        ` : ''}
 
-        <div class="deck-kw-filter-bar">
+        <div class="deck-kw-filter-bar scrollable-strip" id="deck-kw-strip">
           ${[
             ['all', '전체 기믹'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
             ['hero', '👑 영웅'], ['secret', '❓ 비밀'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
@@ -785,12 +879,13 @@ export class TavernHubUI {
             </div>
             <div class="deck-list-scroll">
               ${deckList.map(({ card, qty }) => `
-                <button class="deck-row rarity-${card.rarity}" data-jump-cid="${card.id}" title="클릭: 왼쪽 카드 목록에서 [${card.name}] 위치로 이동">
+                <div class="deck-row rarity-${card.rarity}" data-jump-cid="${card.id}" title="클릭: 왼쪽 목록에서 [${card.name}] 위치로 이동 · −: 1장 빼기">
                   <span class="dr-cost">${card.cost}</span>
                   <span class="dr-name">${card.name}</span>
                   <span class="dr-qty">${qty > 1 ? `×${qty}` : (card.rarity === 'legendary' ? '★' : `×${qty}`)}</span>
-                </button>
-              `).join('')}
+                  <button type="button" class="dr-sub-btn" data-side-rem="${card.id}" title="덱에서 1장 빼기">−</button>
+                </div>
+              `).join('') || '<div class="deck-empty-tip">왼쪽 카드를 클릭해 덱에 추가하세요!</div>'}
             </div>
           </div>
         </div>
@@ -815,14 +910,55 @@ export class TavernHubUI {
       this.audio.play('legendary');
       this.render();
     }));
+    const kwStrip = this.root.querySelector('#deck-kw-strip');
+    kwStrip?.addEventListener('wheel', (ev) => {
+      if (kwStrip.scrollWidth > kwStrip.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        kwStrip.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
+    this.root.querySelector('#btn-deck-owned-only')?.addEventListener('click', () => {
+      this.deckOwnedOnly = !this.deckOwnedOnly;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#btn-deck-sort')?.addEventListener('click', () => {
+      const order = ['cost', 'rarity', 'atk'];
+      this.deckSort = order[(order.indexOf(this.deckSort) + 1) % order.length];
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#btn-deck-tools-toggle')?.addEventListener('click', () => {
+      this.deckToolsOpen = !this.deckToolsOpen;
+      if (!this.deckToolsOpen) this.deckCodeMsg = '';
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#btn-deck-reset-filters')?.addEventListener('click', () => {
+      this.deckFilter = 'all';
+      this.deckManaFilter = 'all';
+      this.deckKwFilter = 'all';
+      this.deckOwnedOnly = false;
+      this.deckSearch = '';
+      this.audio.play('card_draw');
+      this.render();
+    });
     const searchInp = this.root.querySelector('#inp-deck-search');
+    const clearSearchBtn = this.root.querySelector('#btn-search-clear');
     if (searchInp) {
       // Korean IME-safe live search: NEVER destroy the <input> while typing!
       searchInp.addEventListener('input', (ev) => {
         this.deckSearch = ev.target.value;
+        clearSearchBtn?.classList.toggle('hidden', !this.deckSearch);
         rebuildCollectionGridInPlace();
       });
     }
+    clearSearchBtn?.addEventListener('click', () => {
+      this.deckSearch = '';
+      if (searchInp) { searchInp.value = ''; searchInp.focus(); }
+      clearSearchBtn.classList.add('hidden');
+      rebuildCollectionGridInPlace();
+    });
     this.root.querySelectorAll('[data-deck-slot]').forEach(b => b.addEventListener('click', () => {
       this.profile.activeDeckSlot[this.selectedClass] = Number(b.dataset.deckSlot);
       this.profile.customDecks[this.selectedClass] = this.profile.deckSlots[this.selectedClass][Number(b.dataset.deckSlot)].cards;
@@ -1010,12 +1146,13 @@ export class TavernHubUI {
           </div>
           <div class="deck-list-scroll">
             ${liveDeckList.map(({ card, qty }) => `
-              <button class="deck-row rarity-${card.rarity}" data-jump-cid="${card.id}" title="클릭: 왼쪽 카드 목록에서 [${card.name}] 위치로 이동">
+              <div class="deck-row rarity-${card.rarity}" data-jump-cid="${card.id}" title="클릭: 왼쪽 목록에서 [${card.name}] 위치로 이동 · −: 1장 빼기">
                 <span class="dr-cost">${card.cost}</span>
                 <span class="dr-name">${card.name}</span>
                 <span class="dr-qty">${qty > 1 ? `×${qty}` : (card.rarity === 'legendary' ? '★' : `×${qty}`)}</span>
-              </button>
-            `).join('')}
+                <button type="button" class="dr-sub-btn" data-side-rem="${card.id}" title="덱에서 1장 빼기">−</button>
+              </div>
+            `).join('') || '<div class="deck-empty-tip">왼쪽 카드를 클릭해 덱에 추가하세요!</div>'}
           </div>
         `;
         const newListEl = sidebar.querySelector('.deck-list-scroll');
@@ -1036,12 +1173,21 @@ export class TavernHubUI {
     };
 
     const focusCardInGrid = (cid) => {
+      this.hideDeckRowPreview();
       let target = this.root.querySelector(`.col-card-wrap[data-wrap-cid="${cid}"]`);
       if (!target) {
-        // Card is hidden by current filter/search — reset filters once so we can jump straight to it!
+        // Card may be hidden by current filter/search OR past the 150-card pagination limit — expand & reset cleanly!
+        const allPool = COLLECTIBLE_CARDS
+          .filter(c => c.classId === this.selectedClass || c.classId === 'neutral')
+          .sort(sortCards);
+        const pos = allPool.findIndex(c => c.id === cid);
+        if (pos >= (this.deckRenderLimit || 150)) {
+          this.deckRenderLimit = Math.max(this.deckRenderLimit || 150, pos + 40);
+        }
         this.deckFilter = 'all';
         this.deckManaFilter = 'all';
         this.deckKwFilter = 'all';
+        this.deckOwnedOnly = false;
         this.deckSearch = '';
         this._resetScrollOnce = true;
         this.render();
@@ -1058,7 +1204,22 @@ export class TavernHubUI {
 
     const bindDeckRowJumpHandlers = () => {
       this.root.querySelectorAll('[data-jump-cid]').forEach(el => {
-        el.addEventListener('click', () => focusCardInGrid(el.dataset.jumpCid));
+        el.addEventListener('click', (ev) => {
+          if (ev.target.closest('[data-side-rem]')) return;
+          focusCardInGrid(el.dataset.jumpCid);
+        });
+        el.addEventListener('mouseenter', () => {
+          const card = CARDS[el.dataset.jumpCid];
+          if (card) this.showDeckRowPreview(el, card);
+        });
+        el.addEventListener('mouseleave', () => this.hideDeckRowPreview());
+      });
+      this.root.querySelectorAll('[data-side-rem]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.hideDeckRowPreview();
+          removeOneFromDeck(btn.dataset.sideRem);
+        });
       });
     };
 
@@ -1073,8 +1234,14 @@ export class TavernHubUI {
       scope.querySelectorAll('[data-add-cid]').forEach(el => {
         el.addEventListener('click', () => {
           const id = el.dataset.addCid;
+          const card = CARDS[id];
+          const owned = getOwnedCount(this.profile, id);
           const allowed = getDeckAllowedCount(this.profile, id);
           const curQty = curSlot.cards.filter(x => x === id).length;
+          if (owned === 0) {
+            this.showHubToast(`🔒 [${card?.name || '카드'}] 미보유 카드 — 아래 ✨제작 버튼으로 제작할 수 있어요!`, 'warn');
+            return;
+          }
           if (curQty < allowed && curSlot.cards.length < 30) {
             curSlot.cards.push(id);
             this.profile.customDecks[this.selectedClass] = curSlot.cards;
@@ -1093,6 +1260,10 @@ export class TavernHubUI {
             refreshDeckUI();
             return;
           }
+          if (curSlot.cards.length >= 30 && curQty === 0) {
+            this.showHubToast('⚠️ 덱이 이미 30장으로 가득 찼습니다! 오른쪽 목록의 − 버튼으로 카드를 빼보세요.', 'warn');
+            return;
+          }
           if (curQty > 0) removeOneFromDeck(id);
         });
         el.addEventListener('contextmenu', (ev) => {
@@ -1104,11 +1275,15 @@ export class TavernHubUI {
       scope.querySelectorAll('[data-craft-cid]').forEach(btn => {
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const res = craftCardWithDust(this.profile, btn.dataset.craftCid);
+          const cid = btn.dataset.craftCid;
+          const res = craftCardWithDust(this.profile, cid);
           if (res.ok) {
             this.saveProfile();
             this.audio.play('legendary');
+            this.showHubToast(`✨ [${CARDS[cid]?.name || '카드'}] 제작 완료! (-${res.cost} 가루)`, 'ok');
             refreshDeckUI();
+          } else {
+            this.showHubToast(`⚠️ 가루가 부족합니다 (보유 ${this.profile.dust} ✨)`, 'warn');
           }
         });
       });
@@ -1124,6 +1299,7 @@ export class TavernHubUI {
         .filter(c => c.classId === this.selectedClass || c.classId === 'neutral')
         .filter(c => {
           const owned = getOwnedCount(this.profile, c.id);
+          if (this.deckOwnedOnly && owned === 0) return false;
           if (this.deckFilter === 'class' && c.classId !== this.selectedClass) return false;
           if (this.deckFilter === 'neutral' && c.classId !== 'neutral') return false;
           if (this.deckFilter === 'expansion' && !c.isExpansion) return false;
@@ -1135,7 +1311,7 @@ export class TavernHubUI {
           if (qStr && !matchesCardSearchQuery(c, qStr)) return false;
           return true;
         })
-        .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+        .sort(sortCards);
 
       const renderLim = this.deckRenderLimit || 150;
       gridEl.innerHTML = filteredPool.slice(0, renderLim).map(c => {
@@ -1208,22 +1384,25 @@ export class TavernHubUI {
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
             <span class="gold-pill dust-pill">✨ ${this.profile.dust} 가루</span>
-            <button class="tavern-chip ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000 팩 (NEW 1,000종!)</button>
-            <button class="tavern-chip ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 팩 (60종)</button>
-            <button class="tavern-chip ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 팩 (주문 100종)</button>
-            <button class="tavern-chip ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300 팩 (300종)</button>
-            <button class="tavern-chip ${this.packType === 'great_dark' ? 'gold' : ''}" data-pt="great_dark">🌌 끝없는 어둠 팩 (70종)</button>
-            <button class="tavern-chip ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 팩 (70종)</button>
-            <button class="tavern-chip ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 팩 (134종!)</button>
-            <button class="tavern-chip ${this.packType === 'dh_master' ? 'gold' : ''}" data-pt="dh_master">🟣 악마사냥꾼 팩</button>
-            <button class="tavern-chip ${this.packType === 'low_leg' ? 'gold' : ''}" data-pt="low_leg">⚡ 저코 전설 팩 (150종+!)</button>
-            <button class="tavern-chip ${this.packType === 'twilight60' ? 'gold' : ''}" data-pt="twilight60">🌌 성좌의 황혼 팩</button>
-            <button class="tavern-chip ${this.packType === 'hero_dk' ? 'gold' : ''}" data-pt="hero_dk">👑 영웅 변신 팩</button>
-            <button class="tavern-chip ${this.packType === 'mega300' ? 'gold' : ''}" data-pt="mega300">메가 300종 팩</button>
-            <button class="tavern-chip ${this.packType === 'expansion' ? 'gold' : ''}" data-pt="expansion">확장팩 전체</button>
-            <button class="tavern-chip ${this.packType === 'classic' ? 'gold' : ''}" data-pt="classic">전체 통합</button>
             <button class="tavern-chip" id="btn-pack-back">로비로 돌아가기</button>
           </div>
+        </div>
+
+        <div class="pack-selector-strip scrollable-strip" id="pack-selector-strip">
+          <button class="tavern-chip sm ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000 (NEW!)</button>
+          <button class="tavern-chip sm ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 (60종)</button>
+          <button class="tavern-chip sm ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 (주문)</button>
+          <button class="tavern-chip sm ${this.packType === 'cosmos300' ? 'gold' : ''}" data-pt="cosmos300">🌌 코스모스 300</button>
+          <button class="tavern-chip sm ${this.packType === 'great_dark' ? 'gold' : ''}" data-pt="great_dark">🌌 끝없는 어둠 (70종)</button>
+          <button class="tavern-chip sm ${this.packType === 'expedition' ? 'gold' : ''}" data-pt="expedition">⛏️ 성계의 대발굴 (70종)</button>
+          <button class="tavern-chip sm ${this.packType === 'titan_war' ? 'gold' : ''}" data-pt="titan_war">⚜️ 티탄 전쟁 (134종)</button>
+          <button class="tavern-chip sm ${this.packType === 'dh_master' ? 'gold' : ''}" data-pt="dh_master">🟣 악마사냥꾼 팩</button>
+          <button class="tavern-chip sm ${this.packType === 'low_leg' ? 'gold' : ''}" data-pt="low_leg">⚡ 저코 전설 (150종+)</button>
+          <button class="tavern-chip sm ${this.packType === 'twilight60' ? 'gold' : ''}" data-pt="twilight60">🌌 성좌의 황혼</button>
+          <button class="tavern-chip sm ${this.packType === 'hero_dk' ? 'gold' : ''}" data-pt="hero_dk">👑 영웅 변신</button>
+          <button class="tavern-chip sm ${this.packType === 'mega300' ? 'gold' : ''}" data-pt="mega300">메가 300종</button>
+          <button class="tavern-chip sm ${this.packType === 'expansion' ? 'gold' : ''}" data-pt="expansion">확장팩 전체</button>
+          <button class="tavern-chip sm ${this.packType === 'classic' ? 'gold' : ''}" data-pt="classic">전체 통합</button>
         </div>
 
         <div class="pack-stage">
@@ -1309,6 +1488,13 @@ export class TavernHubUI {
 
     this.root.querySelector('#btn-pack-back').addEventListener('click', () => { this.packCards = null; this.packBulkSummary = null; this.open('lobby'); });
     this.root.querySelector('#btn-pack-to-deck')?.addEventListener('click', () => { this.packCards = null; this.packBulkSummary = null; this.open('deck'); });
+    const packStrip = this.root.querySelector('#pack-selector-strip');
+    packStrip?.addEventListener('wheel', (ev) => {
+      if (packStrip.scrollWidth > packStrip.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        packStrip.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
     this.root.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => {
       this.packType = b.dataset.pt;
       this.packCards = null;

@@ -107,6 +107,9 @@ export class BoardUI {
     this.coachSuggestion = null;
     this.titanModalUid = null;
     this.showWinMeter = true;
+    this.historyExpanded = false;
+    this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
+    this._toastTimer = null;
     this.vfx = new VfxEngine();
     this.dragState = null;
     this._suppressClickUntil = 0;
@@ -320,6 +323,9 @@ export class BoardUI {
     this.coachSuggestion = null;
     this.titanModalUid = null;
     this.showWinMeter = true;
+    this.historyExpanded = false;
+    this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
+    this._toastTimer = null;
     this.vfx = new VfxEngine();
     this.dragState = null;
     this.local2PHandoff = false;
@@ -407,7 +413,22 @@ export class BoardUI {
       ambush: '그림자 매복 (적 하수인 시 2/3 독성 소환)',
       cheat_death: '구사일생 (내 하수인 사망 시 손으로 -2코)',
       explosive_runes: '폭발 룬 (적 하수인 5딜 · 초과분 영웅 피해)',
-      reckoning_humility: '심판의 성서 (공2+ 적 공격 시 공격력 1로)'
+      reckoning_humility: '심판의 성서 (공2+ 적 공격 시 공격력 1로)',
+      vaporize: '증발의 화염진 (영웅 공격 하수인 즉시 파괴)',
+      ice_barrier: '만년설 얼음 보호막 (영웅 피격 시 방어도 +8)',
+      spellbender_ward: '주문 복사 결계 (적 주문 시전 시 1장 복사)',
+      potion_of_polymorph: '양 변이 물약 (적 하수인 소환 시 1/1 양 변이)',
+      avenge: '성전의 복수 (아군 사망 시 무작위 아군 +3/+2)',
+      oh_my_yogg: '이럴 수가! (적 주문 무효화 & 무작위 변질)',
+      redemption: '천상의 구원 (아군 사망 시 체력 1로 즉시 부활)',
+      snipe: '정밀 저격 사격 (적 하수인 소환 시 4피해)',
+      cat_trick: '그림자 표범 마술 (적 주문 시 4/2 은신 소환)',
+      venomstrike_trap: '맹독 뱀 함정 (하수인 피격 시 2/3 독성 소환)',
+      plagiarize: '암시장 표절술 (상대 카드 1장 복사 획득)',
+      bamboozle: '환영 기만술 (아군 하수인 피격 시 +3/+3 & 천보)',
+      evasion_veil: '회피의 그림자 장막 (영웅 피격 시 이번 턴 면역)',
+      fel_sigil_trap: '지옥 인장 함정 (적 하수인 소환 시 적 전체 3딜)',
+      astral_mirror_ward: '성계 반사 결계 (영웅 피격 시 방어도 +6 & 4반사)'
     };
     const customBg = customArt.resolveBoardBg();
     const enPortrait = en.heroCardId
@@ -485,6 +506,7 @@ export class BoardUI {
           <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
           ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
           ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
+          ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" id="btn-hs-speed" title="상대 AI 턴 진행 속도 전환 (1x 기본 / 2x 고속)">${this.fastAiSpeed ? '⏩ 2x' : '▶ 1x'}</button>` : ''}
           <button class="tavern-chip" id="btn-hs-glossary" title="마법폭주·반사·환생·대출혈 등 모든 용어·기믹 사전 열기">📖 사전</button>
           ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" id="btn-hs-emote" title="단축키 E">💬 대사</button>` : ''}
           <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
@@ -495,6 +517,7 @@ export class BoardUI {
           ${this.mobileToolsOpen ? `
             <div class="hs-mobile-tools-pop" id="hs-mobile-tools-pop">
               ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" data-mt-action="winmeter">📊 승률 게이지 (${this.showWinMeter ? 'ON' : 'OFF'})</button>` : ''}
+              ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" data-mt-action="speed">${this.fastAiSpeed ? '⏩ 상대 턴 속도: 2x 고속' : '▶ 상대 턴 속도: 1x 기본'}</button>` : ''}
               <button class="tavern-chip" data-mt-action="glossary">📖 용어·기믹 사전</button>
               ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" data-mt-action="emote">💬 영웅 대사</button>` : ''}
               <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" data-mt-action="settings">🎨 테마·BGM 설정</button>
@@ -559,25 +582,33 @@ export class BoardUI {
         <!-- 60FPS Particle & Shockwave Canvas Layer -->
         <canvas id="hs-vfx-canvas" class="hs-vfx-canvas"></canvas>
 
-        <!-- Visual Hearthstone-Style Action History Rail -->
-        <div class="hs-history-rail">
-          <div class="hr-title">⚡ 전투 피드</div>
-          ${e.history.slice(0, 8).map(h => {
-            const ic = h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
-            return `<div class="hr-item" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span>T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
-          }).join('')}
+        <!-- Visual Interactive Action History Rail -->
+        <div class="hs-history-rail ${this.historyExpanded ? 'expanded' : ''}">
+          <div class="hr-head">
+            <span class="hr-title">⚡ 전투 피드 <small>(${e.history.length})</small></span>
+            <button type="button" class="hr-toggle-btn" id="btn-hs-feed-toggle" title="${this.historyExpanded ? '피드 접기' : '피드 넓혀서 자세히 보기'}">${this.historyExpanded ? '▴' : '▾'}</button>
+          </div>
+          <div class="hr-list">
+            ${e.history.slice(0, this.historyExpanded ? 28 : 9).map(h => {
+              const ic = h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
+              const isEnemyAct = h.msg.startsWith(en.heroName);
+              const isHpAct = h.msg.includes('영웅 능력');
+              return `<div class="hr-item ${isEnemyAct ? 'is-enemy' : 'is-player'} ${isHpAct ? 'is-hp' : ''}" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
+            }).join('') || '<div class="hr-empty">전투 기록이 여기에 표시됩니다</div>'}
+          </div>
         </div>
 
         <!-- ENEMY AREA (Top) -->
         <div class="hs-enemy-zone">
           <div class="hs-enemy-hand">
             ${en.hand.map((_, idx) => `<div class="hs-card-back" style="--i:${idx}; --n:${en.hand.length}"></div>`).join('')}
+            <span class="hs-hand-count-pill enemy ${en.hand.length >= 10 ? 'full' : en.hand.length >= 9 ? 'warn' : ''}" title="상대 손패 ${en.hand.length}/10장">🃏 ${en.hand.length}/10</span>
           </div>
 
           <div class="hs-hero-row enemy">
-            <div class="hs-deck-pile" title="상대 남은 덱: ${en.deck.length}장">
+            <div class="hs-deck-pile ${en.deck.length === 0 ? 'fatigue' : ''}" title="${en.deck.length === 0 ? `상대 덱 소진! 다음 드로우 시 탈진 피해 -${(en.fatigue || 0) + 1}` : `상대 남은 덱: ${en.deck.length}장`}">
               <div class="dp-count">${en.deck.length}</div>
-              <small>DECK</small>
+              <small>${en.deck.length === 0 ? '탈진!' : 'DECK'}</small>
             </div>
 
             ${en.weapon ? `
@@ -602,7 +633,7 @@ export class BoardUI {
               ${en.armor > 0 ? `<div class="hero-armor-shield">${en.armor}</div>` : ''}
             </div>
 
-            <div class="hs-hero-power enemy ${en.heroPowerUsed ? 'used' : ''} ${en.transformedHeroPower ? 'dk-power' : ''}" title="${enHpDef.name}: ${enHpDef.desc}">
+            <div class="hs-hero-power enemy ${en.heroPowerUsed ? 'used' : ''} ${en.transformedHeroPower ? 'dk-power' : ''}" data-hp-side="${oppViewSide}" title="${enHpDef.name}: ${enHpDef.desc}">
               <span class="hp-cost">${enHpDef.cost}</span>
               <span class="hp-name">${enHpDef.name}</span>
             </div>
@@ -622,6 +653,26 @@ export class BoardUI {
 
         <!-- CENTER CARVED STONE BATTLEFIELD (7 vs 7 Minion Slots) -->
         <div class="hs-battlefield ${e.voidField ? 'void-active' : ''}" id="hs-battlefield">
+          ${this.targeting ? (() => {
+            const t = this.targeting;
+            const enHasVisTaunt = en.board.some(m => !m.isLocation && !m.dormantTurns && !m.stealth && m.taunt);
+            let msg = '🎯 대상을 선택하세요';
+            if (t.mode === 'attack_minion' || t.mode === 'attack_hero') {
+              msg = enHasVisTaunt
+                ? '🛡 적 [도발] 하수인을 먼저 공격해야 합니다!'
+                : '⚔ 공격할 적 하수인 또는 영웅을 선택하세요';
+            } else if (t.mode === 'hero_power') {
+              msg = `⚡ 영웅 능력 [${plHpDef?.name || '영능'}] 대상 선택`;
+            } else if (t.mode === 'spell') {
+              const sc = pl.hand.find(c => c.uid === t.sourceUid);
+              if (sc?.type === 'minion' && sc.def?.magnetic && !sc.def?.needsTarget) {
+                msg = `🧲 [${sc.name}] 합체할 기계 선택 (카드 다시 클릭 시 단독 소환)`;
+              } else {
+                msg = `🎯 [${sc?.name || '카드'}] 대상을 선택하세요`;
+              }
+            }
+            return `<div class="hs-target-hint-pill">${msg} <span class="thp-cancel">· 우클릭/ESC 취소</span></div>`;
+          })() : ''}
           <div class="hs-board-row enemy" id="hs-board-enemy">
             ${en.board.length ? en.board.map(m => renderBoardMinionHTML(m, oppViewSide, {
               isTargetable: isTargetable('minion', oppViewSide, m.uid)
@@ -663,9 +714,9 @@ export class BoardUI {
         <!-- PLAYER AREA (Bottom Hero + Mana + Curved Fanned Hand) -->
         <div class="hs-player-zone">
           <div class="hs-hero-row player">
-            <div class="hs-deck-pile" title="내 남은 덱: ${pl.deck.length}장">
+            <div class="hs-deck-pile ${pl.deck.length === 0 ? 'fatigue' : ''}" title="${pl.deck.length === 0 ? `내 덱 소진! 다음 드로우 시 탈진 피해 -${(pl.fatigue || 0) + 1}` : `내 남은 덱: ${pl.deck.length}장 (제련/교환 카드를 여기로 드래그 가능)`}">
               <div class="dp-count">${pl.deck.length}</div>
-              <small>DECK</small>
+              <small>${pl.deck.length === 0 ? '탈진!' : 'DECK'}</small>
             </div>
 
             ${pl.weapon ? `
@@ -690,13 +741,13 @@ export class BoardUI {
               ${pl.armor > 0 ? `<div class="hero-armor-shield">${pl.armor}</div>` : ''}
             </div>
 
-            <button class="hs-hero-power player ${pl.heroPowerUsed ? 'used' : ''} ${pl.transformedHeroPower ? 'dk-power' : ''} ${isPlayerTurn && !pl.heroPowerUsed && pl.mana >= plHpDef.cost ? 'ready' : ''}" id="btn-hero-power" title="${plHpDef.name}: ${plHpDef.desc}">
+            <button class="hs-hero-power player ${pl.heroPowerUsed ? 'used' : ''} ${pl.transformedHeroPower ? 'dk-power' : ''} ${isPlayerTurn && !pl.heroPowerUsed && pl.mana >= plHpDef.cost ? 'ready' : ''}" id="btn-hero-power" data-hp-side="${viewSide}" title="${plHpDef.name}: ${plHpDef.desc}">
               <span class="hp-cost">${plHpDef.cost}</span>
               <span class="hp-name">${plHpDef.name}</span>
             </button>
 
             <div class="hs-mana-tray">
-              <div class="mt-num"><b>${pl.mana}</b> / ${pl.maxMana} ${(pl.classDef?.usesCorpses || (pl.corpses || 0) > 0) ? `<span class="corpse-pill" title="💀 시체 자원: 아군 하수인이 죽을 때마다 +1 획득!">💀 ${pl.corpses || 0}</span>` : ''}</div>
+              <div class="mt-num"><b>${pl.mana}</b> / ${pl.maxMana} <span class="hs-hand-count-pill inline ${pl.hand.length >= 10 ? 'full' : pl.hand.length >= 9 ? 'warn' : ''}" title="현재 손패 ${pl.hand.length}/10장 (10장이 넘으면 뽑은 카드가 소멸합니다!)">🃏 ${pl.hand.length}/10</span> ${(pl.classDef?.usesCorpses || (pl.corpses || 0) > 0) ? `<span class="corpse-pill" title="💀 시체 자원: 아군 하수인이 죽을 때마다 +1 획득!">💀 ${pl.corpses || 0}</span>` : ''}</div>
               <div class="mt-crystals">${manaCrystals}</div>
             </div>
 
@@ -1032,6 +1083,10 @@ export class BoardUI {
           this.showWinMeter = !this.showWinMeter;
           this.mobileToolsOpen = false;
           this.render();
+        } else if (act === 'speed') {
+          this.toggleAiSpeed();
+          this.mobileToolsOpen = false;
+          this.render();
         } else if (act === 'glossary') {
           this.mobileToolsOpen = false;
           this.audio.play('card_draw');
@@ -1119,6 +1174,15 @@ export class BoardUI {
     this.vfx.attach(this.root.querySelector('#hs-vfx-canvas'));
     this.root.querySelector('#btn-hs-winmeter')?.addEventListener('click', () => {
       this.showWinMeter = !this.showWinMeter;
+      this.render();
+    });
+    this.root.querySelector('#btn-hs-speed')?.addEventListener('click', () => {
+      this.toggleAiSpeed();
+      this.render();
+    });
+    this.root.querySelector('#btn-hs-feed-toggle')?.addEventListener('click', () => {
+      this.historyExpanded = !this.historyExpanded;
+      this.audio.play('card_draw');
       this.render();
     });
     // Discover clicks
@@ -1261,11 +1325,18 @@ export class BoardUI {
       cardEl.addEventListener('click', (ev) => {
         if (ev.target.closest('.hs-trade-btn') || ev.target.closest('.hs-forge-btn')) return;
         if (Date.now() < this._suppressClickUntil) return;
-        if (!isPlayerTurn) return;
+        if (!isPlayerTurn) {
+          this.showBoardToast('⏳ 상대 턴이 끝날 때까지 기다려 주세요!');
+          return;
+        }
         this.coachSuggestion = null;
         const uid = cardEl.dataset.cardUid;
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
-        if (!card || !e.canPlayCard(viewSide, card)) return;
+        if (!card) return;
+        if (!e.canPlayCard(viewSide, card)) {
+          this.showUnplayableReason(viewSide, card);
+          return;
+        }
 
         const validTargets = card.def?.needsTarget ? e.getValidSpellTargets(viewSide, card.def.targetFilter) : [];
         const requiresTarget = !!(card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0));
@@ -1343,6 +1414,10 @@ export class BoardUI {
             this.resolveTargetClick(match);
             return;
           }
+          if ((this.targeting.mode === 'attack_minion' || this.targeting.mode === 'attack_hero') && side !== viewSide) {
+            this.notifyTauntBlocked(side);
+            return;
+          }
           this.cancelTargeting();
           return;
         }
@@ -1403,6 +1478,10 @@ export class BoardUI {
           const match = this.targeting.validTargets.find(v => v.kind === 'hero' && v.side === side);
           if (match) {
             this.resolveTargetClick(match);
+            return;
+          }
+          if ((this.targeting.mode === 'attack_minion' || this.targeting.mode === 'attack_hero') && side !== viewSide) {
+            this.notifyTauntBlocked(side);
             return;
           }
           this.cancelTargeting();
@@ -1495,8 +1574,10 @@ export class BoardUI {
 
   async runEnemyAiLoop(token) {
     this.aiRunning = true;
+    const stepDelay = this.fastAiSpeed ? 280 : 620;
+    const introDelay = this.fastAiSpeed ? 320 : 650;
     this.showTurnBanner('상대의 턴!', `${this.engine.players.enemy.heroName}이(가) 생각 중...`);
-    await sleep(650);
+    await sleep(introDelay);
 
     let safety = 0;
     while (token === this.matchToken && this.engine.phase === 'playing' && this.engine.activeSide === 'enemy' && safety++ < 25) {
@@ -1530,7 +1611,7 @@ export class BoardUI {
       this.render();
       this.playVisualEvents(evs);
       if (this.engine.phase === 'ended') break;
-      await sleep(620);
+      await sleep(stepDelay);
     }
 
     if (token !== this.matchToken) return;
@@ -1613,6 +1694,8 @@ export class BoardUI {
           const tp = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid);
           this.vfx.burst('fireball', tp.x, tp.y, 24);
         }
+      } else if (ev.type === 'hero_power' && ev.hp) {
+        this.showHeroPowerVisual(ev.side, ev.hp, ev.target);
       } else if (ev.type === 'titan_ability') {
         this.audio.play('titan_ability');
         const pos = this.findTargetCenter('minion', ev.side, ev.uid);
@@ -2162,7 +2245,59 @@ export class BoardUI {
     });
 
     this.root.querySelectorAll('#hs-player-hand .hs-card').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        clearTimeout(this._hoverTimer);
+        this._hoverTimer = setTimeout(() => {
+          if (this.targeting || this.dragState) return;
+          const model = getHandCardModel(el);
+          if (model && (model.keywords.length > 0 || model.extraNote || (model.card.desc || '').length > 38)) {
+            this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null, true);
+          }
+        }, 320);
+      });
+      el.addEventListener('mouseleave', () => this.hideHoverInspector());
       bindTarget(el, () => getHandCardModel(el), false);
+    });
+
+    this.root.querySelectorAll('.hs-hero-power[data-hp-side]').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        clearTimeout(this._hoverTimer);
+        this._hoverTimer = setTimeout(() => {
+          if (this.targeting) return;
+          const side = el.dataset.hpSide;
+          const p = this.engine.players[side];
+          const hp = this.engine.getHeroPower(side);
+          if (!p || !hp) return;
+          const pwr = p.perks?.heroPowerPower || 1;
+          const ef = hp.effect || {};
+          const bypassesTaunt = ef.type === 'boss_reap' || ef.type === 'enemy_hero_dmg' || ef.type === 'damage' || ef.type === 'dk_icy_touch' || ef.type === 'dk_siphon_life';
+          let scaledNote = '';
+          if (ef.type === 'boss_reap') {
+            const dmg = 1 + pwr;
+            const sk = 2 + Math.max(0, pwr - 1);
+            scaledNote = `⚡ 현재 위력 Lv.${pwr}: 적 영웅 직접 -${dmg} (도발 무시) + ${sk}/${sk} 해골 소환`;
+          } else if (bypassesTaunt) {
+            scaledNote = `⚡ 영웅 능력 피해는 도발을 무시하고 직접 적용됩니다${pwr > 1 ? ` (강화 Lv.${pwr})` : ''}`;
+          } else if (pwr > 1) {
+            scaledNote = `✨ 강화 영웅 능력 Lv.${pwr} 적용 중`;
+          }
+          const hpCard = {
+            id: hp.id,
+            name: hp.name,
+            classId: p.classId,
+            type: 'spell',
+            rarity: p.transformedHeroPower || p.classId === 'boss_lich' ? 'legendary' : 'rare',
+            cost: hp.cost,
+            baseCost: hp.cost,
+            art: p.heroCardId ? customArt.resolveCardArt(p.heroCardId, p.portrait) : p.portrait,
+            desc: hp.desc || '',
+            keywords: []
+          };
+          this.showHoverInspector(el, hpCard, [], scaledNote, null, false);
+        }, 180);
+      });
+      el.addEventListener('mouseleave', () => this.hideHoverInspector());
+      el.addEventListener('pointerdown', () => this.hideHoverInspector());
     });
 
     this.root.querySelectorAll('.hs-weapon-medallion').forEach(el => {
@@ -2185,16 +2320,138 @@ export class BoardUI {
     });
   }
 
-  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null) {
+  toggleAiSpeed() {
+    this.fastAiSpeed = !this.fastAiSpeed;
+    try { localStorage.setItem('astral_hearth_fast_ai', this.fastAiSpeed ? '1' : '0'); } catch (_) {}
+    this.audio.play('card_draw');
+    this.showBoardToast(this.fastAiSpeed ? '⏩ 상대 턴 속도: 2x 고속 모드' : '▶ 상대 턴 속도: 1x 기본 속도');
+  }
+
+  showBoardToast(text, kind = 'info') {
+    document.querySelectorAll('.hs-ux-toast').forEach(el => el.remove());
+    const el = document.createElement('div');
+    el.className = `hs-ux-toast ${kind}`;
+    el.textContent = text;
+    document.body.appendChild(el);
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      el.classList.add('fade-out');
+      setTimeout(() => el.remove(), 300);
+    }, 1850);
+  }
+
+  showUnplayableReason(side, card) {
+    const p = this.engine.players[side];
+    if (!p || !card) return;
+    const effCost = this.engine.getEffectiveCardCost(side, card);
+    if (card.id === 'sp_spirit_bomb') {
+      const orbs = p.hand.filter(c => c.def?.isSpiritOrb).length;
+      if (orbs < 5) {
+        this.showBoardToast(`🔮 [원기옥] 발동 조건: 이름없는 구슬 5장 필요 (현재 ${orbs}/5장)`, 'warn');
+        return;
+      }
+    }
+    if (effCost > p.mana) {
+      this.showBoardToast(`💎 마나가 부족합니다 (필요 ${effCost} / 현재 ${p.mana})`, 'warn');
+      return;
+    }
+    if ((card.type === 'minion' || card.type === 'location') && p.board.length >= 7) {
+      const hasMech = card.def?.magnetic && p.board.some(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech');
+      if (!hasMech) {
+        this.showBoardToast('⚔ 전장이 가득 찼습니다 (최대 7기)', 'warn');
+        return;
+      }
+    }
+    if (card.def?.effect?.type === 'secret' && p.secrets?.includes(card.def.effect.secretId)) {
+      this.showBoardToast('❓ 동일한 비밀이 이미 걸려 있습니다!', 'warn');
+      return;
+    }
+    if (card.def?.needsTarget) {
+      const valid = this.engine.getValidSpellTargets(side, card.def.targetFilter);
+      if (valid.length === 0) {
+        this.showBoardToast('🎯 지정할 수 있는 유효한 대상이 없습니다', 'warn');
+        return;
+      }
+    }
+    this.showBoardToast(`⚠️ 지금 [${card.name}] 카드를 사용할 수 없습니다`, 'warn');
+  }
+
+  notifyTauntBlocked(enemySide) {
+    const opp = this.engine.players[enemySide];
+    const visTaunts = (opp?.board || []).filter(m => !m.isLocation && !m.dormantTurns && !m.stealth && m.taunt);
+    if (visTaunts.length > 0) {
+      this.audio.play('shield_pop');
+      this.showBoardToast(`🛡 적 [도발] 하수인(${visTaunts.map(m => m.name).slice(0, 2).join(', ')})을 먼저 공격해야 합니다!`, 'warn');
+      for (const tm of visTaunts) {
+        const el = this.root.querySelector(`.hs-minion[data-minion-uid="${tm.uid}"]`);
+        if (el) {
+          el.classList.remove('taunt-block-flash');
+          void el.offsetWidth;
+          el.classList.add('taunt-block-flash');
+        }
+      }
+    } else {
+      this.showBoardToast('⚠️ 이 대상은 공격할 수 없습니다 (은신 또는 속공 첫 턴)', 'warn');
+    }
+  }
+
+  showHeroPowerVisual(side, hp, target) {
+    const p = this.engine.players[side];
+    const oppSide = this.engine.otherSide(side);
+    const hpEl = this.root.querySelector(`.hs-hero-power[data-hp-side="${side}"]`);
+    if (hpEl) {
+      hpEl.classList.remove('hp-cast-pulse');
+      void hpEl.offsetWidth;
+      hpEl.classList.add('hp-cast-pulse');
+    }
+    const ef = hp.effect || {};
+    const pwr = p?.perks?.heroPowerPower || 1;
+    let detail = hp.desc || '';
+    let projTarget = target || null;
+    let projCol = '#b86bff';
+    if (ef.type === 'boss_reap') {
+      const dmg = 1 + pwr;
+      detail = `적 영웅 직접 -${dmg} (도발 무시) + 해골 소환`;
+      projTarget = { kind: 'hero', side: oppSide };
+      projCol = '#d84dff';
+    } else if (ef.type === 'enemy_hero_dmg') {
+      detail = `적 영웅 직접 -${(ef.amount || 2) * pwr} (도발 무시)`;
+      projTarget = { kind: 'hero', side: oppSide };
+      projCol = '#ff6b42';
+    } else if (ef.type === 'damage' || ef.type === 'dk_icy_touch') {
+      projCol = '#ff7b3b';
+    }
+
+    if (projTarget) {
+      const src = hpEl
+        ? (() => { const r = hpEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()
+        : this.findTargetCenter('hero', side);
+      const dst = this.findTargetCenter(projTarget.kind, projTarget.side, projTarget.uid);
+      this.spawnProjectileLine(src, dst, projCol, '#fff4ff', 480, false);
+      this.vfx.burst('fireball', dst.x, dst.y, 18);
+    }
+
+    document.querySelectorAll('.hs-hp-toast').forEach(el => el.remove());
+    const toast = document.createElement('div');
+    toast.className = `hs-hp-toast from-${side}`;
+    toast.innerHTML = `<span class="hpt-badge">⚡ ${p?.heroName || (side === 'enemy' ? '상대' : '내 영웅')} 영능</span><strong>[${hp.name}]</strong><small>${detail}</small>`;
+    document.body.appendChild(toast);
+    const hold = this.fastAiSpeed ? 900 : 1400;
+    setTimeout(() => toast.classList.add('fade-out'), hold);
+    setTimeout(() => toast.remove(), hold + 340);
+  }
+
+  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null, isHandAnchor = false) {
     this.hideHoverInspector();
     const rect = anchorEl.getBoundingClientRect();
-    const showRight = rect.left < window.innerWidth * 0.56;
+    const showRight = rect.left < window.innerWidth * 0.54;
     const panel = document.createElement('div');
     panel.className = 'hs-hover-inspector';
-    const maxTop = Math.max(8, window.innerHeight - (window.innerHeight <= 540 ? 250 : 280));
-    panel.style.top = `${Math.max(8, Math.min(maxTop, rect.top - 40))}px`;
-    if (showRight) panel.style.left = `${Math.min(window.innerWidth - 360, rect.right + 16)}px`;
-    else panel.style.left = `${Math.max(12, rect.left - 320)}px`;
+    const maxTop = Math.max(8, window.innerHeight - (window.innerHeight <= 540 ? 250 : 290));
+    const desiredTop = isHandAnchor ? Math.max(18, rect.top - 290) : (rect.top - 40);
+    panel.style.top = `${Math.max(8, Math.min(maxTop, desiredTop))}px`;
+    if (showRight) panel.style.left = `${Math.min(window.innerWidth - 385, rect.right + 16)}px`;
+    else panel.style.left = `${Math.max(12, rect.left - 365)}px`;
 
     const uniqueKws = [...new Set(kwKeys)].filter(k => KEYWORD_GLOSSARY[k]).slice(0, 5);
     panel.innerHTML = `
