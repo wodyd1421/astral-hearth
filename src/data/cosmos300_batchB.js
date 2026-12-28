@@ -339,7 +339,7 @@ const LIST = [
     '야수. <b>죽음의 메아리:</b> 비취 골렘을 1체 소환합니다.',
     { tribe: 'beast', deathrattle: { type: 'summon_jade' } }),
   L('c300_d07', '아스트랄 세계수', 'druid', 'rare', 3, 3, 'eonar',
-    '🏛️ <b>장소:</b> 빈 마나 수정 +1 & 비취 골렘 소환!',
+    '🏛️ <b>장소:</b> 빈 마나 수정 +1, 방어도 +3 & <b>비취 골렘</b> 소환!',
     { type: 'loc_world_tree' }),
   M('c300_d08', '성좌의 수호 드루이드', 'druid', 'common', 3, 3, 4, 'dkDruid',
     '<b>도발</b>. <b>함성:</b> 아군 하수인에게 +1/+2를 부여합니다.',

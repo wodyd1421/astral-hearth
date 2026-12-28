@@ -204,6 +204,23 @@ const VALID_LOC_TYPES = [
   'loc_storm_altar', 'loc_icecrown_spire', 'loc_black_temple'
 ];
 
+function getExactLocationDesc(locType, amount = 2) {
+  switch (locType) {
+    case 'loc_freeze_draw': return `무작위 적에게 피해 ${amount}·<b>빙결</b> & 카드 1장 드로우!`;
+    case 'loc_buff_shield': return '아군 1기 +2/+2 & <b>천상의 보호막</b> (아군 없으면 2/2 도발·환생 소환)!';
+    case 'loc_forge_armor': return '방어도 +4 & 내 무기 공격력 +1 (무기 없으면 2/2 선혈 도끼 장착)!';
+    case 'loc_shadow_guild': return '0코 [그림자 단검] 1장 획득 & 아군 1기 <b>은신</b>!';
+    case 'loc_beast_nest': return '2/1 <b>돌진</b> 사냥개 소환 & 적 영웅에게 피해 2!';
+    case 'loc_heal_sanctum': return '내 영웅 생명력 4 회복 & 아군 1기 +1/+3!';
+    case 'loc_void_portal': return '3/2 임프 소환, 내 영웅 피해 1 & 카드 1장 드로우!';
+    case 'loc_world_tree': return '빈 마나 수정 +1 (10 초과 가능), 방어도 +3 & <b>비취 골렘</b> 소환!';
+    case 'loc_storm_altar': return '모든 적 하수인에게 피해 1 & 아군 1기 +2/+1!';
+    case 'loc_icecrown_spire': return '💀 시체 +2 획득 & 2/2 <b>도발</b>·<b>환생</b> 해골 기사 소환!';
+    case 'loc_black_temple': return '이번 턴 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!';
+    default: return '장소 특수 효과 발동!';
+  }
+}
+
 const RARITY_BY_IDX = (i, total) => {
   const ratio = i / total;
   if (ratio >= 0.88) return 'legendary';
@@ -613,14 +630,13 @@ function makeLocation(clsId, idx, theme, clsIdx) {
 
   const cost = 2 + (idx % 3);
   const dur = 3 + (isLeg ? 1 : 0);
+  const amt = 2 + (isLeg ? 1 : 0);
   const locType = clsId === 'neutral' ? VALID_LOC_TYPES[idx % VALID_LOC_TYPES.length] : theme.locType;
-  const locDesc = clsId === 'neutral'
-    ? '<b>🏛️ 장소:</b> 매 활성화마다 아군 강화·방어도·드로우 또는 적 견제 효과 발동!'
-    : `<b>🏛️ 장소:</b> ${theme.locDesc}`;
+  const locDesc = `<b>🏛️ 장소:</b> ${getExactLocationDesc(locType, amt)}`;
 
   return {
     id, name, classId: clsId, type: 'location', rarity, cost, dur, art,
-    desc: locDesc, locEffect: { type: locType, amount: 2 + (isLeg ? 1 : 0) },
+    desc: locDesc, locEffect: { type: locType, amount: amt },
     isExpansion: true, set: 'pantheon1000'
   };
 }

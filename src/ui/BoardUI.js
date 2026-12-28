@@ -56,7 +56,8 @@ const KEYWORD_GLOSSARY = {
   isMini: { name: '🧩 미니', desc: '미니미로 생성된 1마나 1/1 소형 복사본 카드입니다.' },
   starship: { name: '🚀 우주선', desc: '우주선 부품이 파괴될 때마다 능력치와 효과가 도크에 누적됩니다. 5마나(기본)를 사용해 합체 전함으로 발사!' },
   infuse: { name: '🩸 주입', desc: '손패에 있는 동안 아군 하수인이 지정 횟수만큼 죽으면 카드가 강력한 형태로 영구 강화됩니다!' },
-  overkill: { name: '💥⚔️ 압살', desc: '내 턴에 적 하수인의 남은 체력을 초과하는 피해를 입혀 처치하면 보너스 효과가 발동합니다!' }
+  overkill: { name: '💥⚔️ 압살', desc: '내 턴에 적 하수인의 남은 체력을 초과하는 피해를 입혀 처치하면 보너스 효과가 발동합니다!' },
+  jade: { name: '🟢 비취 골렘', desc: '소환될 때마다 1/1 → 2/2 → 3/3… 능력치가 영구적으로 +1/+1씩 계속 성장합니다!' }
 };
 
 const PLAYER_EMOTES = [
@@ -2185,9 +2186,15 @@ export class BoardUI {
       if (m.deathrattle) kws.push('deathrattle');
       if (m.spellDamage > 0) kws.push('spellDamage');
       if (m.frozen) kws.push('frozen');
+      const isJadeRelated = m.id === 'tok_jade' || def.locEffect?.type === 'loc_world_tree' || def.deathrattle?.type === 'summon_jade' || (def.desc || '').includes('비취 골렘');
+      if (isJadeRelated) kws.push('jade');
       const mNotes = [];
       if (m.isLocation) {
         mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`);
+      }
+      if (isJadeRelated) {
+        const nextJade = Math.min(30, (this.engine.players[side]?.jadeCounter || 0) + 1);
+        mNotes.push(`🟢 다음 비취 골렘 크기: ${nextJade}/${nextJade}`);
       }
       if (m.bleedTurns > 0 && m.bleedDmg > 0) {
         mNotes.push(`🩸 현재 출혈 상태: 턴당 -${m.bleedDmg} (${m.bleedTurns}턴 남음 · 회복 -50%)`);
@@ -2229,10 +2236,16 @@ export class BoardUI {
       if (def.infuse) kws.push('infuse');
       if (def.overkill) kws.push('overkill');
       if ((card.bleed || def.bleed || 0) > 0) kws.push('bleed');
+      const cardSpawnsJade = def.locEffect?.type === 'loc_world_tree' || def.battlecry?.type === 'summon_jade' || def.deathrattle?.type === 'summon_jade' || ['jade_idol', 'jade_ramp', 'damage_and_jade', 'damage_and_combo_jade'].includes(def.effect?.type) || (card.desc || def.desc || '').includes('비취 골렘');
+      if (cardSpawnsJade) kws.push('jade');
       const effCost = this.engine.getEffectiveCardCost(viewSide, card);
       const descHTML = this.engine.getDynamicCardDesc(card, viewSide);
       const inspCard = { ...card, cost: effCost, baseCost: card.baseCost ?? def.cost ?? card.cost };
       const notes = [];
+      if (cardSpawnsJade) {
+        const nextJade = Math.min(30, (this.engine.players[viewSide]?.jadeCounter || 0) + 1);
+        notes.push(`🟢 다음 비취 골렘 크기: ${nextJade}/${nextJade}`);
+      }
       if (def.infuse) {
         notes.push(card.infused
           ? '✨ 주입 완료! 강화된 효과로 발동합니다.'
