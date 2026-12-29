@@ -406,9 +406,9 @@ const LIST = [
   M('c300_n78', '성계 용족 여제 알렉스트라자 Ω', 'legendary', 9, 8, 8, 'eonar',
     '용족. <b>도발</b>, <b>생명력 흡수</b>. <b>함성:</b> 다른 아군 전체 +2/+2 & 내 영웅 8 회복!',
     { tribe: 'dragon', keywords: ['taunt', 'lifesteal'], battlecry: { type: 'buff_all_and_heal', atk: 2, hp: 2, heal: 8 } }),
-  M('c300_n79', '심연의 성좌 히드라 Ω', 'legendary', 9, 7, 9, 'colHyd',
-    '야수. <b>⚡ 거수 +2</b>, <b>속공</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>!',
-    { tribe: 'beast', keywords: ['rush', 'critical'], bleed: 3, colossalTokens: ['tok_col_head', 'tok_col_fang'] }),
+  M('c300_n79', '심연의 성좌 히드라 Ω', 'legendary', 9, 6, 7, 'colHyd',
+    '야수. <b>⚡ 거수 +2</b>, <b>속공</b>, <b class="kw-bleed">출혈 1</b>!',
+    { tribe: 'beast', keywords: ['rush'], bleed: 1, colossalTokens: ['tok_col_head', 'tok_col_fang'] }),
   M('c300_n80', '우주의 창세신 오메가·아스트랄', 'legendary', 10, 8, 10, 'ceaseless',
     '정령. <b>도발</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>. <b>함성:</b> 🚀 우주선 즉시 발사! 턴 끝 적 피해 5!',
     { tribe: 'elemental', keywords: ['taunt', 'divineShield', 'lifesteal'], battlecry: { type: 'launch_starship_now' }, endOfTurnDmg: 5 })

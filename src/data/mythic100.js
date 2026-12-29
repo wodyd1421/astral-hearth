@@ -1,7 +1,7 @@
-// ASTRAL HEARTH v12.1.0 — MYTHIC PANTHEON 100 (100 Ultra-Rare MYTHIC Tier Cards — Strictly Above Legendary!)
+// ASTRAL HEARTH v14.0.0 — MYTHIC PANTHEON 100 (Hearthstone-Authentic Tier-S Chase Overhaul!)
 // 11 Classes x 8 (88) + 12 Neutral = EXACTLY 100 Unique Mythic Cards (rarity: 'mythic', deck cap: 1 copy)
-// Ultra-hard to obtain (6,400 Dust craft, 500G Mythic Vault pack with rare odds & 15-pack pity, or 0.2%/slot jackpot in Classic/Expansion).
-// NEVER generated in AI/Archon decks — unlocking even 1-2 Mythic cards dramatically accelerates Spire, Raid, and Boss clears!
+// Balanced to iconic Hearthstone S-Tier Legendary chase power (~+1.6m~+2.5m edge, zero game-breaking god cards).
+// NEVER generated in AI/Archon decks!
 
 const A = {
   fireball: './assets/art/card_fireball.jpg', excalibur: './assets/art/card_excalibur.jpg',
@@ -55,7 +55,7 @@ const A = {
   archon: './assets/art/boss_archon.jpg'
 };
 
-function getExactLocationDesc(locType, amount = 4) {
+function getExactLocationDesc(locType, amount = 2) {
   switch (locType) {
     case 'loc_freeze_draw': return `무작위 적에게 피해 ${amount}·<b>빙결</b> & 카드 1장 드로우!`;
     case 'loc_buff_shield': return '아군 1기 +2/+2 & <b>천상의 보호막</b> (아군 없으면 2/2 도발·환생 소환)!';
@@ -87,8 +87,8 @@ const CLASS_MYTHIC_CONFIG = {
       '비전 우주선 코어 프라임 ❖',
       '창세 대마도사 아스트라 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '<b class="kw-crit">치명</b>. 모든 적 하수인에게 피해 $5 & 방어도 +8! 🎵 <b>피날레:</b> 카드 2장 드로우!', effect: { type: 'aoe_and_armor', amount: 5, armor: 8 }, keywords: ['critical'], finale: { draw: 2 } },
-    finisherSpell: { cost: 7, desc: '<b class="kw-crit">치명</b>. 적 영웅에게 <b>방어 관통 피해 $14</b> & 방어도 +14! 🎵 <b>피날레:</b> 카드 2장 드로우!', effect: { type: 'piercing_and_armor', amount: 14, armor: 14 }, keywords: ['critical'], finale: { draw: 2 } }
+    tempoSpell: { cost: 4, desc: '모든 적 하수인에게 피해 $3 & 방어도 +4! 🎵 <b>피날레:</b> 카드 1장 드로우!', effect: { type: 'aoe_and_armor', amount: 3, armor: 4 }, finale: { draw: 1 } },
+    finisherSpell: { cost: 7, desc: '적 영웅에게 <b>방어 관통 피해 $8</b> & 방어도 +8! 🎵 <b>피날레:</b> 카드 1장 드로우!', effect: { type: 'piercing_and_armor', amount: 8, armor: 8 }, finale: { draw: 1 } }
   },
   paladin: {
     code: 'p', isWeaponClass: true, locType: 'loc_buff_shield', tribe: 'dragon',
@@ -104,8 +104,8 @@ const CLASS_MYTHIC_CONFIG = {
       '성광 함대 기함 설계도 ❖',
       '창세 성기사단장 아미투스 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '모든 아군 하수인 +3/+4, <b>도발</b> & <b>천상의 보호막</b>! 🎵 <b>피날레:</b> 방어도 +8 & 1드로우!', effect: { type: 'buff_all_allies', atk: 3, hp: 4, taunt: true, shield: true }, finale: { gainArmor: 8, draw: 1 } },
-    finisherSpell: { cost: 6, desc: '<b class="kw-crit">치명</b>. 방어도 +16 & 7/3 전설 성검 장착 (공격 시 생명력 +5 회복 · 치명)!', effect: { type: 'equip_weapon_and_armor', name: '태양신 성검 ❖', atk: 7, dur: 3, armor: 16, onAttackHeal: 5, critical: true }, keywords: ['critical'] }
+    tempoSpell: { cost: 4, desc: '모든 아군 하수인 +2/+2 & <b>천상의 보호막</b>! 🎵 <b>피날레:</b> 방어도 +4!', effect: { type: 'buff_all_allies', atk: 2, hp: 2, shield: true }, finale: { gainArmor: 4 } },
+    finisherSpell: { cost: 6, desc: '<b class="kw-crit">치명</b>. 방어도 +8 & 4/3 전설 성검 장착 (공격 시 생명력 +3 회복 · 치명)!', effect: { type: 'equip_weapon_and_armor', name: '태양신 성검 ❖', atk: 4, dur: 3, armor: 8, onAttackHeal: 3, critical: true }, keywords: ['critical'] }
   },
   hunter: {
     code: 'h', isWeaponClass: true, locType: 'loc_beast_nest', tribe: 'beast',
@@ -121,8 +121,8 @@ const CLASS_MYTHIC_CONFIG = {
       '야수 우주선 추적 코어 ❖',
       '창세 야수신 킹 크러쉬 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 4</b>. 대상에게 피해 $6 & 적 영웅 추가 피해 $4! 💥 <b>압살:</b> 카드 2장 드로우!', effect: { type: 'damage_and_face', amount: 6, face: 4 }, needsTarget: true, targetFilter: 'any', keywords: ['critical', 'bleed'], bleed: 4, overkill: { type: 'draw', amount: 2 } },
-    finisherSpell: { cost: 6, desc: '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 4</b>. 적 영웅에게 <b>방어 관통 피해 $14</b> & 방어도 +12!', effect: { type: 'piercing_and_armor', amount: 14, armor: 12 }, keywords: ['critical', 'bleed'], bleed: 4 }
+    tempoSpell: { cost: 3, desc: '<b class="kw-bleed">출혈 1</b>. 대상에게 피해 $4 & 적 영웅 추가 피해 $2! 💥 <b>압살:</b> 카드 1장 드로우!', effect: { type: 'damage_and_face', amount: 4, face: 2 }, needsTarget: true, targetFilter: 'any', keywords: ['bleed'], bleed: 1, overkill: { type: 'draw', amount: 1 } },
+    finisherSpell: { cost: 7, desc: '<b class="kw-bleed">출혈 2</b>. 적 영웅에게 <b>방어 관통 피해 $8</b> & 방어도 +6!', effect: { type: 'piercing_and_armor', amount: 8, armor: 6 }, keywords: ['bleed'], bleed: 2 }
   },
   warrior: {
     code: 'w', isWeaponClass: true, locType: 'loc_forge_armor', tribe: 'mech',
@@ -138,8 +138,8 @@ const CLASS_MYTHIC_CONFIG = {
       '요새 우주선 장갑 모듈 ❖',
       '창세 투신 카즈고로스 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '방어도 +16 & 카드 3장 드로우! 🎵 <b>피날레:</b> 모든 적 하수인 피해 4!', effect: { type: 'armor_draw', armor: 16, draw: 3 }, finale: { aoe: 4 } },
-    finisherSpell: { cost: 6, desc: '상대 덱에 5피해 폭탄 6개 매설! 🎵 <b>피날레:</b> 방어도 +15 & 카드 2장 드로우!', effect: { type: 'shuffle_bombs', count: 6 }, finale: { gainArmor: 15, draw: 2 } }
+    tempoSpell: { cost: 4, desc: '방어도 +8 & 카드 2장 드로우! 🎵 <b>피날레:</b> 모든 적 하수인 피해 2!', effect: { type: 'armor_draw', armor: 8, draw: 2 }, finale: { aoe: 2 } },
+    finisherSpell: { cost: 6, desc: '상대 덱에 5피해 폭탄 4개 매설! 🎵 <b>피날레:</b> 방어도 +6 & 카드 1장 드로우!', effect: { type: 'shuffle_bombs', count: 4 }, finale: { gainArmor: 6, draw: 1 } }
   },
   warlock: {
     code: 'wl', isWeaponClass: false, locType: 'loc_void_portal', tribe: 'demon',
@@ -155,8 +155,8 @@ const CLASS_MYTHIC_CONFIG = {
       '심연 우주선 영혼 추출기 ❖',
       '창세 마신 살게라스 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '카드 4장 드로우 (비용 -2)! 🎵 <b>피날레:</b> 내 영웅 생명력 8 회복 & 방어도 +6!', effect: { type: 'draw_discount', amount: 4, discount: 2 }, finale: { healHero: 8, gainArmor: 6 } },
-    finisherSpell: { cost: 7, desc: '<b class="kw-crit">치명</b>. 모든 적 하수인에게 <b>생명력 흡수</b> 피해 $9! 💥 <b>압살:</b> 6/6 지옥 악마 소환!', effect: { type: 'aoe_lifesteal', amount: 9 }, keywords: ['critical'], overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }
+    tempoSpell: { cost: 4, desc: '카드 3장 드로우 (비용 -1)! 🎵 <b>피날레:</b> 내 영웅 생명력 4 회복!', effect: { type: 'draw_discount', amount: 3, discount: 1 }, finale: { healHero: 4 } },
+    finisherSpell: { cost: 7, desc: '모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 6/6 지옥 악마 소환!', effect: { type: 'aoe_lifesteal', amount: 5 }, overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }
   },
   rogue: {
     code: 'r', isWeaponClass: true, locType: 'loc_shadow_guild', tribe: 'pirate',
@@ -172,8 +172,8 @@ const CLASS_MYTHIC_CONFIG = {
       '은신 우주선 차원 추진기 ❖',
       '창세 암살신 녹스 PRIME ❖'
     ],
-    tempoSpell: { cost: 2, desc: '상대 직업 카드 4장 강탈(비용 -3)! 🎵 <b>피날레:</b> 카드 2장 드로우 & 방어도 +6!', effect: { type: 'steal_cards', count: 4, costReduce: 3 }, finale: { draw: 2, gainArmor: 6 } },
-    finisherSpell: { cost: 5, desc: '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 5</b>. 적 영웅에게 <b>방어 관통 피해 $13</b> & 방어도 +10!', effect: { type: 'piercing_and_armor', amount: 13, armor: 10 }, keywords: ['critical', 'bleed'], bleed: 5 }
+    tempoSpell: { cost: 3, desc: '상대 직업 카드 2장 강탈(비용 -1)! 🎵 <b>피날레:</b> 카드 1장 드로우 & 방어도 +3!', effect: { type: 'steal_cards', count: 2, costReduce: 1 }, finale: { draw: 1, gainArmor: 3 } },
+    finisherSpell: { cost: 6, desc: '<b class="kw-bleed">출혈 2</b>. 적 영웅에게 <b>방어 관통 피해 $7</b> & 방어도 +5!', effect: { type: 'piercing_and_armor', amount: 7, armor: 5 }, keywords: ['bleed'], bleed: 2 }
   },
   priest: {
     code: 'pr', isWeaponClass: false, locType: 'loc_heal_sanctum', tribe: 'dragon',
@@ -189,8 +189,8 @@ const CLASS_MYTHIC_CONFIG = {
       '성광 우주선 구원 코어 ❖',
       '창세 대예언자 벨렌 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '내 영웅 생명력 12 회복 & 방어도 +12! 🎵 <b>피날레:</b> 카드 2장 드로우!', effect: { type: 'heal_and_armor', heal: 12, armor: 12 }, finale: { draw: 2 } },
-    finisherSpell: { cost: 6, desc: '이번 대전에서 죽은 아군 하수인 5기 부활! 🎵 <b>피날레:</b> 모든 아군 +3/+3!', effect: { type: 'resurrect', count: 5 }, finale: { buffAll: { atk: 3, hp: 3 } } }
+    tempoSpell: { cost: 3, desc: '내 영웅 생명력 6 회복 & 방어도 +6! 🎵 <b>피날레:</b> 카드 1장 드로우!', effect: { type: 'heal_and_armor', heal: 6, armor: 6 }, finale: { draw: 1 } },
+    finisherSpell: { cost: 7, desc: '이번 대전에서 죽은 아군 하수인 3기 부활! 🎵 <b>피날레:</b> 모든 아군 +1/+1!', effect: { type: 'resurrect', count: 3 }, finale: { buffAll: { atk: 1, hp: 1 } } }
   },
   druid: {
     code: 'd', isWeaponClass: false, locType: 'loc_world_tree', tribe: 'beast',
@@ -206,8 +206,8 @@ const CLASS_MYTHIC_CONFIG = {
       '생명 우주선 세계수 씨앗 ❖',
       '창세 생명의 여신 이오나 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '빈 마나 수정 +3 (10 초과 가능!) & 방어도 +10! 🎵 <b>피날레:</b> 카드 2장 드로우!', effect: { type: 'ramp_and_armor', mana: 3, armor: 10 }, finale: { draw: 2 } },
-    finisherSpell: { cost: 7, desc: '<b class="kw-crit">치명</b>. 대상에게 피해 $8 · 방어도 +12 · 5/5 구울 소환 & 카드 5장 드로우!', effect: { type: 'ultimate_infestation', amount: 8, armor: 12, draw: 5 }, needsTarget: true, targetFilter: 'any', keywords: ['critical'] }
+    tempoSpell: { cost: 4, desc: '빈 마나 수정 +2 (10 초과 가능!) & 방어도 +4! 🎵 <b>피날레:</b> 카드 1장 드로우!', effect: { type: 'ramp_and_armor', mana: 2, armor: 4 }, finale: { draw: 1 } },
+    finisherSpell: { cost: 8, desc: '대상에게 피해 $5 · 방어도 +6 · 5/5 구울 소환 & 카드 3장 드로우!', effect: { type: 'ultimate_infestation', amount: 5, armor: 6, draw: 3 }, needsTarget: true, targetFilter: 'any' }
   },
   shaman: {
     code: 's', isWeaponClass: true, locType: 'loc_storm_altar', tribe: 'elemental',
@@ -223,8 +223,8 @@ const CLASS_MYTHIC_CONFIG = {
       '원소 우주선 폭풍 반응로 ❖',
       '창세 원소신 노분도 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '모든 아군 하수인을 +3코스트 상위 하수인으로 진화! 🎵 <b>피날레:</b> 방어도 +8 & 2드로우!', effect: { type: 'evolve_allies', step: 3 }, finale: { gainArmor: 8, draw: 2 } },
-    finisherSpell: { cost: 6, desc: '<b class="kw-crit">치명</b>. 대상에게 피해 $10 및 모든 적 하수인 피해 $5! 💥 <b>압살:</b> 적 영웅 피해 8!', effect: { type: 'damage_and_aoe', amount: 10, aoe: 5 }, needsTarget: true, targetFilter: 'any', keywords: ['critical'], overkill: { type: 'dmg_enemy_hero', amount: 8 } }
+    tempoSpell: { cost: 3, desc: '모든 아군 하수인을 +2코스트 상위 하수인으로 진화! 🎵 <b>피날레:</b> 방어도 +4 & 1드로우!', effect: { type: 'evolve_allies', step: 2 }, finale: { gainArmor: 4, draw: 1 } },
+    finisherSpell: { cost: 7, desc: '대상에게 피해 $6 및 모든 적 하수인 피해 $3! 💥 <b>압살:</b> 적 영웅 피해 3!', effect: { type: 'damage_and_aoe', amount: 6, aoe: 3 }, needsTarget: true, targetFilter: 'any', overkill: { type: 'dmg_enemy_hero', amount: 3 } }
   },
   deathknight: {
     code: 'dk', isWeaponClass: true, locType: 'loc_icecrown_spire', tribe: 'undead',
@@ -240,8 +240,8 @@ const CLASS_MYTHIC_CONFIG = {
       '스컬지 우주선 룬 추진핵 ❖',
       '창세 리치왕 아서스 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '모든 적 하수인 피해 $4 (시체 3 소모 시: 피해 $9)! 💥 <b>압살:</b> 방어도 +10!', effect: { type: 'corpse_aoe', corpseCost: 3, amount: 4, bonusAmount: 9 }, overkill: { type: 'gain_armor', amount: 10 } },
-    finisherSpell: { cost: 7, desc: '<b class="kw-crit">치명</b>. 적 영웅 피해 $12, 모든 적 하수인 <b>빙결</b> & 5/5 서리고룡 소환! 🎵 <b>피날레:</b> 방어도 +12!', effect: { type: 'dk_frostwyrm_fury', amount: 12 }, keywords: ['critical'], finale: { gainArmor: 12 } }
+    tempoSpell: { cost: 4, desc: '모든 적 하수인 피해 $2 (시체 3 소모 시: 피해 $5)! 💥 <b>압살:</b> 방어도 +4!', effect: { type: 'corpse_aoe', corpseCost: 3, amount: 2, bonusAmount: 5 }, overkill: { type: 'gain_armor', amount: 4 } },
+    finisherSpell: { cost: 7, desc: '적 영웅 피해 $6, 모든 적 하수인 <b>빙결</b> & 5/5 서리고룡 소환! 🎵 <b>피날레:</b> 방어도 +6!', effect: { type: 'dk_frostwyrm_fury', amount: 6 }, finale: { gainArmor: 6 } }
   },
   demonhunter: {
     code: 'dh', isWeaponClass: true, locType: 'loc_black_temple', tribe: 'demon',
@@ -257,28 +257,28 @@ const CLASS_MYTHIC_CONFIG = {
       '지옥불 우주선 추방 추진체 ❖',
       '창세 배신자 일리아나 PRIME ❖'
     ],
-    tempoSpell: { cost: 3, desc: '카드 4장 드로우! 🟣 <b>추방자:</b> 뽑은 카드 비용 (3) 감소 & 방어도 +8!', effect: { type: 'dh_skull_draw', count: 4 }, outcast: { discountDrawn: 3, gainArmor: 8 } },
-    finisherSpell: { cost: 6, desc: '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 4</b>. 모든 적 하수인 피해 $9 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (2) 감소 & 생명력 10 회복!', effect: { type: 'aoe_and_summon', amount: 9, tokenId: 'tok_fel_demon' }, keywords: ['critical', 'bleed'], bleed: 4, outcast: { costReduce: 2, healHero: 10 } }
+    tempoSpell: { cost: 4, desc: '카드 3장 드로우! 🟣 <b>추방자:</b> 뽑은 카드 비용 (1) 감소 & 방어도 +4!', effect: { type: 'dh_skull_draw', count: 3 }, outcast: { discountDrawn: 1, gainArmor: 4 } },
+    finisherSpell: { cost: 7, desc: '모든 적 하수인 피해 $4 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소 & 생명력 4 회복!', effect: { type: 'aoe_and_summon', amount: 4, tokenId: 'tok_fel_demon' }, outcast: { costReduce: 1, healHero: 4 } }
   }
 };
 
 const ALL_MYTHICS = [];
 
-// Generate 8 Mythic Cards per Class (11 x 8 = 88)
+// Generate 8 Mythic Cards per Class (11 x 8 = 88) — Authentic Tier-S Legendary Edge!
 for (const [clsId, cfg] of Object.entries(CLASS_MYTHIC_CONFIG)) {
   const c = cfg.code;
 
-  // #1: 2-cost Ultra-Tempo Mythic Minion
+  // #1: 2-cost Iconic Tempo Mythic Minion
   ALL_MYTHICS.push({
     id: `myt_${c}01`, name: cfg.names[0], classId: clsId, type: 'minion', rarity: 'mythic',
-    cost: 2, atk: 4, hp: 5, tribe: cfg.tribe, art: A[cfg.arts[0]],
-    keywords: ['rush', 'divineShield', 'lifesteal'],
-    battlecry: { type: 'draw', amount: 2, armor: 5 },
-    desc: '<b>속공</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>. <b>전투의 함성:</b> 카드 2장 드로우 & 방어도 +5!',
+    cost: 2, atk: 2, hp: 3, tribe: cfg.tribe, art: A[cfg.arts[0]],
+    keywords: ['rush', 'divineShield'],
+    battlecry: { type: 'gain_armor', amount: 3 },
+    desc: '<b>속공</b>, <b>천상의 보호막</b>. <b>전투의 함성:</b> 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   });
 
-  // #2: 3-cost Mythic Class Tempo/Value Spell
+  // #2: 3~4-cost Mythic Class Tempo/Value Spell
   ALL_MYTHICS.push({
     id: `myt_${c}02`, name: cfg.names[1], classId: clsId, type: 'spell', rarity: 'mythic',
     art: A[cfg.arts[1]], ...cfg.tempoSpell,
@@ -288,174 +288,170 @@ for (const [clsId, cfg] of Object.entries(CLASS_MYTHIC_CONFIG)) {
   // #3: 5-cost Mythic Apex Brawler Minion
   ALL_MYTHICS.push({
     id: `myt_${c}03`, name: cfg.names[2], classId: clsId, type: 'minion', rarity: 'mythic',
-    cost: 5, atk: 7, hp: 8, tribe: cfg.tribe, art: A[cfg.arts[2]],
-    keywords: ['taunt', 'lifesteal', 'reborn', 'critical'],
-    endOfTurnArmor: 6,
-    battlecry: { type: 'damage_enemies_aoe', amount: 4 },
-    desc: '<b>도발</b>, <b>생명력 흡수</b>, <b>환생</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 모든 적 하수인 피해 4! <b>턴 종료 시:</b> 방어도 +6!',
+    cost: 5, atk: 4, hp: 6, tribe: cfg.tribe, art: A[cfg.arts[2]],
+    keywords: ['taunt', 'lifesteal', 'reborn'],
+    endOfTurnArmor: 2,
+    desc: '<b>도발</b>, <b>생명력 흡수</b>, <b>환생</b>. <b>턴 종료 시:</b> 방어도 +2!',
     isExpansion: true, set: 'mythic100'
   });
 
-  // #4: 5-cost Mythic Weapon (weapon classes) OR 2-cost 5-durability Mythic Location (caster classes)
+  // #4: 5-cost Mythic Weapon (weapon classes) OR 3-cost 4-durability Mythic Location (caster classes)
   if (cfg.isWeaponClass) {
     ALL_MYTHICS.push({
       id: `myt_${c}04`, name: cfg.names[3], classId: clsId, type: 'weapon', rarity: 'mythic',
-      cost: 5, atk: 7, dur: 3, art: A[cfg.arts[3]],
-      keywords: ['windfury', 'lifesteal', 'critical', 'bleed'], bleed: 3,
-      onAttackArmor: 5,
+      cost: 5, atk: 4, dur: 3, art: A[cfg.arts[3]],
+      keywords: ['lifesteal', 'critical'],
+      onAttackArmor: 2,
       overkill: { type: 'draw', amount: 1 },
-      desc: '<b>질풍</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 공격할 때마다 방어도 +5! 💥 <b>압살:</b> 카드 1장 드로우!',
+      desc: '<b>생명력 흡수</b>, <b class="kw-crit">치명</b>. 공격할 때마다 방어도 +2! 💥 <b>압살:</b> 카드 1장 드로우!',
       isExpansion: true, set: 'mythic100'
     });
   } else {
     ALL_MYTHICS.push({
       id: `myt_${c}04`, name: cfg.names[3], classId: clsId, type: 'location', rarity: 'mythic',
-      cost: 2, dur: 5, art: A[cfg.arts[3]],
-      locEffect: { type: cfg.locType, amount: 4 },
-      desc: `<b>🏛️ 장소 (내구도 5):</b> ${getExactLocationDesc(cfg.locType, 4)}`,
+      cost: 3, dur: 4, art: A[cfg.arts[3]],
+      locEffect: { type: cfg.locType, amount: 2 },
+      desc: `<b>🏛️ 장소 (내구도 4):</b> ${getExactLocationDesc(cfg.locType, 2)}`,
       isExpansion: true, set: 'mythic100'
     });
   }
 
-  // #5: 7-cost Mythic Colossal +2 Behemoth
+  // #5: 8-cost Mythic Colossal +2 Behemoth
   ALL_MYTHICS.push({
     id: `myt_${c}05`, name: cfg.names[4], classId: clsId, type: 'minion', rarity: 'mythic',
-    cost: 7, atk: 9, hp: 10, tribe: cfg.tribe, art: A[cfg.arts[4]],
-    keywords: ['taunt', 'divineShield', 'lifesteal', 'reflect'],
+    cost: 8, atk: 4, hp: 6, tribe: cfg.tribe, art: A[cfg.arts[4]],
+    keywords: ['taunt', 'lifesteal'],
     colossalTokens: [...cfg.colossal],
-    battlecry: { type: 'buff_all_allies', atk: 2, hp: 2, armor: 8 },
-    desc: '<b>⚡ 거수 +2</b>. <b>도발</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>, <b class="kw-reflect">반사</b>. <b>함성:</b> 다른 모든 아군 +2/+2 & 방어도 +8!',
+    desc: '<b>⚡ 거수 +2</b>. <b>도발</b>, <b>생명력 흡수</b>.',
     isExpansion: true, set: 'mythic100'
   });
 
-  // #6: 6-7 cost Mythic Finisher Spell
+  // #6: 6~8 cost Mythic Finisher Spell
   ALL_MYTHICS.push({
     id: `myt_${c}06`, name: cfg.names[5], classId: clsId, type: 'spell', rarity: 'mythic',
     art: A[cfg.arts[5]], ...cfg.finisherSpell,
     isExpansion: true, set: 'mythic100'
   });
 
-  // #7: 4-cost Mythic Starship & Excavate Core Engine
+  // #7: 4-cost Mythic Starship Piece Minion
   ALL_MYTHICS.push({
     id: `myt_${c}07`, name: cfg.names[6], classId: clsId, type: 'minion', rarity: 'mythic',
-    cost: 4, atk: 6, hp: 6, tribe: 'mech', art: A[cfg.arts[6]],
-    keywords: ['rush', 'taunt', 'divineShield'],
+    cost: 4, atk: 3, hp: 4, tribe: 'mech', art: A[cfg.arts[6]],
+    keywords: ['taunt'],
     starshipPiece: true,
-    starshipBonus: { type: 'aoe_enemies', amount: 5 },
-    battlecry: { type: 'build_starship', name: `${cfg.names[6]} 추진체`, atk: 5, hp: 5, keywords: ['lifesteal', 'windfury'], draw: 2, armor: 6 },
-    desc: '기계. <b>속공</b>, <b>도발</b>, <b>천상의 보호막</b>. 🚀 <b>우주선 부품</b>(발사 시 적 전체 피해 5). <b>함성:</b> 5/5 생흡·질풍 부품 적재 · 방어도 +6 & 2드로우!',
+    starshipBonus: { type: 'aoe_enemies', amount: 2 },
+    battlecry: { type: 'build_starship', name: `${cfg.names[6]} 추진체`, atk: 2, hp: 2, keywords: ['lifesteal'], armor: 3 },
+    desc: '기계. <b>도발</b>. 🚀 <b>우주선 부품</b>(발사 시 적 전체 피해 2). <b>함성:</b> 2/2 생흡 부품 적재 & 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   });
 
-  // #8: 8-cost Mythic Prime God Minion
+  // #8: 9-cost Mythic Prime God Minion
   ALL_MYTHICS.push({
     id: `myt_${c}08`, name: cfg.names[7], classId: clsId, type: 'minion', rarity: 'mythic',
-    cost: 8, atk: 11, hp: 11, tribe: cfg.tribe, art: A[cfg.arts[7]],
-    keywords: ['charge', 'windfury', 'lifesteal', 'divineShield', 'critical'],
-    endOfTurnDmg: 10,
-    battlecry: { type: 'aoe_and_draw', dmg: 5, draw: 2 },
-    desc: '<b>돌진</b>, <b>질풍</b>, <b>생명력 흡수</b>, <b>천상의 보호막</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 적 전체 피해 5 & 2드로우! <b>턴 종료 시:</b> 무작위 적 피해 10!',
+    cost: 9, atk: 7, hp: 7, tribe: cfg.tribe, art: A[cfg.arts[7]],
+    keywords: ['rush', 'divineShield', 'lifesteal'],
+    endOfTurnDmg: 3,
+    desc: '<b>속공</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>. <b>턴 종료 시:</b> 무작위 적 피해 3!',
     isExpansion: true, set: 'mythic100'
   });
 }
 
-// 12 Universal Neutral Mythic Cards (usable by ANY class!)
+// 12 Universal Neutral Mythic Cards (Authentic Hearthstone Chase Tier!)
 const NEUTRAL_MYTHICS = [
   {
     id: 'myt_n01', name: '신화: 창세의 별빛 원천 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 1, art: A.celestialAura,
-    effect: { type: 'draw_discount', amount: 3, discount: 2 },
-    finale: { gainArmor: 8 },
-    desc: '카드 3장 드로우 (뽑은 카드 비용 -2)! 🎵 <b>피날레:</b> 방어도 +8!',
+    cost: 2, art: A.celestialAura,
+    effect: { type: 'draw_discount', amount: 2, discount: 1 },
+    finale: { gainArmor: 3 },
+    desc: '카드 2장 드로우 (뽑은 카드 비용 -1)! 🎵 <b>피날레:</b> 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n02', name: '신화: 천상의 성계 수호자 ❖', classId: 'neutral', type: 'minion', rarity: 'mythic',
-    cost: 1, atk: 4, hp: 5, art: A.paladin,
-    keywords: ['taunt', 'divineShield', 'reborn', 'reflect'],
-    battlecry: { type: 'gain_armor', amount: 6 },
-    desc: '<b>도발</b>, <b>천상의 보호막</b>, <b>환생</b>, <b class="kw-reflect">반사</b>. <b>전투의 함성:</b> 방어도 +6!',
+    cost: 2, atk: 2, hp: 3, art: A.paladin,
+    keywords: ['taunt', 'divineShield'],
+    battlecry: { type: 'gain_armor', amount: 3 },
+    desc: '<b>도발</b>, <b>천상의 보호막</b>. <b>전투의 함성:</b> 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n03', name: '신화: 영원의 아제라이트 심장 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
     cost: 2, art: A.arkonite,
-    effect: { type: 'excavate', armor: 10 },
-    finale: { draw: 2 },
-    desc: '⛏️ <b>발굴</b> 1회 & 방어도 +10! 🎵 <b>피날레:</b> 카드 2장 드로우!',
+    effect: { type: 'excavate', armor: 4 },
+    finale: { draw: 1 },
+    desc: '⛏️ <b>발굴</b> 1회 & 방어도 +4! 🎵 <b>피날레:</b> 카드 1장 드로우!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n04', name: '신화: 오메가 엑소다르 설계도 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 3, art: A.exodar,
-    effect: { type: 'build_starship', name: '오메가 엑소다르 함체', atk: 7, hp: 7, keywords: ['taunt', 'lifesteal', 'windfury'], draw: 2, armor: 8 },
-    desc: '🚀 내 <b>우주선</b>에 7/7 <b>도발</b>·<b>생명력 흡수</b>·<b>질풍</b> 부품 추가 · 방어도 +8 & 카드 2장 드로우!',
+    cost: 4, art: A.exodar,
+    effect: { type: 'build_starship', name: '오메가 엑소다르 함체', atk: 4, hp: 4, keywords: ['taunt', 'lifesteal'], draw: 1, armor: 3 },
+    desc: '🚀 내 <b>우주선</b>에 4/4 <b>도발</b>·<b>생명력 흡수</b> 부품 추가 · 방어도 +3 & 카드 1장 드로우!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n05', name: '신화: 시공 파괴자 크로노스 ❖', classId: 'neutral', type: 'minion', rarity: 'mythic',
-    cost: 4, atk: 6, hp: 6, tribe: 'dragon', art: A.dragon,
-    keywords: ['charge', 'windfury', 'divineShield', 'lifesteal', 'critical'],
-    battlecry: { type: 'draw', amount: 2 },
-    desc: '용족. <b>돌진</b>, <b>질풍</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 카드 2장 드로우!',
+    cost: 5, atk: 4, hp: 4, tribe: 'dragon', art: A.dragon,
+    keywords: ['rush', 'divineShield', 'lifesteal'],
+    battlecry: { type: 'draw', amount: 1 },
+    desc: '용족. <b>속공</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>. <b>함성:</b> 카드 1장 드로우!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n06', name: '신화: 비취 황제의 세계수 성소 ❖', classId: 'neutral', type: 'location', rarity: 'mythic',
-    cost: 3, dur: 6, art: A.titanEonar,
-    locEffect: { type: 'loc_world_tree', amount: 3 },
-    desc: `<b>🏛️ 장소 (내구도 6):</b> ${getExactLocationDesc('loc_world_tree', 3)}`,
+    cost: 4, dur: 4, art: A.titanEonar,
+    locEffect: { type: 'loc_world_tree', amount: 2 },
+    desc: `<b>🏛️ 장소 (내구도 4):</b> ${getExactLocationDesc('loc_world_tree', 2)}`,
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n07', name: '신화: 진·엑스칼리버 오메가 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 5, art: A.excalibur,
+    cost: 6, art: A.excalibur,
     keywords: ['critical'],
-    effect: { type: 'equip_weapon_and_armor', name: '진·엑스칼리버 ❖', atk: 10, dur: 3, armor: 16, onAttackHeal: 6, critical: true },
-    desc: '<b class="kw-crit">치명</b>. 방어도 +16 & 10/3 <b>진·엑스칼리버</b> 장착 (공격 시 생명력 +6 회복 · 치명)!',
+    effect: { type: 'equip_weapon_and_armor', name: '진·엑스칼리버 ❖', atk: 5, dur: 3, armor: 6, onAttackHeal: 3, critical: true },
+    desc: '<b class="kw-crit">치명</b>. 방어도 +6 & 5/3 <b>진·엑스칼리버</b> 장착 (공격 시 생명력 +3 회복 · 치명)!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n08', name: '신화: 창세 거수 레비아탄 프라임 ❖', classId: 'neutral', type: 'minion', rarity: 'mythic',
-    cost: 6, atk: 8, hp: 10, tribe: 'beast', art: A.raidLeviathan,
-    keywords: ['taunt', 'lifesteal', 'reflect'],
+    cost: 9, atk: 5, hp: 6, tribe: 'beast', art: A.raidLeviathan,
+    keywords: ['taunt', 'lifesteal'],
     colossalTokens: ['tok_col_claw', 'tok_col_head'],
-    battlecry: { type: 'damage_enemies_aoe', amount: 5, armor: 10 },
-    desc: '야수. <b>⚡ 거수 +2</b>. <b>도발</b>, <b>생명력 흡수</b>, <b class="kw-reflect">반사</b>. <b>함성:</b> 모든 적 하수인 피해 5 & 방어도 +10!',
+    battlecry: { type: 'gain_armor', amount: 5 },
+    desc: '야수. <b>⚡ 거수 +2</b>. <b>도발</b>, <b>생명력 흡수</b>. <b>함성:</b> 방어도 +5!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n09', name: '신화: 종말의 성검 아스트랄 블레이드 ❖', classId: 'neutral', type: 'weapon', rarity: 'mythic',
-    cost: 6, atk: 8, dur: 3, art: A.lcAstral,
-    keywords: ['windfury', 'lifesteal', 'critical', 'bleed'], bleed: 4,
-    onAttackArmor: 6,
-    desc: '<b>질풍</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 4</b>. 공격할 때마다 방어도 +6!',
+    cost: 6, atk: 5, dur: 3, art: A.lcAstral,
+    keywords: ['lifesteal', 'critical'],
+    onAttackArmor: 3,
+    desc: '<b>생명력 흡수</b>, <b class="kw-crit">치명</b>. 공격할 때마다 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n10', name: '신화: 은하 붕괴 초신성 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 7, art: A.supernova,
-    keywords: ['critical', 'bleed'], bleed: 4,
-    effect: { type: 'aoe_all_enemies', amount: 10 },
-    finale: { gainArmor: 12, draw: 2 },
-    desc: '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 4</b>. 모든 적에게 피해 $10! 🎵 <b>피날레:</b> 방어도 +12 & 카드 2장 드로우!',
+    cost: 8, art: A.supernova,
+    keywords: ['bleed'], bleed: 2,
+    effect: { type: 'aoe_all_enemies', amount: 5 },
+    finale: { gainArmor: 6, draw: 1 },
+    desc: '<b class="kw-bleed">출혈 2</b>. 모든 적에게 피해 $5! 🎵 <b>피날레:</b> 방어도 +6 & 카드 1장 드로우!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n11', name: '신화: 불멸의 태양신 헬리오스 ❖', classId: 'neutral', type: 'minion', rarity: 'mythic',
-    cost: 8, atk: 10, hp: 10, tribe: 'elemental', art: A.raidHelios,
-    keywords: ['taunt', 'divineShield', 'lifesteal', 'reborn', 'critical'],
-    endOfTurnDmg: 12,
-    desc: '정령. <b>도발</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>, <b>환생</b>, <b class="kw-crit">치명</b>. <b>턴 종료 시:</b> 무작위 적에게 피해 12!',
+    cost: 9, atk: 7, hp: 7, tribe: 'elemental', art: A.raidHelios,
+    keywords: ['taunt', 'divineShield', 'lifesteal'],
+    endOfTurnDmg: 4,
+    desc: '정령. <b>도발</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>. <b>턴 종료 시:</b> 무작위 적에게 피해 4!',
     isExpansion: true, set: 'mythic100'
   },
   {
     id: 'myt_n12', name: '신화: 창세 너머의 절대자 아콘 PRIME ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 9, art: A.archon,
-    keywords: ['critical'],
-    effect: { type: 'piercing_and_armor', amount: 20, armor: 20 },
-    finale: { aoe: 8 },
-    desc: '<b class="kw-crit">치명</b>. 적 영웅에게 <b>방어 관통 피해 $20</b> & 방어도 +20! 🎵 <b>피날레:</b> 모든 적 하수인 피해 8!',
+    cost: 10, art: A.archon,
+    effect: { type: 'piercing_and_armor', amount: 10, armor: 10 },
+    finale: { aoe: 3 },
+    desc: '적 영웅에게 <b>방어 관통 피해 $10</b> & 방어도 +10! 🎵 <b>피날레:</b> 모든 적 하수인 피해 3!',
     isExpansion: true, set: 'mythic100'
   }
 ];

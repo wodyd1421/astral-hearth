@@ -75,7 +75,7 @@ const LIST = [
   M('mv7_drm_07', '얼음관의 고대 리치', 'deathknight', 'legendary', 3, 4, 5, 'citadel', '언데드. <b>🌑 휴면 2턴</b>, <b>환생</b>. 각성 시 적 전체 빙결 & 💀 시체 +3!', { tribe: 'undead', set: 'low_leg', keywords: ['reborn'], dormantTurns: 2, dormantAwaken: { type: 'freeze_corpses', corpses: 3 } }),
   M('mv7_drm_08', '침묵의 빛 거신', 'priest', 'rare', 4, 5, 7, 'sanctum', '<b>🌑 휴면 2턴</b>, <b>도발</b>, <b>반사</b>. 각성 시 내 영웅 6 회복!', { keywords: ['taunt', 'reflect'], dormantTurns: 2, dormantAwaken: { type: 'heal_hero', amount: 6 } }),
   M('mv7_drm_09', '태양신전의 황금 사자', 'paladin', 'epic', 4, 6, 6, 'helios', '야수. <b>🌑 휴면 2턴</b>, <b>천상의 보호막</b>. 각성 시 모든 아군 보호막 부여!', { tribe: 'beast', keywords: ['divineShield'], dormantTurns: 2, dormantAwaken: { type: 'shield_allies' } }),
-  M('mv7_drm_10', '감금된 종말의 용 말리고스 Ω', 'neutral', 'legendary', 5, 7, 8, 'twGod', '용족. <b>🌑 휴면 2턴</b>, <b>주문 공격력 +3</b>. 각성 시 모든 적 하수인에게 피해 4!', { tribe: 'dragon', spellDamage: 3, dormantTurns: 2, dormantAwaken: { type: 'aoe_enemies', amount: 4 } }),
+  M('mv7_drm_10', '감금된 종말의 용 말리고스 Ω', 'neutral', 'legendary', 6, 5, 7, 'twGod', '용족. <b>🌑 휴면 2턴</b>, <b>주문 공격력 +2</b>. 각성 시 모든 적 하수인에게 피해 3!', { tribe: 'dragon', spellDamage: 2, dormantTurns: 2, dormantAwaken: { type: 'aoe_enemies', amount: 3 } }),
 
   // ==================== ⚒️ FORGE (10 Cards, incl. 2 Low-Cost Legendaries!) ====================
   S('mv7_frg_01', '티탄의 불꽃 단조', 'mage', 'common', 2, 'fire', '<b>⚒️ 제련 (2코)</b>. 대상에게 피해 $3 (제련 시: 피해 $5 & 1드로우!)', { type: 'damage', amount: 3 }, {

@@ -609,7 +609,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v13.6.0 CATACLYSM PACK-POOL PURE ELO · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI -365~1245</span>
+            <span class="th-kicker">v14.0.0 GRAND HEARTHSTONE POWER OVERHAUL · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 785~2425</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -630,7 +630,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.6.0 부서진 성좌 팩 기준 순수 ELO 패치 노트">⚖️ 패치노트 v13.6</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.0.0 실제 하스스톤급 전 카드 성능 대개편 & 순수 ELO 패치 노트">⚖️ 패치노트 v14.0</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -692,7 +692,7 @@ export class TavernHubUI {
 
           <!-- Right: Choose Opponent & Start Duel -->
           <div class="lobby-panel">
-            <h3>2. 대전 상대 선택 <small class="elo-sub-hint">· -365~1245 부서진 성좌 팩 유저풀 순수 ELO${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
+            <h3>2. 대전 상대 선택 <small class="elo-sub-hint">· 785~2425 하스스톤급 개편 후 순수 ELO${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
             <div class="opp-list">
               <button class="opp-row ranked ${this.selectedOpponent === 'ranked_auto' ? 'active' : ''}" data-opp="ranked_auto" data-diff="ranked">
                 <div class="or-ranked-emblem">${tier.icon}</div>
@@ -749,7 +749,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v13.6.0 부서진 성좌 팩 유저풀 기준 순수 ELO & 밸런스 패치 노트</h2>
+                <h2>⚖️ v14.0.0 전 카드 하스스톤급 성능 대개편 & 순수 ELO 패치 노트</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -1989,7 +1989,7 @@ export class TavernHubUI {
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">PURE ARPAD ELO · SHATTERED COSMOS PACK POOL MEAN = 1200 (AI -365 ~ 1245)</span>
+            <span class="th-kicker">PURE ARPAD ELO · HEARTHSTONE-AUTHENTIC POOL MEAN = 1200 (AI 785 ~ 2425)</span>
             <h1>${tier.icon} 내 ELO 랭크 & 전적</h1>
           </div>
           <div class="th-right">

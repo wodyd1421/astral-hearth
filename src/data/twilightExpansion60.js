@@ -62,11 +62,11 @@ const LIST = [
   M('tw_w1', '강철 가시 검투사', 'warrior', 'common', 3, 3, 4, 'kael', '<b>속공</b>, <b>반사</b>', { keywords: ['rush', 'reflect'] }),
   S('tw_w2', '선혈 쇄도', 'warrior', 'rare', 2, 'axe', '<b>교환성</b>, <b class="kw-bleed">출혈 2</b>. 대상에게 피해 $2, 방어도 +4.', { type: 'damage_and_armor', amount: 2, armor: 4 }, { needsTarget: true, targetFilter: 'enemy_any', bleed: 2, tradeable: true }),
   M('tw_w3', '불굴의 황혼 거신', 'warrior', 'epic', 6, 5, 8, 'citadel', '<b>도발</b>, <b>반사</b>, <b>환생</b>', { keywords: ['taunt', 'reflect', 'reborn'] }),
-  M('tw_w4', '전쟁군주 크로노스', 'warrior', 'legendary', 8, 7, 8, 'helios', '<b>돌진</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. <b>함성:</b> 방어도 +8!', { keywords: ['charge', 'critical'], bleed: 3, battlecry: { type: 'gain_armor', amount: 8 } }),
+  M('tw_w4', '전쟁군주 크로노스', 'warrior', 'legendary', 8, 6, 7, 'helios', '<b>속공</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 방어도 +6!', { keywords: ['rush', 'critical'], bleed: 2, battlecry: { type: 'gain_armor', amount: 6 } }),
 
   // ==================== ROGUE (4) ====================
   M('tw_r1', '황혼 그림자 첩자', 'rogue', 'common', 2, 3, 2, 'night', '<b>은신</b>, <b class="kw-bleed">출혈 1</b>', { keywords: ['stealth'], bleed: 1 }),
-  S('tw_r2', '밤안개 기습', 'rogue', 'rare', 2, 'kagura', '<b>교환성</b>, <b class="kw-crit">치명</b>. 대상에게 피해 $3 (연계: $5) + 1드로우!', { type: 'damage_and_draw', amount: 3, draw: 1 }, { needsTarget: true, targetFilter: 'any', keywords: ['critical'], tradeable: true }),
+  S('tw_r2', '밤안개 기습', 'rogue', 'rare', 3, 'kagura', '<b>교환성</b>. 대상에게 피해 $3 + 1드로우!', { type: 'damage_and_draw', amount: 3, draw: 1 }, { needsTarget: true, targetFilter: 'any', tradeable: true }),
   M('tw_r3', '유령 단검 암살자', 'rogue', 'epic', 4, 5, 3, 'kagura', '<b>은신</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>, <b>✨ 마법폭주:</b> +2/+2!', { keywords: ['stealth', 'critical', 'spellburst'], bleed: 2, spellburst: { type: 'buff_self', atk: 2, hp: 2 } }),
   M('tw_r4', '심연의 검희 미카엘라', 'rogue', 'legendary', 6, 6, 5, 'night', '<b>은신</b>, <b>질풍</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>!', { keywords: ['stealth', 'windfury', 'critical'], bleed: 2 }),
 
@@ -80,7 +80,7 @@ const LIST = [
   M('tw_pr1', '황혼 성직자', 'priest', 'common', 2, 2, 4, 'lunaria', '<b>✨ 마법폭주:</b> 내 영웅 생명력 5 회복!', { keywords: ['spellburst'], spellburst: { type: 'heal_hero', amount: 5 } }),
   S('tw_pr2', '별빛의 정화', 'priest', 'rare', 4, 'sanctum', '<b>교환성</b>. 모든 적 하수인에게 피해 $3 & 내 영웅 회복 4!', { type: 'holy_nova', dmg: 3, heal: 4 }, { tradeable: true }),
   M('tw_pr3', '영원의 빛 수호천사', 'priest', 'epic', 6, 4, 8, 'sera', '<b>도발</b>, <b>생명력 흡수</b>, <b>반사</b>, <b>환생</b>', { keywords: ['taunt', 'lifesteal', 'reflect', 'reborn'] }),
-  M('tw_pr4', '성좌 대천사 루나리아', 'priest', 'legendary', 8, 6, 9, 'lunaria', '<b>생흡</b>, <b>환생</b>. <b>함성:</b> 아군 전체 생명력 8 회복 & 카드 2장 드로우!', { keywords: ['lifesteal', 'reborn'], battlecry: { type: 'heal_and_draw', heal: 8, draw: 2 } }),
+  M('tw_pr4', '성좌 대천사 루나리아', 'priest', 'legendary', 8, 5, 7, 'lunaria', '<b>생흡</b>. <b>함성:</b> 내 영웅 생명력 6 회복 & 카드 1장 드로우!', { keywords: ['lifesteal'], battlecry: { type: 'heal_and_draw', heal: 6, draw: 1 } }),
 
   // ==================== WARLOCK (4) ====================
   M('tw_wl1', '공허 균열 임프', 'warlock', 'common', 1, 2, 2, 'void', '악마. <b>환생</b>. <b>함성:</b> 내 영웅 피해 1.', { tribe: 'demon', keywords: ['reborn'], battlecry: { type: 'dmg_own_hero', amount: 1 } }),
@@ -103,7 +103,7 @@ const LIST = [
   // ==================== DEATH KNIGHT (4) ====================
   M('tw_dk1', '서리 룬 강령술사', 'deathknight', 'common', 2, 2, 3, 'dkHero', '<b>환생</b>. <b>함성:</b> 💀 <b>시체 +2</b>!', { keywords: ['reborn'], battlecry: { type: 'gain_corpses', amount: 2 } }),
   S('tw_dk2', '얼음왕관의 심판', 'deathknight', 'rare', 3, 'citadel', '<b>교환성</b>. 💀 시체 2 소모 시 모든 적 하수인에게 피해 $3 (부족 시 $1)!', { type: 'corpse_aoe', corpseCost: 2, amount: 1, bonusAmount: 3 }, { tradeable: true }),
-  M('tw_dk3', '선혈 룬 기사단장', 'deathknight', 'epic', 5, 5, 5, 'dkHero', '<b>생흡</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 💀 시체 2 소모 시 +3/+3!', { keywords: ['lifesteal'], bleed: 2, battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 3, hp: 3 } }),
+  M('tw_dk3', '선혈 룬 기사단장', 'deathknight', 'epic', 5, 4, 4, 'dkHero', '<b>생흡</b>, <b class="kw-bleed">출혈 1</b>. <b>함성:</b> 💀 시체 2 소모 시 +2/+2!', { keywords: ['lifesteal'], bleed: 1, battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 2, hp: 2 } }),
   M('tw_dk4', '죽음의 대군주 볼바르', 'deathknight', 'legendary', 7, 6, 8, 'citadel', '<b>도발</b>, <b>환생</b>, <b>반사</b>. <b>함성:</b> 💀 시체 3 소모 시 2/2 속공 기사 3마리 소환!', { keywords: ['taunt', 'reborn', 'reflect'], battlecry: { type: 'corpse_marrowgar' } }),
 
   // ==================== NEUTRAL (20) ====================
@@ -123,13 +123,13 @@ const LIST = [
   M('tw_n14', '별빛 은신 용기사', 'neutral', 'epic', 6, 6, 5, 'dragon', '용족. <b>은신</b>, <b class="kw-crit">치명</b>, <b>환생</b>', { tribe: 'dragon', keywords: ['stealth', 'critical', 'reborn'] }),
   M('tw_n15', '성계 심판 골렘', 'neutral', 'epic', 7, 6, 8, 'helios', '<b>도발</b>, <b>반사</b>, <b>천상의 보호막</b>', { keywords: ['taunt', 'reflect', 'divineShield'] }),
   M('tw_n16', '황혼의 무기 파괴자', 'neutral', 'epic', 4, 4, 5, 'axe', '<b>교환성</b>. <b>함성:</b> 상대 무기 파괴 & 방어도 +4!', { tradeable: true, battlecry: { type: 'destroy_enemy_weapon', armor: 4 } }),
-  M('tw_n17', '성좌의 암살자 제로', 'neutral', 'legendary', 6, 5, 5, 'archZero', '<b>은신</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. <b>함성:</b> 무작위 적 하수인 처치!', { keywords: ['stealth', 'critical'], bleed: 3, battlecry: { type: 'destroy_random_enemy' } }),
-  M('tw_n18', '영원의 불사조 헬리오스', 'neutral', 'legendary', 8, 7, 7, 'helios', '<b>돌진</b>, <b>환생</b>, <b class="kw-crit">치명</b>. 턴 종료 시 무작위 적에게 피해 4!', { keywords: ['charge', 'reborn', 'critical'], endOfTurnDmg: 4 }),
-  M('tw_n19', '공허의 심연신 니알라토텝', 'neutral', 'legendary', 9, 8, 9, 'colHyd', '<b>도발</b>, <b>반사</b>, <b>환생</b>. <b>함성:</b> 모든 적 하수인에게 피해 3!', { keywords: ['taunt', 'reflect', 'reborn'], battlecry: { type: 'damage_enemies_aoe', amount: 3 } }),
-  M('tw_n20', '성좌의 황혼 군주 아우렐리아', 'neutral', 'legendary', 10, 9, 10, 'twGod', '<b>⚡ 신화 전설 · 거수 +2</b>, <b>천보</b>, <b>반사</b>, <b class="kw-crit">치명</b>. 소환 시 집게발 & 포탑 동시 소환 + 3드로우!', {
-    keywords: ['divineShield', 'reflect', 'critical'],
+  M('tw_n17', '성좌의 암살자 제로', 'neutral', 'legendary', 6, 4, 4, 'archZero', '<b>은신</b>, <b class="kw-bleed">출혈 1</b>. <b>함성:</b> 무작위 적 하수인 처치!', { keywords: ['stealth'], bleed: 1, battlecry: { type: 'destroy_random_enemy' } }),
+  M('tw_n18', '영원의 불사조 헬리오스', 'neutral', 'legendary', 8, 6, 6, 'helios', '<b>속공</b>, <b>환생</b>. 턴 종료 시 무작위 적에게 피해 3!', { keywords: ['rush', 'reborn'], endOfTurnDmg: 3 }),
+  M('tw_n19', '공허의 심연신 니알라토텝', 'neutral', 'legendary', 9, 6, 8, 'colHyd', '<b>도발</b>, <b>환생</b>. <b>함성:</b> 모든 적 하수인에게 피해 2!', { keywords: ['taunt', 'reborn'], battlecry: { type: 'damage_enemies_aoe', amount: 2 } }),
+  M('tw_n20', '성좌의 황혼 군주 아우렐리아', 'neutral', 'legendary', 10, 6, 7, 'twGod', '<b>⚡ 거수 +2</b>, <b>천보</b>. 소환 시 집게발 & 포탑 동시 소환 + 1드로우!', {
+    keywords: ['divineShield'],
     colossalTokens: ['tok_col_claw', 'tok_col_turret'],
-    battlecry: { type: 'draw', amount: 3 }
+    battlecry: { type: 'draw', amount: 1 }
   })
 ];
 

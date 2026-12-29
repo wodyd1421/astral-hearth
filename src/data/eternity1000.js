@@ -268,7 +268,7 @@ function makeUniqueName(prefixIdx, noun, isLeg, clsIdx) {
   return fallback;
 }
 
-// Build 100% engine-verified Eternity Spell definitions (360 total)!
+// Build 100% engine-verified Eternity Spell definitions (360 total — v14.0.0 Hearthstone-Authentic Curve!)
 function makeSpell(clsId, idx, theme, clsIdx) {
   const rarity = RARITY_BY_IDX(idx, theme.spells);
   const isLeg = rarity === 'legendary';
@@ -281,35 +281,35 @@ function makeSpell(clsId, idx, theme, clsIdx) {
   let effect = { type: 'damage', amount: 3 };
   let desc = '';
   const extra = {};
-  const powerBonus = rarity === 'legendary' ? 2 : rarity === 'epic' ? 1 : 0;
+  const powerBonus = isLeg ? 1 : 0;
 
   if (variant === 0) {
-    cost = Math.min(8, 1 + (idx % 4));
+    cost = 1 + (idx % 4);
     const dmg = cost + 1 + powerBonus;
-    effect = { type: 'damage', amount: dmg, ...(clsId === 'mage' ? { freeze: true } : {}) };
+    effect = { type: 'damage', amount: dmg, ...(clsId === 'mage' && cost >= 2 ? { freeze: true } : {}) };
     extra.needsTarget = true; extra.targetFilter = 'any';
-    desc = `대상에게 피해를 $${dmg} 줍니다${clsId === 'mage' ? ' (빙결)' : ''}.`;
+    desc = `대상에게 피해를 $${dmg} 줍니다${clsId === 'mage' && cost >= 2 ? ' (빙결)' : ''}.`;
   } else if (variant === 1) {
-    cost = 2 + (idx % 4);
-    const dmg = Math.max(2, cost - 1 + powerBonus);
-    effect = { type: 'aoe_enemies', amount: dmg, ...(clsId === 'mage' ? { freeze: true } : {}) };
-    desc = `모든 적 하수인에게 피해를 $${dmg} 줍니다${clsId === 'mage' ? ' (빙결)' : ''}.`;
+    cost = 3 + (idx % 4);
+    const dmg = Math.max(1, cost - 2 + (isLeg && cost >= 5 ? 1 : 0));
+    effect = { type: 'aoe_enemies', amount: dmg, ...(clsId === 'mage' && cost >= 5 ? { freeze: true } : {}) };
+    desc = `모든 적 하수인에게 피해를 $${dmg} 줍니다${clsId === 'mage' && cost >= 5 ? ' (빙결)' : ''}.`;
   } else if (variant === 2) {
-    cost = 2 + (idx % 3);
-    const cnt = 2 + Math.min(2, powerBonus);
-    const disc = rarity === 'common' ? 1 : 2;
+    cost = 4 + (idx % 3);
+    const cnt = cost >= 6 ? 3 : 2;
+    const disc = 1;
     effect = { type: 'draw_discount', amount: cnt, discount: disc };
     desc = `카드 ${cnt}장 드로우 (뽑은 카드 비용 -${disc})!`;
   } else if (variant === 3) {
-    cost = 3 + (idx % 4);
-    const dmg = cost - 1 + powerBonus;
-    const arm = cost + 2 + powerBonus;
+    cost = 4 + (idx % 4);
+    const dmg = Math.max(1, cost - 3 + powerBonus);
+    const arm = 2 + Math.floor(cost / 2);
     effect = { type: 'aoe_and_armor', amount: dmg, armor: arm };
     desc = `모든 적 하수인 피해 $${dmg} & 방어도 +${arm}!`;
   } else if (variant === 4) {
     cost = 2 + (idx % 3);
     const dmg = cost + powerBonus;
-    const arm = 3 + powerBonus * 2;
+    const arm = 2 + powerBonus;
     effect = { type: 'damage_and_armor', amount: dmg, armor: arm };
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 피해 $${dmg} & 방어도 +${arm}!`;
@@ -320,110 +320,111 @@ function makeSpell(clsId, idx, theme, clsIdx) {
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 <b>생명력 흡수</b> 피해 $${dmg}!`;
   } else if (variant === 6) {
-    cost = 3 + (idx % 3);
-    const dmg = cost - 1 + powerBonus;
-    const draw = 1 + (isLeg ? 1 : 0);
+    cost = 4 + (idx % 3);
+    const dmg = Math.max(1, cost - 3 + powerBonus);
+    const draw = 1;
     effect = { type: 'aoe_draw', amount: dmg, draw };
     desc = `모든 적 하수인 피해 $${dmg} & 카드 ${draw}장 드로우!`;
   } else if (variant === 7) {
-    cost = 2 + (idx % 3);
+    cost = 2 + (idx % 2);
     const pool = clsId === 'mage' ? 'mage_spell' : (idx % 2 === 0 ? 'legendary' : 'own_spell');
-    const disc = 1 + powerBonus;
+    const disc = isLeg ? 1 : 0;
     effect = { type: 'discover', pool, costReduce: disc };
-    desc = `${pool === 'legendary' ? '전설 카드' : pool === 'mage_spell' ? '마법사 주문' : '직업 주문'}을 <b>발견</b>합니다 (비용 -${disc})!`;
+    desc = `${pool === 'legendary' ? '전설 카드' : pool === 'mage_spell' ? '마법사 주문' : '직업 주문'}을 <b>발견</b>합니다${disc ? ` (비용 -${disc})` : ''}!`;
   } else if (variant === 8) {
     cost = 2 + (idx % 2);
-    const arm = 4 + powerBonus * 2;
+    const arm = 2 + powerBonus * 2;
     effect = { type: 'excavate', armor: arm };
     desc = `⛏️ <b>발굴</b> 1회 & 방어도 +${arm}!`;
   } else if (variant === 9) {
-    cost = 2 + (idx % 3);
-    const a = 3 + powerBonus, h = 3 + powerBonus;
+    cost = 3 + (idx % 2);
+    const a = 2 + powerBonus, h = 2 + powerBonus;
     const kw = idx % 2 === 0 ? ['taunt'] : ['lifesteal'];
-    effect = { type: 'build_starship', name: `${name} 부품`, atk: a, hp: h, keywords: kw, draw: 1, armor: 2 };
-    desc = `🚀 내 <b>우주선</b>에 ${a}/${h} ${kw[0] === 'taunt' ? '<b>도발</b>' : '<b>생명력 흡수</b>'} 부품 추가 · 방어도 +2 & 1드로우!`;
+    effect = { type: 'build_starship', name: `${name} 부품`, atk: a, hp: h, keywords: kw, armor: 2 };
+    desc = `🚀 내 <b>우주선</b>에 ${a}/${h} ${kw[0] === 'taunt' ? '<b>도발</b>' : '<b>생명력 흡수</b>'} 부품 추가 & 방어도 +2!`;
   } else if (variant === 10) {
     cost = 3 + (idx % 4);
-    const dmg = cost + powerBonus;
-    const face = 2 + (isLeg ? 2 : 0);
+    const dmg = Math.max(2, cost - 1 + powerBonus);
+    const face = 2;
     effect = { type: 'damage_and_face', amount: dmg, face };
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 피해 $${dmg} & 적 영웅에게 추가 피해 $${face}!`;
   } else if (variant === 11) {
     cost = 4 + (idx % 3);
-    const dmg = cost - 1 + powerBonus;
-    const aoe = 2 + (isLeg ? 1 : 0);
+    const dmg = Math.max(2, cost - 2 + powerBonus);
+    const aoe = 1;
     effect = { type: 'damage_and_aoe', amount: dmg, aoe };
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 피해 $${dmg} & 모든 적 하수인에게 피해 $${aoe}!`;
   } else if (variant === 12) {
     cost = 2 + (idx % 3);
-    const cnt = 3 + cost + powerBonus;
-    const arm = 2 + powerBonus;
+    const cnt = cost + 2 + powerBonus;
+    const arm = 2;
     effect = { type: 'arcane_missiles', count: cnt, dmg: 1, armor: arm };
     desc = `무작위 적에게 피해 $1을 ${cnt}회 주고 방어도 +${arm}!`;
   } else if (variant === 13) {
     cost = 3 + (idx % 3);
-    const heal = 4 + powerBonus * 2;
-    const arm = 4 + powerBonus * 2;
+    const heal = 3 + cost + powerBonus;
+    const arm = 3 + powerBonus * 2;
     effect = { type: 'heal_and_armor', heal, armor: arm };
     desc = `내 영웅 생명력 ${heal} 회복 & 방어도 +${arm}!`;
   } else if (variant === 14) {
     cost = 3 + (idx % 3);
-    const dmg = cost + powerBonus;
-    const draw = 1 + (isLeg ? 1 : 0);
+    const dmg = Math.max(2, cost - 1 + powerBonus);
+    const draw = 1;
     effect = { type: 'damage_and_draw', amount: dmg, draw };
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 피해 $${dmg} & 카드 ${draw}장 드로우!`;
   } else if (variant === 15) {
     cost = 3 + (idx % 3);
-    const a = 2 + powerBonus, h = 2 + powerBonus;
-    effect = { type: 'buff_all_allies', atk: a, hp: h, ...(isLeg ? { shield: true, taunt: true } : {}) };
-    desc = `모든 아군 하수인에게 +${a}/+${h}${isLeg ? ', <b>도발</b> & <b>천상의 보호막</b>' : ''} 부여!`;
+    const a = cost >= 5 ? 2 : 1;
+    const h = cost >= 4 ? 2 : 1;
+    effect = { type: 'buff_all_allies', atk: a, hp: h, ...(isLeg && cost >= 5 ? { taunt: true } : {}) };
+    desc = `모든 아군 하수인에게 +${a}/+${h}${isLeg && cost >= 5 ? ' & <b>도발</b>' : ''} 부여!`;
   } else if (variant === 16) {
     cost = 4 + (idx % 3);
-    const dmg = Math.max(2, cost - 1 + powerBonus);
+    const dmg = Math.max(1, cost - 3 + powerBonus);
     effect = { type: 'aoe_lifesteal', amount: dmg };
     desc = `모든 적 하수인에게 <b>생명력 흡수</b> 피해 $${dmg}!`;
   } else if (variant === 17) {
     cost = 3 + (idx % 3);
-    const dmg = cost + powerBonus;
+    const dmg = Math.max(2, cost - 1 + powerBonus);
     effect = { type: 'damage_and_jade', amount: dmg };
     extra.needsTarget = true; extra.targetFilter = 'any';
     desc = `대상에게 피해 $${dmg} & 🟢 <b>비취 골렘</b> 1기 소환!`;
   } else if (variant === 18) {
-    cost = 4 + (idx % 3);
-    const dmg = Math.max(3, cost - 1 + powerBonus);
     const tok = clsId === 'warlock' || clsId === 'demonhunter' ? 'tok_fel_demon' : 'tok_dk_risen_knight';
+    cost = tok === 'tok_fel_demon' ? 6 + (idx % 2) : 5 + (idx % 2);
+    const dmg = 2 + powerBonus;
     effect = { type: 'aoe_and_summon', amount: dmg, tokenId: tok };
     desc = `모든 적 하수인 피해 $${dmg} & ${tok === 'tok_fel_demon' ? '6/6 지옥 악마' : '2/2 도발·환생 해골 기사'} 소환!`;
   } else if (variant === 19) {
     cost = isLeg ? 7 : 6;
-    const dmg = 5 + powerBonus * 2;
-    const arm = 5 + powerBonus * 2;
+    const dmg = 5 + powerBonus;
+    const arm = 4 + powerBonus;
     effect = { type: 'piercing_and_armor', amount: dmg, armor: arm };
     desc = `적 영웅에게 <b>방어 관통 피해 $${dmg}</b> & 방어도 +${arm}!`;
   } else if (variant === 20) {
-    cost = clsId === 'druid' ? 3 : 5 + (idx % 2);
+    cost = clsId === 'druid' ? 3 : 4 + (idx % 2);
     if (clsId === 'druid') {
       effect = { type: 'jade_ramp' };
       desc = '빈 마나 수정 +1 (10 초과 가능!) & 🟢 <b>비취 골렘</b> 1기 소환!';
     } else if (clsId === 'deathknight') {
-      const arm = 5 + powerBonus * 2, bArm = 10 + powerBonus * 2;
-      effect = { type: 'corpse_armor_draw', corpseCost: 2, armor: arm, bonusArmor: bArm, draw: 2 };
-      desc = `방어도 +${arm} (시체 2 소모 시: 방어도 +${bArm}!) & 카드 2장 드로우!`;
+      const arm = 4 + powerBonus, bArm = 7 + powerBonus * 2;
+      effect = { type: 'corpse_armor_draw', corpseCost: 2, armor: arm, bonusArmor: bArm, draw: 1 };
+      desc = `방어도 +${arm} (시체 2 소모 시: 방어도 +${bArm}!) & 카드 1장 드로우!`;
     } else if (clsId === 'demonhunter') {
-      const a = 3 + powerBonus, d = 1 + (isLeg ? 1 : 0);
+      const a = 3 + powerBonus, d = 1;
       effect = { type: 'dh_strike_draw', atk: a, draw: d };
       desc = `이번 턴 내 영웅 공격력 +${a} & 카드 ${d}장 드로우!`;
     } else if (clsId === 'warrior') {
-      const c = 3 + powerBonus;
+      const c = 2 + powerBonus;
       effect = { type: 'shuffle_bombs', count: c };
       desc = `상대 덱에 5피해 폭탄 ${c}개를 매설합니다!`;
     } else if (clsId === 'rogue') {
-      const c = 2 + powerBonus;
-      effect = { type: 'steal_cards', count: c, costReduce: 2 };
-      desc = `상대 직업 카드 ${c}장을 강탈합니다 (비용 -2)!`;
+      const c = 2;
+      effect = { type: 'steal_cards', count: c, costReduce: isLeg ? 1 : 0 };
+      desc = `상대 직업 카드 ${c}장을 강탈합니다${isLeg ? ' (비용 -1)' : ''}!`;
     } else if (clsId === 'shaman') {
       const st = 1 + (isLeg ? 1 : 0);
       effect = { type: 'evolve_allies', step: st };
@@ -433,61 +434,62 @@ function makeSpell(clsId, idx, theme, clsIdx) {
       effect = { type: 'resurrect', count: c };
       desc = `이번 대전에서 죽은 아군 하수인 ${c}기를 부활시킵니다!`;
     } else {
-      const wAtk = 4 + powerBonus;
-      const arm = 4 + powerBonus * 2;
+      cost = 5;
+      const wAtk = 3 + powerBonus;
+      const arm = 3 + powerBonus;
       effect = { type: 'equip_weapon_and_armor', name: `${name} 검`, atk: wAtk, dur: 2, armor: arm, critical: isLeg };
       desc = `방어도 +${arm} & ${wAtk}/2 무기 장착${isLeg ? ' (<b class="kw-crit">치명</b>)' : ''}!`;
     }
   } else {
     cost = 5 + (idx % 4);
-    const dmg = cost - 1 + powerBonus;
+    const dmg = Math.max(2, cost - 2 + powerBonus);
     effect = { type: 'aoe_all_enemies', amount: dmg };
     desc = `모든 적에게 피해를 $${dmg} 줍니다!`;
   }
 
-  // Layer keywords & advanced mechanics cleanly!
+  // Layer keywords & advanced mechanics conservatively (Hearthstone curve)!
   const kws = [];
-  if (isLeg || idx % 8 === 0) {
+  if (idx % 12 === 0) {
     kws.push('critical');
     desc = `<b class="kw-crit">치명</b>. ${desc}`;
   }
-  if (['hunter', 'rogue', 'deathknight', 'demonhunter'].includes(clsId) && idx % 5 === 0 && ['damage', 'aoe_enemies', 'aoe_all_enemies', 'damage_and_face', 'damage_and_aoe', 'aoe_and_summon'].includes(effect.type)) {
-    const bl = isLeg ? 3 : 2;
+  if (['hunter', 'rogue', 'deathknight', 'demonhunter'].includes(clsId) && idx % 10 === 0 && ['damage', 'aoe_enemies', 'aoe_all_enemies', 'damage_and_face', 'damage_and_aoe', 'aoe_and_summon'].includes(effect.type)) {
+    const bl = 1;
     extra.bleed = bl;
     kws.push('bleed');
     desc = `<b class="kw-bleed">출혈 ${bl}</b>. ${desc}`;
   }
   if (kws.length) extra.keywords = kws;
 
-  if (idx % 8 === 1) {
-    extra.finale = idx % 16 === 1 ? { draw: 1, gainArmor: 3 } : { dmgEnemyHero: 3 + powerBonus };
-    desc += idx % 16 === 1 ? ' 🎵 <b>피날레:</b> 카드 1장 드로우 & 방어도 +3!' : ` 🎵 <b>피날레:</b> 적 영웅 피해 ${3 + powerBonus}!`;
-  } else if (idx % 8 === 2 && ['damage', 'aoe_enemies', 'aoe_all_enemies', 'damage_and_face', 'damage_and_aoe', 'aoe_and_summon'].includes(effect.type)) {
-    extra.overkill = idx % 16 === 2 ? { type: 'draw', amount: 1 } : { type: 'dmg_enemy_hero', amount: 3 + powerBonus };
-    desc += idx % 16 === 2 ? ' 💥 <b>압살:</b> 카드 1장 드로우!' : ` 💥 <b>압살:</b> 적 영웅 피해 ${3 + powerBonus}!`;
-  } else if (idx % 8 === 3 && (clsId === 'demonhunter' || clsId === 'rogue' || idx % 16 === 3)) {
-    extra.outcast = cost >= 2 ? { costReduce: 1, gainArmor: 3 } : { draw: 1 };
-    desc += cost >= 2 ? ' 🟣 <b>추방자:</b> 비용 (1) 감소 & 방어도 +3!' : ' 🟣 <b>추방자:</b> 카드 1장 드로우!';
-  } else if (idx % 8 === 4 && effect.type === 'aoe_enemies') {
-    const upDmg = effect.amount + 2;
+  if (idx % 10 === 1) {
+    extra.finale = idx % 20 === 1 ? { gainArmor: 3 } : { dmgEnemyHero: 2 };
+    desc += idx % 20 === 1 ? ' 🎵 <b>피날레:</b> 방어도 +3!' : ' 🎵 <b>피날레:</b> 적 영웅 피해 2!';
+  } else if (idx % 10 === 2 && ['damage', 'aoe_enemies', 'aoe_all_enemies', 'damage_and_face', 'damage_and_aoe', 'aoe_and_summon'].includes(effect.type)) {
+    extra.overkill = idx % 20 === 2 ? { type: 'gain_armor', amount: 3 } : { type: 'dmg_enemy_hero', amount: 2 };
+    desc += idx % 20 === 2 ? ' 💥 <b>압살:</b> 방어도 +3!' : ' 💥 <b>압살:</b> 적 영웅 피해 2!';
+  } else if (idx % 10 === 3 && (clsId === 'demonhunter' || clsId === 'rogue')) {
+    extra.outcast = cost >= 2 ? { costReduce: 1 } : { gainArmor: 2 };
+    desc += cost >= 2 ? ' 🟣 <b>추방자:</b> 비용 (1) 감소!' : ' 🟣 <b>추방자:</b> 방어도 +2!';
+  } else if (idx % 10 === 4 && effect.type === 'aoe_enemies') {
+    const upDmg = effect.amount + 1;
     extra.forge = {
       cost: 2, name: `${name} (제련★)`,
       desc: `<b>★ 제련 완료!</b> 모든 적 하수인에게 피해 $${upDmg}!`,
       effect: { ...effect, amount: upDmg }
     };
     desc = `<b>⚒️ 제련 (2코)</b>. ${desc} (제련 시: 피해 $${upDmg}!)`;
-  } else if (idx % 8 === 5 && effect.type === 'aoe_all_enemies') {
-    const upDmg = effect.amount + 2;
+  } else if (idx % 10 === 5 && effect.type === 'aoe_all_enemies') {
+    const upDmg = effect.amount + 1;
     extra.infuse = {
       need: 3, name: `${name} (주입)`,
       desc: `✨ <b>주입 완료!</b> 모든 적에게 피해 $${upDmg}!`,
       effect: { ...effect, amount: upDmg }
     };
     desc += ` 🩸 <b>주입 (3):</b> 피해 $${upDmg}!`;
-  } else if (idx % 8 === 6) {
-    extra.requireStarshipLaunched = { armor: 4, draw: 1 };
-    desc += ' 🚀 <b>우주선 발사됨:</b> 방어도 +4 & 카드 1장 드로우!';
-  } else if (idx % 8 === 7) {
+  } else if (idx % 10 === 6) {
+    extra.requireStarshipLaunched = { armor: 3 };
+    desc += ' 🚀 <b>우주선 발사됨:</b> 방어도 +3!';
+  } else if (idx % 10 === 7) {
     extra.tradeable = true;
     desc += ' 🔁 <b>교환성</b>.';
   }
@@ -498,7 +500,7 @@ function makeSpell(clsId, idx, theme, clsIdx) {
   };
 }
 
-// Build 100% engine-verified Eternity Minion definitions (530 total)!
+// Build 100% engine-verified Eternity Minion definitions (530 total — v14.0.0 Hearthstone-Authentic Curve!)
 function makeMinion(clsId, idx, theme, clsIdx) {
   const rarity = RARITY_BY_IDX(idx, theme.minions);
   const isLeg = rarity === 'legendary';
@@ -508,11 +510,8 @@ function makeMinion(clsId, idx, theme, clsIdx) {
 
   const isColossal = isLeg && idx % 2 === 1;
   const isDormant = !isColossal && idx % 17 === 4;
-  const cost = isColossal ? 7 + (idx % 2) : (isLeg && idx % 2 === 0 ? 1 + (idx % 3) : 1 + (idx % 8));
+  const cost = isColossal ? 8 + (idx % 2) : (isLeg && idx % 2 === 0 ? 2 + (idx % 3) : 1 + (idx % 8));
   const bonus = isLeg ? 1 : 0;
-  let atk = Math.max(1, cost + (idx % 3 === 0 ? 1 : 0) + bonus + (isDormant ? 2 : 0));
-  let hp = Math.max(1, cost + 1 + (idx % 2 === 0 ? 1 : 0) + bonus + (isDormant ? 2 : 0));
-  if (cost >= 7) { atk = Math.min(10, atk); hp = Math.min(11, hp); }
 
   const tribe = theme.tribes[idx % theme.tribes.length] || null;
   const kws = [];
@@ -524,26 +523,42 @@ function makeMinion(clsId, idx, theme, clsIdx) {
     parts.push(`${TRIBE_LABEL[tribe]}.`);
   }
 
-  // Never pair stealth + taunt!
+  // Never pair stealth + taunt! Mostly 1 crisp keyword (2 only on rarer mid/high drops)
   const kwCombos = isColossal
-    ? [['taunt'], ['lifesteal', 'critical'], ['taunt', 'divineShield'], ['reborn', 'critical']]
+    ? [['taunt'], ['lifesteal'], ['taunt'], ['rush']]
     : [
         ['taunt'], ['rush'], ['divineShield'], ['lifesteal'], ['stealth'],
         ['reborn'], ['windfury'], ['poisonous'], ['reflect'], ['critical'],
-        ['taunt', 'divineShield'], ['rush', 'lifesteal'], ['taunt', 'reborn'],
-        ['rush', 'critical'], ['stealth', 'critical'], ['taunt', 'reflect']
+        ['taunt'], ['rush'], ['taunt'], ['lifesteal'], ['stealth'], ['taunt']
       ];
   const pickedKw = kwCombos[idx % kwCombos.length];
   for (const k of pickedKw) kws.push(k);
 
-  if (idx % 7 === 0 && ['hunter', 'rogue', 'deathknight', 'demonhunter', 'warrior'].includes(clsId)) {
-    const bl = isLeg ? 3 : 2;
-    extra.bleed = bl;
+  if (idx % 13 === 0 && !isColossal && ['hunter', 'rogue', 'deathknight', 'demonhunter', 'warrior'].includes(clsId)) {
+    extra.bleed = 1;
     if (!kws.includes('bleed')) kws.push('bleed');
   }
   if (kws.length) {
     extra.keywords = kws;
     parts.push(kws.map(k => k === 'bleed' ? `<b class="kw-bleed">출혈 ${extra.bleed}</b>` : KW_LABEL[k]).join(', ') + '.');
+  }
+
+  // Compute Hearthstone-fair stat budget paying for keywords & triggered mechanics!
+  const heavyKwTax = kws.some(k => ['windfury', 'divineShield', 'reborn', 'lifesteal', 'poisonous', 'reflect'].includes(k)) ? 1 : 0;
+  let atk, hp;
+  if (isColossal) {
+    atk = Math.max(4, cost - 3);
+    hp = Math.max(5, cost - 2);
+  } else if (isDormant) {
+    atk = Math.max(2, cost);
+    hp = Math.max(2, cost + 1);
+  } else {
+    const mech = idx % 20;
+    const heavyMechTax = [0, 1, 6, 7, 8, 17, 19].includes(mech) ? 1 : 0;
+    const budget = Math.max(2, 2 * cost - heavyKwTax - heavyMechTax + (isLeg ? 1 : 0));
+    atk = Math.max(1, Math.floor(budget / 2));
+    hp = Math.max(1, budget - atk);
+    if (cost >= 7) { atk = Math.min(8, atk); hp = Math.min(9, hp); }
   }
 
   if (isColossal) {
@@ -555,32 +570,34 @@ function makeMinion(clsId, idx, theme, clsIdx) {
   if (isDormant) {
     extra.dormantTurns = 2;
     const dormTypes = [
-      { spec: { type: 'aoe_enemies', amount: 3 }, txt: '각성 시 모든 적 하수인 피해 3!' },
-      { spec: { type: 'draw_shield', draw: 2 }, txt: '각성 시 카드 2장 드로우 & 천상의 보호막!' },
-      { spec: { type: 'ramp_buff_all', atk: 2, hp: 2 }, txt: '각성 시 빈 마나 수정 +1 & 모든 아군 +2/+2!' },
-      { spec: { type: 'face_dmg', dmg: 5 }, txt: '각성 시 적 영웅에게 피해 5!' },
-      { spec: { type: 'heal_hero', amount: 7 }, txt: '각성 시 내 영웅 생명력 7 회복!' },
+      { spec: { type: 'aoe_enemies', amount: 2 }, txt: '각성 시 모든 적 하수인 피해 2!' },
+      { spec: { type: 'draw_shield', draw: 1 }, txt: '각성 시 카드 1장 드로우 & 천상의 보호막!' },
+      { spec: { type: 'ramp_buff_all', atk: 1, hp: 1 }, txt: '각성 시 빈 마나 수정 +1 & 모든 아군 +1/+1!' },
+      { spec: { type: 'face_dmg', dmg: 3 }, txt: '각성 시 적 영웅에게 피해 3!' },
+      { spec: { type: 'heal_hero', amount: 5 }, txt: '각성 시 내 영웅 생명력 5 회복!' },
       { spec: { type: 'shield_allies' }, txt: '각성 시 모든 아군에게 천상의 보호막 부여!' }
     ];
     const dm = dormTypes[idx % dormTypes.length];
     extra.dormantAwaken = dm.spec;
     parts.push(`<b>🌑 휴면 2턴</b>. ${dm.txt}`);
+  } else if (isColossal) {
+    extra.battlecry = { type: 'gain_armor', amount: 3 };
+    parts.push('<b>전투의 함성:</b> 방어도 +3!');
   } else {
     const mech = idx % 20;
     if (mech === 0) {
-      const d = 1 + (isLeg ? 1 : 0);
-      extra.battlecry = { type: 'draw', amount: d };
-      parts.push(`<b>전투의 함성:</b> 카드 ${d}장 드로우!`);
+      extra.battlecry = { type: 'draw', amount: 1 };
+      parts.push('<b>전투의 함성:</b> 카드 1장 드로우!');
     } else if (mech === 1) {
-      const dmg = Math.min(4, 1 + Math.floor(cost / 2) + bonus);
+      const dmg = Math.min(2, 1 + Math.floor(cost / 5));
       extra.battlecry = { type: 'damage_enemies_aoe', amount: dmg };
       parts.push(`<b>전투의 함성:</b> 모든 적 하수인에게 피해 ${dmg}!`);
     } else if (mech === 2) {
-      const arm = 3 + Math.floor(cost / 2) + bonus * 2;
+      const arm = 2 + Math.floor(cost / 3) + bonus;
       extra.battlecry = { type: 'gain_armor', amount: arm };
       parts.push(`<b>전투의 함성:</b> 방어도 +${arm}!`);
     } else if (mech === 3) {
-      const h = 4 + Math.floor(cost / 2) + bonus * 2;
+      const h = 2 + Math.floor(cost / 2) + bonus;
       extra.battlecry = { type: 'heal_hero', amount: h };
       parts.push(`<b>전투의 함성:</b> 내 영웅 생명력 ${h} 회복!`);
     } else if (mech === 4) {
@@ -589,50 +606,48 @@ function makeMinion(clsId, idx, theme, clsIdx) {
       parts.push('<b>전투의 함성:</b> ⛏️ <b>발굴</b> 1회 진행!');
     } else if (mech === 5) {
       extra.starshipPiece = true;
-      extra.starshipBonus = idx % 2 === 0 ? { type: 'gain_armor', amount: 5 } : { type: 'dmg_enemy_hero', amount: 4 };
-      parts.push(idx % 2 === 0 ? '🚀 <b>우주선 부품</b> (발사 시 방어도 +5).' : '🚀 <b>우주선 부품</b> (발사 시 적 영웅 피해 4).');
+      extra.starshipBonus = idx % 2 === 0 ? { type: 'gain_armor', amount: 3 } : { type: 'dmg_enemy_hero', amount: 2 };
+      parts.push(idx % 2 === 0 ? '🚀 <b>우주선 부품</b> (발사 시 방어도 +3).' : '🚀 <b>우주선 부품</b> (발사 시 적 영웅 피해 2).');
     } else if (mech === 6) {
       extra.miniaturize = true;
-      extra.battlecry = { type: 'draw', amount: 1 };
-      parts.push('🧩 <b>미니미</b>. <b>함성:</b> 카드 1장 드로우!');
+      parts.push('🧩 <b>미니미</b>.');
     } else if (mech === 7) {
-      extra.deathrattle = idx % 2 === 0 ? { type: 'summon_jade' } : { type: 'gain_armor', amount: 5 };
-      parts.push(idx % 2 === 0 ? '<b>죽음의 메아리:</b> 🟢 <b>비취 골렘</b> 1기 소환!' : '<b>죽음의 메아리:</b> 방어도 +5!');
+      extra.deathrattle = idx % 2 === 0 ? { type: 'summon_jade' } : { type: 'gain_armor', amount: 3 };
+      parts.push(idx % 2 === 0 ? '<b>죽음의 메아리:</b> 🟢 <b>비취 골렘</b> 1기 소환!' : '<b>죽음의 메아리:</b> 방어도 +3!');
     } else if (mech === 8) {
-      const ba = 1 + bonus, bh = 2 + bonus;
-      extra.battlecry = { type: 'buff_all_allies', atk: ba, hp: bh };
-      parts.push(`<b>전투의 함성:</b> 다른 모든 아군 하수인 +${ba}/+${bh}!`);
+      extra.battlecry = { type: 'buff_all_allies', atk: 1, hp: 1 };
+      parts.push('<b>전투의 함성:</b> 다른 모든 아군 하수인 +1/+1!');
     } else if (mech === 9) {
-      extra.frenzy = idx % 2 === 0 ? { type: 'armor_and_shield', armor: 5 } : { type: 'buff_allies_heal', atk: 1, hp: 2, heal: 4 };
-      parts.push(idx % 2 === 0 ? '<b>🔥 광폭:</b> 방어도 +5 & 천상의 보호막!' : '<b>🔥 광폭:</b> 모든 아군 +1/+2 & 영웅 4 회복!');
+      extra.frenzy = idx % 2 === 0 ? { type: 'armor_and_shield', armor: 3 } : { type: 'buff_allies_heal', atk: 1, hp: 1, heal: 2 };
+      parts.push(idx % 2 === 0 ? '<b>🔥 광폭:</b> 방어도 +3 & 천상의 보호막!' : '<b>🔥 광폭:</b> 모든 아군 +1/+1 & 영웅 2 회복!');
     } else if (mech === 10 && tribe === 'mech') {
       extra.magnetic = true;
       parts.push('<b>🧲 합체</b>.');
     } else if (mech === 10) {
-      extra.spellDamage = 1 + (isLeg ? 1 : 0);
-      parts.push(`<b>주문 공격력 +${extra.spellDamage}</b>.`);
+      extra.spellDamage = 1;
+      parts.push('<b>주문 공격력 +1</b>.');
     } else if (mech === 11) {
-      extra.finale = { gainArmor: 4, draw: 1 };
-      parts.push('🎵 <b>피날레:</b> 방어도 +4 & 카드 1장 드로우!');
+      extra.finale = { gainArmor: 3 };
+      parts.push('🎵 <b>피날레:</b> 방어도 +3!');
     } else if (mech === 12) {
-      extra.overkill = { type: 'buff_self', atk: 2, hp: 2 };
-      parts.push('💥 <b>압살:</b> 자신에게 +2/+2 부여!');
+      extra.overkill = { type: 'buff_self', atk: 1, hp: 1 };
+      parts.push('💥 <b>압살:</b> 자신에게 +1/+1 부여!');
     } else if (mech === 13) {
       extra.infuse = {
-        need: 3, name: `${name} (주입)`, atk: atk + 2, hp: hp + 3,
-        keywords: [...kws.filter(k => k !== 'stealth'), 'taunt', 'lifesteal'],
-        battlecry: { type: 'gain_armor', amount: 6 },
-        desc: '✨ <b>주입 완료!</b> +2/+3 · <b>도발</b> · <b>생명력 흡수</b> · <b>함성:</b> 방어도 +6!'
+        need: 3, name: `${name} (주입)`, atk: atk + 1, hp: hp + 2,
+        keywords: [...kws.filter(k => k !== 'stealth'), 'taunt'],
+        battlecry: { type: 'gain_armor', amount: 3 },
+        desc: '✨ <b>주입 완료!</b> +1/+2 · <b>도발</b> · <b>함성:</b> 방어도 +3!'
       };
-      parts.push('🩸 <b>주입 (3):</b> +2/+3, <b>도발</b>·<b>생명력 흡수</b> & 함성 방어도 +6!');
+      parts.push('🩸 <b>주입 (3):</b> +1/+2, <b>도발</b> & 함성 방어도 +3!');
     } else if (mech === 14) {
-      extra.outcast = { bonusAtk: 2 + bonus, bonusHp: 1 + bonus, gainArmor: 3 };
-      parts.push(`🟣 <b>추방자:</b> +${2 + bonus}/+${1 + bonus} & 방어도 +3!`);
+      extra.outcast = { bonusAtk: 1, bonusHp: 1, gainArmor: 2 };
+      parts.push('🟣 <b>추방자:</b> +1/+1 & 방어도 +2!');
     } else if (mech === 15) {
-      extra.spellburst = { type: 'armor', amount: 5 };
-      parts.push('✨ <b>마법폭주:</b> 방어도 +5!');
+      extra.spellburst = { type: 'armor', amount: 3 };
+      parts.push('✨ <b>마법폭주:</b> 방어도 +3!');
     } else if (mech === 16) {
-      const td = 2 + Math.floor(cost / 3) + bonus;
+      const td = Math.min(3, 1 + Math.floor(cost / 3));
       extra.needsTarget = true; extra.targetFilter = 'any';
       extra.battlecry = { type: 'target_dmg', amount: td };
       parts.push(`<b>전투의 함성:</b> 지정 대상에게 피해 ${td}!`);
@@ -641,14 +656,14 @@ function makeMinion(clsId, idx, theme, clsIdx) {
       parts.push('<b>전투의 함성:</b> 🟢 <b>비취 골렘</b> 1기 소환!');
     } else if (mech === 18) {
       if (tribe === 'elemental') {
-        extra.elementalChain = { bonusAtk: 2, bonusHp: 2, draw: 1, armor: 3 };
-        parts.push('🔥 <b>정령 연쇄:</b> 지난 턴 정령을 냈다면 +2/+2, 방어도 +3 & 1드로우!');
+        extra.elementalChain = { bonusAtk: 1, bonusHp: 1, armor: 2 };
+        parts.push('🔥 <b>정령 연쇄:</b> 지난 턴 정령을 냈다면 +1/+1 & 방어도 +2!');
       } else {
-        extra.endOfTurnArmor = 2 + bonus;
-        parts.push(`<b>내 턴 종료 시:</b> 방어도 +${2 + bonus}!`);
+        extra.endOfTurnArmor = 2;
+        parts.push('<b>내 턴 종료 시:</b> 방어도 +2!');
       }
     } else {
-      const eot = 2 + bonus * 2;
+      const eot = Math.min(3, 1 + Math.floor(cost / 3));
       extra.endOfTurnDmg = eot;
       parts.push(`<b>내 턴 종료 시:</b> 무작위 적에게 피해 ${eot}!`);
     }
@@ -660,7 +675,7 @@ function makeMinion(clsId, idx, theme, clsIdx) {
   };
 }
 
-// Build 100% engine-verified Eternity Weapon definitions (65 total)!
+// Build 100% engine-verified Eternity Weapon definitions (65 total — v14.0.0 Hearthstone-Authentic Curve!)
 function makeWeapon(clsId, idx, theme, clsIdx) {
   const rarity = RARITY_BY_IDX(idx, Math.max(1, theme.weapons));
   const isLeg = rarity === 'legendary';
@@ -669,31 +684,31 @@ function makeWeapon(clsId, idx, theme, clsIdx) {
   const art = A[theme.arts[(idx + 6) % theme.arts.length]] || A.starslicer;
 
   const cost = 2 + (idx % 5);
-  const atk = Math.max(2, cost + (isLeg ? 1 : 0));
-  const dur = 2 + (idx % 2);
+  const dur = idx % 3 === 0 ? 3 : 2;
+  let atk = Math.max(2, Math.min(5, cost - (dur === 3 ? 1 : 0)));
   const kws = [];
   const parts = [];
   const extra = {};
 
-  if (idx % 3 === 0) { kws.push('lifesteal'); parts.push('<b>생명력 흡수</b>.'); }
-  if (idx % 4 === 1) { kws.push('windfury'); parts.push('<b>질풍</b>.'); }
-  if (isLeg || idx % 5 === 2) { kws.push('critical'); parts.push('<b class="kw-crit">치명</b>.'); }
-  if (idx % 3 === 2) { extra.bleed = isLeg ? 3 : 2; kws.push('bleed'); parts.push(`<b class="kw-bleed">출혈 ${extra.bleed}</b>.`); }
+  if (idx % 4 === 0) { kws.push('lifesteal'); parts.push('<b>생명력 흡수</b>.'); }
+  else if (idx % 7 === 1 && cost >= 4) { kws.push('windfury'); atk = Math.max(2, atk - 1); parts.push('<b>질풍</b>.'); }
+  else if (idx % 4 === 2) { kws.push('critical'); parts.push('<b class="kw-crit">치명</b>.'); }
+  else if (idx % 4 === 3) { extra.bleed = 1; kws.push('bleed'); parts.push('<b class="kw-bleed">출혈 1</b>.'); }
   if (kws.length) extra.keywords = kws;
 
   if (idx % 3 === 0) {
-    extra.onAttackArmor = 2 + (isLeg ? 2 : 0);
+    extra.onAttackArmor = 1 + (isLeg ? 1 : 0);
     parts.push(`공격할 때마다 방어도 +${extra.onAttackArmor}!`);
   } else if (idx % 3 === 1) {
-    extra.overkill = { type: 'gain_armor', amount: 4 };
-    parts.push('💥 <b>압살:</b> 방어도 +4!');
+    extra.overkill = { type: 'gain_armor', amount: 2 };
+    parts.push('💥 <b>압살:</b> 방어도 +2!');
   } else {
-    extra.battlecry = { type: 'draw', amount: 1 };
-    parts.push('<b>함성:</b> 카드 1장 드로우!');
+    extra.battlecry = { type: 'gain_armor', amount: 2 };
+    parts.push('<b>함성:</b> 방어도 +2!');
   }
   if (clsId === 'demonhunter') {
-    extra.outcast = { bonusAtk: 2 };
-    parts.push('🟣 <b>추방자:</b> 공격력 +2!');
+    extra.outcast = { bonusAtk: 1 };
+    parts.push('🟣 <b>추방자:</b> 공격력 +1!');
   }
 
   return {
@@ -702,7 +717,7 @@ function makeWeapon(clsId, idx, theme, clsIdx) {
   };
 }
 
-// Build 100% engine-verified Eternity Location definitions (45 total)!
+// Build 100% engine-verified Eternity Location definitions (45 total!)
 function makeLocation(clsId, idx, theme, clsIdx) {
   const rarity = idx === theme.locations - 1 ? 'legendary' : (idx % 2 === 0 ? 'rare' : 'epic');
   const isLeg = rarity === 'legendary';
@@ -711,8 +726,8 @@ function makeLocation(clsId, idx, theme, clsIdx) {
   const art = A[theme.arts[(idx + 8) % theme.arts.length]] || A.sanctum;
 
   const cost = 2 + (idx % 3);
-  const dur = 3 + (isLeg ? 1 : 0);
-  const amt = 2 + (isLeg ? 1 : 0);
+  const dur = 2 + (cost >= 4 || isLeg ? 1 : 0);
+  const amt = 2;
   const locType = clsId === 'neutral' ? VALID_LOC_TYPES[(idx + 3) % VALID_LOC_TYPES.length] : theme.locType;
   const locDesc = `<b>🏛️ 장소:</b> ${getExactLocationDesc(locType, amt)}`;
 

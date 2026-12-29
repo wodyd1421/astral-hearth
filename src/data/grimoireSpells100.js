@@ -127,10 +127,10 @@ const LIST = [
         effect: { type: 'aoe_and_armor', amount: 6, armor: 10 }
       }
     }),
-  SP('g100_m08', '노르간논의 비전 대서사 Ω', 'mage', 'legendary', 3, 'titanNorg',
-    '<b class="kw-crit">치명</b>. 카드 3장 드로우 (비용 -2)! 🎵 <b>피날레:</b> 모든 적 하수인 피해 2!',
-    { type: 'draw_discount', amount: 3, discount: 2 },
-    { keywords: ['critical'], finale: { aoe: 2 } }),
+  SP('g100_m08', '노르간논의 비전 대서사 Ω', 'mage', 'legendary', 5, 'titanNorg',
+    '카드 3장 드로우 (비용 -1)! 🎵 <b>피날레:</b> 모든 적 하수인 피해 2!',
+    { type: 'draw_discount', amount: 3, discount: 1 },
+    { finale: { aoe: 2 } }),
 
   // ==================== 2. PALADIN (8 Spells: 3C / 2R / 2E / 1L) ====================
   SP('g100_p01', '성광의 서약', 'paladin', 'common', 1, 'kure',
@@ -307,10 +307,10 @@ const LIST = [
     '필드의 모든 하수인을 주인의 손으로 되돌립니다! 🎵 <b>피날레:</b> 방어도 +5!',
     { type: 'vanish_all' },
     { finale: { gainArmor: 5 } }),
-  SP('g100_r08', '황혼 암살자의 종언 Ω', 'rogue', 'legendary', 3, 'xortoth',
-    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 대상에게 피해 $5 & 카드 2장 드로우! 💥 <b>압살:</b> 다음 턴 우주선 부품 +3/+3!',
-    { type: 'damage_and_draw', amount: 5, draw: 2 },
-    { needsTarget: true, targetFilter: 'any', keywords: ['critical', 'bleed'], bleed: 3, overkill: { type: 'build_starship', atk: 3, hp: 3 } }),
+  SP('g100_r08', '황혼 암살자의 종언 Ω', 'rogue', 'legendary', 5, 'xortoth',
+    '<b class="kw-bleed">출혈 1</b>. 대상에게 피해 $3 & 카드 2장 드로우! 💥 <b>압살:</b> 다음 턴 우주선 부품 +2/+2!',
+    { type: 'damage_and_draw', amount: 3, draw: 2 },
+    { needsTarget: true, targetFilter: 'any', keywords: ['bleed'], bleed: 1, overkill: { type: 'build_starship', atk: 2, hp: 2 } }),
 
   // ==================== 7. PRIEST (8 Spells: 3C / 2R / 2E / 1L) ====================
   SP('g100_pr01', '성광의 축복 서약', 'priest', 'common', 1, 'velen',
@@ -481,16 +481,16 @@ const LIST = [
     '모든 적 하수인에게 피해 $4 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소!',
     { type: 'aoe_and_summon', amount: 4, tokenId: 'tok_fel_demon' },
     { outcast: { costReduce: 1 } }),
-  SP('g100_dh08', '아지노스 탈태 일식 Ω', 'demonhunter', 'legendary', 3, 'glaive',
-    '<b class="kw-crit">치명</b>. 이번 턴 내 영웅 공격력 +5 & 카드 2장 드로우! 🟣 <b>추방자:</b> 적 영웅 피해 4 & 영웅 생명력 4 회복!',
-    { type: 'dh_strike_draw', atk: 5, draw: 2 },
-    { keywords: ['critical'], outcast: { dmgEnemyHero: 4, healHero: 4 } }),
+  SP('g100_dh08', '아지노스 탈태 일식 Ω', 'demonhunter', 'legendary', 4, 'glaive',
+    '이번 턴 내 영웅 공격력 +4 & 카드 1장 드로우! 🟣 <b>추방자:</b> 적 영웅 피해 2 & 영웅 생명력 3 회복!',
+    { type: 'dh_strike_draw', atk: 4, draw: 1 },
+    { outcast: { dmgEnemyHero: 2, healHero: 3 } }),
 
   // ==================== 12. NEUTRAL SPELLS (12 Spells: 4C / 4R / 2E / 2L) ====================
   SP('g100_n01', '별빛 마력 충전', 'neutral', 'common', 0, 'dimCore',
-    '이번 턴에만 사용할 수 있는 마나 +2 획득! 🎵 <b>피날레:</b> 카드 1장 드로우!',
-    { type: 'temp_mana', amount: 2 },
-    { finale: { draw: 1 } }),
+    '이번 턴에만 사용할 수 있는 마나 +1 획득! 🎵 <b>피날레:</b> 방어도 +2!',
+    { type: 'temp_mana', amount: 1 },
+    { finale: { gainArmor: 2 } }),
   SP('g100_n02', '비전 발굴 주문서', 'neutral', 'common', 1, 'schematic',
     '⛏️ <b>발굴</b> 1회 & 방어도 +2! 🔁 <b>교환성</b>.',
     { type: 'excavate', armor: 2 },
@@ -531,10 +531,10 @@ const LIST = [
         effect: { type: 'aoe_all_enemies', amount: 6 }
       }
     }),
-  SP('g100_n11', '아스트랄 비전 서고 Ω', 'neutral', 'legendary', 2, 'titanNorg',
-    '카드 3장 드로우 (뽑은 카드 비용 -2)! 🎵 <b>피날레:</b> 방어도 +6!',
-    { type: 'draw_discount', amount: 3, discount: 2 },
-    { finale: { gainArmor: 6 } }),
+  SP('g100_n11', '아스트랄 비전 서고 Ω', 'neutral', 'legendary', 4, 'titanNorg',
+    '카드 3장 드로우 (뽑은 카드 비용 -1)! 🎵 <b>피날레:</b> 방어도 +4!',
+    { type: 'draw_discount', amount: 3, discount: 1 },
+    { finale: { gainArmor: 4 } }),
   SP('g100_n12', '성계 대심판 노바 Ω', 'neutral', 'legendary', 8, 'supernova',
     '<b class="kw-crit">치명</b>. 적 영웅에게 방어 관통 피해 $10 & 방어도 +10! 🎵 <b>피날레:</b> 카드 2장 드로우!',
     { type: 'piercing_and_armor', amount: 10, armor: 10 },

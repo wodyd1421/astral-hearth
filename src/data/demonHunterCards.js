@@ -98,7 +98,7 @@ const LIST = [
     desc: '<b>🏛️ 전설 장소 (내구도 3)</b>. 발동: 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!',
     locEffect: { type: 'loc_black_temple' }
   },
-  M('dh_leg_kayn_mini', '선봉대장 케인 선퓨리', 'legendary', 2, 3, 3, 'dhHero', '<b>돌진</b>, <b>반사</b>, <b class="kw-crit">치명</b>. <b>추방자:</b> 카드 1장 드로우!', { keywords: ['charge', 'reflect', 'critical'], isExpansion: true, set: 'low_leg', outcast: { draw: 1 } }),
+  M('dh_leg_kayn_mini', '선봉대장 케인 선퓨리', 'legendary', 3, 3, 2, 'dhHero', '<b>돌진</b>. <b>추방자:</b> 카드 1장 드로우!', { keywords: ['charge'], isExpansion: true, set: 'low_leg', outcast: { draw: 1 } }),
 
   // ---- 3 Cost (7 cards, incl. 2 Low-Cost Legendaries!) ----
   S('dh_eye_beam', '안광', 'rare', 3, 'fire', '<b>생명력 흡수</b>. 대상에게 피해 $3. <b>추방자:</b> 비용 (1) 감소!', { type: 'damage_lifesteal', amount: 3 }, { needsTarget: true, targetFilter: 'any', outcast: { costReduce: 1 } }),

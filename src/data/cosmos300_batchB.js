@@ -315,9 +315,9 @@ const LIST = [
   M('c300_wl19', '거수: 파멸의 눈 살게라스', 'warlock', 'legendary', 8, 6, 8, 'sargeras',
     '악마. <b>⚡ 거수 +2</b>, <b>도발</b>, <b>생명력 흡수</b>. 소환 시 리바이어던 집게발 2기 동시 소환!',
     { tribe: 'demon', keywords: ['taunt', 'lifesteal'], colossalTokens: ['tok_col_claw', 'tok_col_claw'] }),
-  M('c300_wl20', '공허 대마왕 아키몬드 Ω', 'warlock', 'legendary', 9, 8, 8, 'archimonde',
-    '악마. <b>돌진</b>, <b>생명력 흡수</b>, <b class="kw-bleed">출혈 3</b>. 내 턴 종료 시 무작위 적에게 피해 4.',
-    { tribe: 'demon', keywords: ['charge', 'lifesteal'], bleed: 3, endOfTurnDmg: 4 }),
+  M('c300_wl20', '공허 대마왕 아키몬드 Ω', 'warlock', 'legendary', 9, 7, 7, 'archimonde',
+    '악마. <b>속공</b>, <b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>. 내 턴 종료 시 무작위 적에게 피해 3.',
+    { tribe: 'demon', keywords: ['rush', 'lifesteal'], bleed: 2, endOfTurnDmg: 3 }),
 
   // ==================== 4. DRUID (20: c300_d01 .. c300_d20) ====================
   M('c300_d01', '별숲 다람쥐', 'druid', 'common', 1, 1, 3, 'vesper',

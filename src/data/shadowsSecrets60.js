@@ -201,24 +201,24 @@ const LIST = [
     { finale: { gainArmor: 10, draw: 1 } }),
 
   // Warlock (2)
-  LSP('ss60_ls_wl1', '심연의 혈맹 계약 Ω', 'warlock', 2, 'denathrius',
-    '카드 3장 드로우(비용 -2)! 🎵 <b>피날레:</b> 내 영웅 생명력 5 회복!',
-    { type: 'draw_discount', amount: 3, discount: 2 },
-    { finale: { healHero: 5 } }),
+  LSP('ss60_ls_wl1', '심연의 혈맹 계약 Ω', 'warlock', 4, 'denathrius',
+    '카드 3장 드로우(비용 -1)! 🎵 <b>피날레:</b> 내 영웅 생명력 4 회복!',
+    { type: 'draw_discount', amount: 3, discount: 1 },
+    { finale: { healHero: 4 } }),
   LSP('ss60_ls_wl2', '킬제덴의 영혼 대재앙 Ω', 'warlock', 7, 'kiljaeden',
     '<b class="kw-crit">치명</b>. 모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 6/6 지옥 악마 소환!',
     { type: 'aoe_lifesteal', amount: 5 },
     { keywords: ['critical'], overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }),
 
   // Rogue (2)
-  LSP('ss60_ls_r1', '그림자 왕의 암살 지령 Ω', 'rogue', 1, 'akama',
-    '이번 턴 다음 주문 비용 (4) 감소! 🎵 <b>피날레:</b> 카드 2장 드로우!',
-    { type: 'next_spell_discount', amount: 4 },
-    { finale: { draw: 2 } }),
+  LSP('ss60_ls_r1', '그림자 왕의 암살 지령 Ω', 'rogue', 2, 'akama',
+    '이번 턴 다음 주문 비용 (2) 감소! 🎵 <b>피날레:</b> 카드 1장 드로우!',
+    { type: 'next_spell_discount', amount: 2 },
+    { finale: { draw: 1 } }),
   LSP('ss60_ls_r2', '성계 강탈자의 대절도 Ω', 'rogue', 5, 'xortoth',
-    '상대 직업 카드 4장 강탈(비용 -3)! 🎵 <b>피날레:</b> 모든 적 하수인 피해 3!',
-    { type: 'steal_cards', count: 4, costReduce: 3 },
-    { finale: { aoe: 3 } }),
+    '상대 직업 카드 3장 강탈(비용 -1)! 🎵 <b>피날레:</b> 모든 적 하수인 피해 2!',
+    { type: 'steal_cards', count: 3, costReduce: 1 },
+    { finale: { aoe: 2 } }),
 
   // Priest (2)
   LSP('ss60_ls_pr1', '벨렌의 빛의 계시 Ω', 'priest', 2, 'velen',
@@ -261,10 +261,10 @@ const LIST = [
     { keywords: ['critical'], finale: { gainArmor: 8 } }),
 
   // Demon Hunter (2)
-  LSP('ss60_ls_dh1', '지옥군주의 추방 선고 Ω', 'demonhunter', 2, 'dirdra',
-    '<b class="kw-crit">치명</b>. 카드 2장 드로우(비용 -2)! 🟣 <b>추방자:</b> 적 영웅 피해 4 & 내 영웅 공격력 +3!',
-    { type: 'draw_discount', amount: 2, discount: 2 },
-    { keywords: ['critical'], outcast: { dmgEnemyHero: 4, heroAtk: 3 } }),
+  LSP('ss60_ls_dh1', '지옥군주의 추방 선고 Ω', 'demonhunter', 3, 'dirdra',
+    '카드 2장 드로우(비용 -1)! 🟣 <b>추방자:</b> 적 영웅 피해 2 & 내 영웅 공격력 +2!',
+    { type: 'draw_discount', amount: 2, discount: 1 },
+    { outcast: { dmgEnemyHero: 2, heroAtk: 2 } }),
   LSP('ss60_ls_dh2', '아키몬드의 지옥 대멸망 Ω', 'demonhunter', 7, 'archimonde',
     '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 모든 적 하수인 피해 $6 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (2) 감소 & 영웅 생명력 6 회복!',
     { type: 'aoe_and_summon', amount: 6, tokenId: 'tok_fel_demon' },
@@ -276,9 +276,9 @@ const LIST = [
     { type: 'discover', pool: 'any_spell', costReduce: 3 },
     { finale: { gainArmor: 6, draw: 1 } }),
   LSP('ss60_ls_n2', '무한의 성좌 붕괴 Ω', 'neutral', 9, 'ceaseless',
-    '<b class="kw-crit">치명</b>. 적 영웅 방어 관통 피해 $12 & 방어도 +12! 🎵 <b>피날레:</b> 모든 적 하수인 피해 4!',
-    { type: 'piercing_and_armor', amount: 12, armor: 12 },
-    { keywords: ['critical'], finale: { aoe: 4 } }),
+    '적 영웅 방어 관통 피해 $9 & 방어도 +8! 🎵 <b>피날레:</b> 모든 적 하수인 피해 3!',
+    { type: 'piercing_and_armor', amount: 9, armor: 8 },
+    { finale: { aoe: 3 } }),
 
   // ==================== PART C: 21 BRAND-NEW OUTCAST (추방자) CARDS ====================
   // Demon Hunter Outcast (13: 6 Spells, 5 Minions, 2 Weapons)
