@@ -83,12 +83,47 @@ export function ensureCollectionProfile(profile) {
   if (!profile.goldenCards || typeof profile.goldenCards !== 'object') profile.goldenCards = {};
   if (typeof profile.dust !== 'number' || Number.isNaN(profile.dust)) profile.dust = 0;
 
-  // Ensure all 9 playable classes have a starter deck
+  // Purge any legacy custom-forged card IDs from collection, decks, deck slots & active runs (v13.2.0)
+  for (const cid of Object.keys(profile.collection)) {
+    if (!CARDS[cid] || cid.startsWith('custom_')) delete profile.collection[cid];
+  }
+  for (const cid of Object.keys(profile.goldenCards)) {
+    if (!CARDS[cid] || cid.startsWith('custom_')) delete profile.goldenCards[cid];
+  }
+
+  // Ensure all playable classes have a clean, valid starter deck (strip any removed custom_* IDs!)
   if (!profile.customDecks) profile.customDecks = {};
   for (const [clsId, deck] of Object.entries(DEFAULT_DECKS)) {
     if (clsId === 'boss_lich') continue;
     if (!Array.isArray(profile.customDecks[clsId])) {
       profile.customDecks[clsId] = [...deck];
+    } else {
+      const cleaned = profile.customDecks[clsId].filter(id => !!CARDS[id] && !String(id).startsWith('custom_'));
+      profile.customDecks[clsId] = cleaned.length > 0 ? cleaned : [...deck];
+    }
+  }
+  if (profile.deckSlots && typeof profile.deckSlots === 'object') {
+    for (const [clsId, slots] of Object.entries(profile.deckSlots)) {
+      if (!Array.isArray(slots)) continue;
+      const fallback = DEFAULT_DECKS[clsId] || DEFAULT_DECKS.mage;
+      for (const sl of slots) {
+        if (!sl || !Array.isArray(sl.cards)) continue;
+        const hadCustom = sl.cards.some(id => !CARDS[id] || String(id).startsWith('custom_'));
+        if (hadCustom) {
+          const cleaned = sl.cards.filter(id => !!CARDS[id] && !String(id).startsWith('custom_'));
+          sl.cards = cleaned.length > 0 ? cleaned : [...fallback];
+        }
+      }
+    }
+  }
+  for (const runObj of [profile.dungeonRun, profile.spire?.activeRun, profile.cataclysm?.survivalRun]) {
+    if (runObj && Array.isArray(runObj.deck)) {
+      const hadCustom = runObj.deck.some(id => !CARDS[id] || String(id).startsWith('custom_'));
+      if (hadCustom) {
+        const cleaned = runObj.deck.filter(id => !!CARDS[id] && !String(id).startsWith('custom_'));
+        const fb = DEFAULT_DECKS[runObj.classId] || DEFAULT_DECKS.mage;
+        runObj.deck = cleaned.length > 0 ? cleaned : [...fb];
+      }
     }
   }
 

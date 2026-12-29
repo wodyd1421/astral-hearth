@@ -1,5 +1,5 @@
 // Cozy Hearthstone Tavern Main Lobby, 30-Card Deck Builder, Real Collection Pack Opener, Dust Crafting, Custom Card Forge & Elo Ladder
-import { CLASSES, CARDS, COLLECTIBLE_CARDS, DEFAULT_DECKS, saveCustomCard, deleteCustomCard, getCustomCardsList, matchesCardSearchQuery } from '../data/cards.js';
+import { CLASSES, CARDS, COLLECTIBLE_CARDS, DEFAULT_DECKS, matchesCardSearchQuery } from '../data/cards.js';
 import { customArt } from '../data/customArtStore.js';
 import {
   DEFAULT_ELO, ELO_TIERS, FIXED_OPPONENTS, PLACEMENT_GAMES,
@@ -39,7 +39,7 @@ import {
 } from './ModesUI.js';
 import { ensureTwistProfile, recordTwistResult } from '../data/twistSystem.js';
 import {
-  CATACLYSM_BOSSES, evaluateCustomCardBalance, BALANCE_PATCH_NOTES_V131,
+  CATACLYSM_BOSSES, BALANCE_PATCH_NOTES_V131,
   ensureCataclysmProfile, getAnomalyById, getTalentBonuses,
   recordCataclysmBossResult, recordSurvivalWaveResult, applyMatchToCataclysm,
   canFreeSpinWheel, BOUNTY_POOL
@@ -526,7 +526,6 @@ export class TavernHubUI {
     else if (this.screen === 'packs') this.renderPackOpener();
     else if (this.screen === 'art') this.renderArtStudio();
     else if (this.screen === 'elo') this.renderEloLadder();
-    else if (this.screen === 'forge') this.renderCardForge();
     else if (this.screen === 'arena') this.renderArena();
     else if (this.screen === 'dungeon') this.renderDungeon();
     else if (this.screen === 'quests') this.renderQuestsAndStats();
@@ -601,8 +600,6 @@ export class TavernHubUI {
     const curDeckSlots = this.profile.deckSlots?.[this.selectedClass];
     const curSlotIdx = Math.max(0, Math.min(4, this.profile.activeDeckSlot?.[this.selectedClass] || 0));
     const curDeckName = curDeckSlots?.[curSlotIdx]?.name || '기본 덱';
-    const curDeckCards = curDeckSlots?.[curSlotIdx]?.cards || [];
-    const curDeckCustomCnt = curDeckCards.filter(id => CARDS[id]?.isCustomForged).length;
     const selOppObj = this.selectedOpponent === 'ranked_auto'
       ? { label: `⚔ ELO 자동 매칭`, elo: nearestPool.elo }
       : (FIXED_OPPONENTS.find(o => o.id === this.selectedOpponent && o.diff === this.selectedDiff) || FIXED_OPPONENTS[0]);
@@ -612,7 +609,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v13.1.1 GRAND BALANCE & SARGERAS Ω · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v13.2.0 PURE BALANCE & CATACLYSM · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -633,14 +630,13 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.1.0 11직업 대밸런스 패치 노트 & 공정 제작기 안내">⚖️ 패치노트 v13.1</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.2.0 11직업 대밸런스 패치 노트">⚖️ 패치노트 v13.2</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
-          <button class="tavern-chip sm" id="btn-go-forge">🛠 제작 V3</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
           <button class="tavern-chip sm" id="btn-go-replay">🎞️ 리플레이 (${replayCnt})</button>
           <button class="tavern-chip sm" id="btn-cycle-title" title="클릭해 보유 칭호 교체 (${unlockedTitles.length}/${PROFILE_TITLES.length} 해금)">🏷️ 칭호 (${unlockedTitles.length}/${PROFILE_TITLES.length})</button>
-          <button class="tavern-chip sm" id="btn-go-backup" title="프로필·제작카드·커스텀 일러스트 JSON 백업 및 다른 기기 이전">💾 데이터 이전</button>
+          <button class="tavern-chip sm" id="btn-go-backup" title="프로필·커스텀 일러스트 JSON 백업 및 다른 기기 이전">💾 데이터 이전</button>
         </div>
 
         <!-- 10 Special Game Modes Quick Launch Strip (+ Ranked = 11 Modes!) -->
@@ -739,7 +735,7 @@ export class TavernHubUI {
               compact: true
             })}
             <div class="lobby-matchup-bar">
-              <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em> ${curDeckCustomCnt > 0 ? `<span class="deck-fair-pill sandbox">🛠 커스텀 ${curDeckCustomCnt}장</span>` : '<span class="deck-fair-pill fair">⚖️ 정규 덱</span>'}</span>
+              <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em></span>
               <span class="lmb-vs">VS</span>
               <span class="lmb-opp"><b>${selOppObj.label}</b> <small>(${selOppObj.elo} ELO)</small></span>
               ${deckCount < 30 ? '<button type="button" class="tavern-chip sm gold" id="btn-lobby-fix-deck">덱 편집</button>' : ''}
@@ -852,7 +848,6 @@ export class TavernHubUI {
     this.root.querySelector('#btn-go-replay').addEventListener('click', () => { this.audio.play('card_draw'); this.open('replay'); });
     this.root.querySelector('#btn-go-deck').addEventListener('click', () => { this.returnScreenAfterDeck = null; this.audio.play('card_draw'); this.open('deck'); });
     this.root.querySelector('#btn-go-packs').addEventListener('click', () => { this.audio.play('card_draw'); this.open('packs'); });
-    this.root.querySelector('#btn-go-forge').addEventListener('click', () => { this.audio.play('card_draw'); this.open('forge'); });
     this.root.querySelector('#btn-go-art').addEventListener('click', () => { this.audio.play('card_draw'); this.open('art'); });
     this.root.querySelector('#btn-start-duel').addEventListener('click', () => {
       const activeDeck = this.profile.customDecks[this.selectedClass] || [];
@@ -1785,358 +1780,6 @@ export class TavernHubUI {
       for (let i = 0; i < 5; i++) this.flippedIdx.add(i);
       this.audio.play(hasHigh ? 'legendary' : 'card_slam');
       this.render();
-    });
-  }
-
-  // ==================== IN-GAME CUSTOM CARD FORGE (Create Unlimited Cards!) ====================
-  renderCardForge() {
-    const customBg = customArt.resolveBoardBg();
-    const bgStyle = customBg ? `style="background-image:linear-gradient(rgba(14,8,4,0.3), rgba(14,8,4,0.44)), url('${customBg}'); background-size:cover; background-position:center;"` : '';
-    const customList = getCustomCardsList();
-    const playableClasses = Object.values(CLASSES).filter(c => !c.isBossOnly);
-
-    this.root.innerHTML = `
-      <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
-        <div class="tavern-header">
-          <div class="th-brand">
-            <span class="th-kicker">CUSTOM CARD FORGE · 원하는 하스스톤 카드 성능 직접 무제한 제작!</span>
-            <h1>🛠 커스텀 카드 제작기</h1>
-          </div>
-          <div class="th-right">
-            <button class="tavern-chip" id="btn-forge-art">🎨 제작한 카드 일러 넣기</button>
-            <button class="tavern-gold-btn sm" id="btn-forge-back">로비로 돌아가기</button>
-          </div>
-        </div>
-
-        <div class="forge-layout">
-          <form class="lobby-panel forge-form" id="forge-form">
-            <h3>새 카드 스펙 설정</h3>
-            ${this.forgeNotice ? `<div class="forge-notice">${this.forgeNotice}</div>` : ''}
-            <div class="ff-row">
-              <label>카드 이름 <input type="text" name="name" required placeholder="예: 나만의 전설 용" maxlength="20"></label>
-              <label>직업
-                <select name="classId">
-                  <option value="neutral">중립 (전 직업)</option>
-                  ${playableClasses.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
-                </select>
-              </label>
-            </div>
-            <div class="ff-row">
-              <label>종류
-                <select name="type" id="ff-type">
-                  <option value="minion">하수인</option>
-                  <option value="spell">주문</option>
-                  <option value="weapon">무기</option>
-                  <option value="location">🏛️ 장소 (건물)</option>
-                  <option value="hero">👑 영웅 교체</option>
-                </select>
-              </label>
-              <label>등급
-                <select name="rarity">
-                  <option value="legendary">전설 (덱 1장)</option>
-                  <option value="epic">영웅 (덱 2장)</option>
-                  <option value="rare">희귀 (덱 2장)</option>
-                  <option value="common">일반 (덱 2장)</option>
-                </select>
-              </label>
-              <label>비용 (0~10) <input type="number" name="cost" min="0" max="10" value="5"></label>
-            </div>
-            <div class="ff-row">
-              <label>공격력 <input type="number" name="atk" min="0" max="30" value="5"></label>
-              <label>체력 / 내구도 / 방어도 <input type="number" name="hp" min="1" max="30" value="5"></label>
-              <label>주문 공격력+ <input type="number" name="spellDamage" min="0" max="10" value="0"></label>
-              <label>🩸 출혈 (0~5) <input type="number" name="bleed" min="0" max="5" value="0"></label>
-            </div>
-            <div class="ff-kw-row">
-              <span>키워드 V3:</span>
-              <label><input type="checkbox" name="kw" value="taunt"> 도발</label>
-              <label><input type="checkbox" name="kw" value="divineShield"> 천보</label>
-              <label><input type="checkbox" name="kw" value="charge"> 돌진</label>
-              <label><input type="checkbox" name="kw" value="rush"> 속공</label>
-              <label><input type="checkbox" name="kw" value="windfury"> 질풍</label>
-              <label><input type="checkbox" name="kw" value="lifesteal"> 생흡</label>
-              <label><input type="checkbox" name="kw" value="poisonous"> 독성</label>
-              <label><input type="checkbox" name="kw" value="stealth"> 👤 은신</label>
-              <label><input type="checkbox" name="kw" value="reflect"> 🪞 반사</label>
-              <label><input type="checkbox" name="kw" value="reborn"> ♻️ 환생</label>
-              <label><input type="checkbox" name="kw" value="spellburst"> ✨ 마법폭주</label>
-              <label><input type="checkbox" name="tradeable" value="1"> 🔄 교환성</label>
-              <label><input type="checkbox" name="magnetic" value="1"> 🧲 합체(기계)</label>
-              <label><input type="checkbox" name="frenzy" value="1"> 🔥 광폭</label>
-              <label><input type="checkbox" name="outcast" value="1"> 🟣 추방자</label>
-              <label><input type="checkbox" name="dormant" value="1"> 🌑 휴면 2턴</label>
-              <label><input type="checkbox" name="kw" value="critical"> 💥 치명</label>
-            </div>
-            <div class="ff-row">
-              <label>특수 효과
-                <select name="fx">
-                  <option value="none">없음 (순수 스탯/키워드)</option>
-                  <option value="bc_draw">전투의 함성: 카드 N장 드로우</option>
-                  <option value="bc_heal">전투의 함성: 내 영웅 N 회복</option>
-                  <option value="bc_drain">전투의 함성: 적 영웅 N피해 & N회복</option>
-                  <option value="bc_armor">전투의 함성: 방어도 +N</option>
-                  <option value="bc_corpses">전투의 함성: 💀 시체 +N 획득</option>
-                  <option value="bc_jade">전투의 함성: 비취 골렘 소환</option>
-                  <option value="bc_buff_all">전투의 함성: 다른 아군 +N/+N</option>
-                  <option value="eot_dmg">턴 종료 시: 무작위 적에게 N 피해</option>
-                  <option value="sp_dmg">주문: 대상에게 N 피해</option>
-                  <option value="sp_aoe">주문: 모든 적 하수인에게 N 피해</option>
-                  <option value="sp_destroy">주문: 적 하수인 즉시 처치</option>
-                  <option value="sp_draw">주문: 카드 N장 드로우</option>
-                  <option value="sp_armor">주문: 방어도 +N & 카드 1장 드로우</option>
-                  <option value="sp_heal_draw">주문: 영웅 N회복 + 카드 2장 드로우</option>
-                </select>
-              </label>
-              <label>효과 수치 N <input type="number" name="fxVal" min="1" max="20" value="3"></label>
-            </div>
-            <div class="forge-balance-bar">
-              <label class="fbb-toggle">
-                <input type="checkbox" id="chk-forge-fair" ${this.forgeFairMode ? 'checked' : ''}>
-                <b>${this.forgeFairMode ? '⚖️ 공정 밸런스 모드 ON (권장 · 키워드 최대 3개 & 코스트 자동 보정)' : '🔓 샌드박스 무제한 모드 (0코 30/30 신 카드 자유 제작!)'}</b>
-              </label>
-              <div class="fbb-meter" id="forge-balance-meter">⚖️ 실시간 파워 버짓 계산 중…</div>
-            </div>
-            <button type="submit" class="tavern-gold-btn lg">⚒ 카드 생성 & 내 컬렉션에 추가!</button>
-            <div class="deck-code-bar" style="margin-top:8px">
-              <input type="text" class="tavern-search-input" id="inp-forge-code" placeholder="AHC_... 공유 카드 코드 붙여넣기">
-              <button type="button" class="tavern-chip" id="btn-forge-import">📥 코드로 가져오기</button>
-            </div>
-          </form>
-
-          <div class="lobby-panel forge-list-panel">
-            <h3>내가 만든 커스텀 카드 (${customList.length}종)</h3>
-            <div class="collection-grid">
-              ${customList.length === 0 ? '<div class="elo-empty">아직 만든 커스텀 카드가 없습니다. 왼쪽에서 바로 만들어 덱에 넣어보세요!</div>' : customList.map(c => `
-                <div class="col-card-wrap">
-                  ${renderFullCardHTML({ ...c, baseCost: c.cost, def: c }, { playable: true, compact: true })}
-                  <div class="col-foot-row">
-                    <button class="col-craft-btn" data-share-custom="${c.id}">📋 코드 복사</button>
-                    <button class="at-reset" data-del-custom="${c.id}">삭제</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    this.root.querySelector('#btn-forge-back').addEventListener('click', () => { this.forgeNotice = ''; this.open('lobby'); });
-    this.root.querySelector('#btn-forge-art').addEventListener('click', () => { this.forgeNotice = ''; this.open('art'); });
-
-    const forgeFormEl = this.root.querySelector('#forge-form');
-    const fairChk = this.root.querySelector('#chk-forge-fair');
-    const meterEl = this.root.querySelector('#forge-balance-meter');
-    const updateForgeMeter = () => {
-      if (!forgeFormEl || !meterEl) return;
-      const fd = new FormData(forgeFormEl);
-      const spec = {
-        type: String(fd.get('type') || 'minion'),
-        cost: Number(fd.get('cost')) || 0,
-        atk: Number(fd.get('atk')) || 0,
-        hp: Number(fd.get('hp')) || 1,
-        spellDamage: Number(fd.get('spellDamage')) || 0,
-        bleed: Number(fd.get('bleed')) || 0,
-        keywords: fd.getAll('kw').map(String),
-        tradeable: !!fd.get('tradeable'),
-        magnetic: !!fd.get('magnetic'),
-        frenzy: !!fd.get('frenzy'),
-        outcast: !!fd.get('outcast'),
-        dormant: !!fd.get('dormant'),
-        fx: String(fd.get('fx') || 'none'),
-        fxVal: Number(fd.get('fxVal')) || 1
-      };
-      const ev = evaluateCustomCardBalance(spec);
-      const lbl = ev.verdict === 'fair' ? '✅ 공정 밸런스' : ev.verdict === 'strong' ? '⚡ 약간 강함' : '🔥 오버파워(OP)';
-      meterEl.className = `fbb-meter v-${ev.verdict}`;
-      meterEl.textContent = `${lbl} · 파워 ${ev.powerPts}pt → 권장 비용 ${ev.recommendedCost}코 (설정 ${spec.cost}코 · 키워드 ${ev.totalKwCount}개)`;
-    };
-    fairChk?.addEventListener('change', () => {
-      this.forgeFairMode = fairChk.checked;
-      this.render();
-    });
-    forgeFormEl?.addEventListener('input', updateForgeMeter);
-    forgeFormEl?.addEventListener('change', updateForgeMeter);
-    updateForgeMeter();
-
-    forgeFormEl.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const name = String(fd.get('name') || '').trim();
-      if (!name) return;
-      const classId = String(fd.get('classId') || 'neutral');
-      const type = String(fd.get('type') || 'minion');
-      const rarity = String(fd.get('rarity') || 'legendary');
-      let cost = Math.max(0, Math.min(10, Number(fd.get('cost')) || 0));
-      let atk = Math.max(0, Math.min(30, Number(fd.get('atk')) || 1));
-      let hp = Math.max(1, Math.min(30, Number(fd.get('hp')) || 1));
-      let spellDamage = Math.max(0, Math.min(10, Number(fd.get('spellDamage')) || 0));
-      let bleed = Math.max(0, Math.min(5, Number(fd.get('bleed')) || 0));
-      let keywords = fd.getAll('kw').map(String);
-      const tradeable = fd.get('tradeable') === '1';
-      const fx = String(fd.get('fx') || 'none');
-      let n = Math.max(1, Math.min(20, Number(fd.get('fxVal')) || 2));
-      let fairAdjustedNote = '';
-      if (this.forgeFairMode) {
-        if (keywords.length > 3) keywords = keywords.slice(0, 3);
-        const bal = evaluateCustomCardBalance({
-          type, cost, atk, hp, spellDamage, bleed, keywords, tradeable,
-          magnetic: !!fd.get('magnetic'), frenzy: !!fd.get('frenzy'), outcast: !!fd.get('outcast'), dormant: !!fd.get('dormant'),
-          fx, fxVal: n
-        });
-        if (bal.overBudget > 0) {
-          const oldCost = cost;
-          cost = Math.max(cost, bal.recommendedCost);
-          if (type === 'minion') {
-            atk = Math.min(atk, Math.max(1, cost * 2 + 1));
-            hp = Math.min(hp, Math.max(1, cost * 2 + 2));
-            spellDamage = Math.min(spellDamage, Math.max(1, Math.floor(cost / 2)));
-          } else if (type === 'weapon') {
-            atk = Math.min(atk, Math.max(1, cost + 2));
-          }
-          n = Math.min(n, Math.max(2, cost + 1));
-          bleed = Math.min(bleed, 3);
-          fairAdjustedNote = ` (⚖️ 공정 보정 적용: ${oldCost}코→${cost}코)`;
-        }
-      }
-      if (bleed > 0 && !keywords.includes('bleed')) keywords.push('bleed');
-
-      const cardDef = {
-        id: `custom_${Date.now()}_${Math.floor(Math.random() * 999)}`,
-        name, classId, type, rarity, cost,
-        atk: (type === 'minion' || type === 'weapon') ? atk : 0,
-        hp: type === 'minion' ? hp : 0,
-        dur: (type === 'weapon' || type === 'location') ? Math.max(2, Math.min(6, hp)) : 0,
-        armorGain: type === 'hero' ? Math.max(5, Math.min(15, hp)) : 0,
-        spellDamage: type === 'minion' ? spellDamage : 0,
-        bleed,
-        tradeable,
-        keywords: type === 'minion' ? keywords : keywords.filter(k => k === 'critical' || k === 'bleed'),
-        art: type === 'spell' ? './assets/art/card_fireball.jpg'
-          : type === 'weapon' ? './assets/art/card_axe.jpg'
-          : type === 'location' ? './assets/art/loc_sanctum.jpg'
-          : type === 'hero' ? './assets/art/hero_dk_class.jpg'
-          : './assets/art/card_dragon.jpg',
-        isCustomForged: true,
-        desc: ''
-      };
-
-      const descParts = [];
-      if (tradeable) descParts.push('<b>교환성</b>');
-      const activeKws = cardDef.keywords;
-      if (activeKws.length) {
-        const kwKo = { taunt: '도발', divineShield: '천상의 보호막', charge: '돌진', rush: '속공', windfury: '질풍', lifesteal: '생명력 흡수', poisonous: '독성', stealth: '은신', reflect: '반사', reborn: '환생', spellburst: '마법폭주', critical: '치명' };
-        descParts.push(activeKws.map(k =>
-          k === 'critical' ? '<b class="kw-crit">치명</b>'
-            : k === 'bleed' ? `<b class="kw-bleed">출혈 ${bleed}</b>`
-            : `<b>${kwKo[k] || k}</b>`
-        ).join(', '));
-      }
-      if (type === 'minion' && activeKws.includes('spellburst')) {
-        cardDef.spellburst = { type: 'aoe_enemies', amount: Math.max(1, Math.min(5, n)) };
-      }
-      if (type === 'minion' && fd.get('magnetic')) {
-        cardDef.tribe = 'mech';
-        cardDef.magnetic = true;
-        descParts.push('기계. <b>🧲 합체</b>.');
-      }
-      if (type === 'minion' && fd.get('frenzy')) {
-        cardDef.frenzy = { type: 'draw_and_shield', draw: 2 };
-        descParts.push('<b>🔥 광폭:</b> 2드로우 & 천보!');
-      }
-      if (fd.get('outcast')) {
-        cardDef.outcast = { costReduce: 1, draw: 1 };
-        descParts.push('<b>🟣 추방자:</b> 비용 -1 & 1드로우!');
-      }
-      if (type === 'minion' && fd.get('dormant')) {
-        cardDef.dormantTurns = 2;
-        cardDef.dormantAwaken = { type: 'aoe_enemies', amount: 3 };
-        descParts.push('<b>🌑 휴면 2턴</b> (각성 시 적 전체 3딜).');
-      }
-      if (spellDamage > 0 && type === 'minion') descParts.push(`<b>주문 공격력 +${spellDamage}</b>`);
-
-      if (type === 'location') {
-        cardDef.locEffect = { type: 'loc_freeze_draw', amount: Math.max(1, Math.min(4, n)) };
-        descParts.push(`<b>🏛️ 장소 (내구도 ${cardDef.dur})</b>. 발동: 무작위 적 피해 ${cardDef.locEffect.amount} & 빙결 + 1드로우!`);
-      } else if (type === 'hero') {
-        cardDef.heroPower = { id: `hp_${cardDef.id}`, name: `${name}의 권능`, cost: 2, needsTarget: false, desc: `적 영웅에게 피해 ${Math.min(4, n)} & 방어도 +2`, effect: { type: 'enemy_hero_dmg', amount: Math.min(4, n), armor: 2 } };
-        cardDef.battlecry = { type: 'gain_armor', amount: Math.min(10, n) };
-        descParts.push(`<b>👑 영웅 교체 (+방어도 ${cardDef.armorGain})</b>. 강화 영능: 적 영웅 피해 ${Math.min(4, n)} & 방어도 +2!`);
-      } else if (type === 'weapon') {
-        if (fx === 'bc_armor') { cardDef.battlecry = { type: 'gain_armor', amount: n }; descParts.push(`<b>전투의 함성:</b> 방어도 +${n}.`); }
-        else if (fx === 'bc_draw') { cardDef.battlecry = { type: 'draw', amount: n }; descParts.push(`<b>전투의 함성:</b> 카드 ${n}장 드로우.`); }
-        else if (fx === 'bc_heal') { cardDef.battlecry = { type: 'heal_hero', amount: n }; descParts.push(`<b>전투의 함성:</b> 영웅 생명력 ${n} 회복.`); }
-      } else if (type === 'minion') {
-        if (fx === 'bc_draw') { cardDef.battlecry = { type: 'draw', amount: n }; descParts.push(`<b>전투의 함성:</b> 카드 ${n}장 드로우.`); }
-        else if (fx === 'bc_heal') { cardDef.battlecry = { type: 'heal_hero', amount: n }; descParts.push(`<b>전투의 함성:</b> 영웅 생명력 ${n} 회복.`); }
-        else if (fx === 'bc_drain') { cardDef.battlecry = { type: 'drain_hero', amount: n }; descParts.push(`<b>전투의 함성:</b> 적 영웅 피해 ${n}, 내 영웅 ${n} 회복.`); }
-        else if (fx === 'bc_armor') { cardDef.battlecry = { type: 'gain_armor', amount: n }; descParts.push(`<b>전투의 함성:</b> 방어도 +${n}.`); }
-        else if (fx === 'bc_corpses') { cardDef.battlecry = { type: 'gain_corpses', amount: n }; descParts.push(`<b>전투의 함성:</b> 💀 시체 +${n} 획득.`); }
-        else if (fx === 'bc_jade') { cardDef.battlecry = { type: 'summon_jade' }; descParts.push('<b>전투의 함성:</b> 비취 골렘 소환.'); }
-        else if (fx === 'bc_buff_all') { cardDef.battlecry = { type: 'buff_all_allies', atk: n, hp: n }; descParts.push(`<b>전투의 함성:</b> 다른 아군 +${n}/+${n}.`); }
-        else if (fx === 'eot_dmg') { cardDef.endOfTurnDmg = n; descParts.push(`<b>턴 종료 시:</b> 무작위 적에게 피해 ${n}.`); }
-      } else if (type === 'spell') {
-        if (fx === 'sp_aoe') { cardDef.effect = { type: 'aoe_enemies', amount: n }; descParts.push(`모든 적 하수인에게 피해 $${n}.`); }
-        else if (fx === 'sp_destroy') { cardDef.needsTarget = true; cardDef.targetFilter = 'enemy_minion'; cardDef.effect = { type: 'destroy' }; descParts.push('적 하수인을 즉시 처치합니다.'); }
-        else if (fx === 'sp_draw') { cardDef.effect = { type: 'draw', amount: n }; descParts.push(`카드를 ${n}장 뽑습니다.`); }
-        else if (fx === 'sp_armor' || fx === 'bc_armor') { cardDef.effect = { type: 'armor_draw', armor: n, draw: 1 }; descParts.push(`방어도 +${n} 및 카드 1장 드로우.`); }
-        else if (fx === 'sp_heal_draw') { cardDef.effect = { type: 'heal_and_draw', heal: n, draw: 2 }; descParts.push(`영웅 생명력 ${n} 회복, 카드 2장 드로우.`); }
-        else { cardDef.needsTarget = true; cardDef.targetFilter = 'any'; cardDef.effect = { type: 'damage', amount: n }; descParts.push(`대상에게 피해 $${n}를 줍니다.`); }
-      }
-      cardDef.desc = descParts.join(' ');
-
-      saveCustomCard(cardDef);
-      this.profile.collection[cardDef.id] = getCardCap(cardDef);
-      this.saveProfile();
-      this.forgeNotice = `✨ [${name}] 생성 완료!${fairAdjustedNote} 이제 덱 편성에서 바로 넣거나 공유 코드로 친구에게 보낼 수 있어!`;
-      this.audio.play('legendary');
-      this.render();
-    });
-
-    this.root.querySelectorAll('[data-share-custom]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const c = CARDS[btn.dataset.shareCustom];
-        if (!c) return;
-        const code = 'AHC_' + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
-        try { navigator.clipboard?.writeText(code); } catch (_) {}
-        this.forgeNotice = `📋 [${c.name}] 공유 코드 복사 완료! (${code.slice(0, 26)}...)`;
-        this.audio.play('coin');
-        this.render();
-      });
-    });
-
-    this.root.querySelector('#btn-forge-import')?.addEventListener('click', () => {
-      const raw = (this.root.querySelector('#inp-forge-code')?.value || '').trim();
-      if (!raw.startsWith('AHC_')) { this.forgeNotice = '❌ AHC_ 로 시작하는 올바른 카드 코드가 아닙니다.'; this.render(); return; }
-      try {
-        const obj = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
-        if (!obj?.name || !obj?.type) throw new Error('형식 오류');
-        obj.id = `custom_imp_${Date.now()}`;
-        obj.isCustomForged = true;
-        saveCustomCard(obj);
-        this.profile.collection[obj.id] = getCardCap(obj);
-        this.saveProfile();
-        this.forgeNotice = `📥 공유 카드 [${obj.name}] 불러오기 완료!`;
-        this.audio.play('legendary');
-        this.render();
-      } catch (err) {
-        this.forgeNotice = `❌ 카드 코드 해석 실패: ${err.message}`;
-        this.render();
-      }
-    });
-
-    this.root.querySelectorAll('[data-del-custom]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.delCustom;
-        deleteCustomCard(id);
-        delete this.profile.collection[id];
-        for (const d of Object.values(this.profile.customDecks)) {
-          for (let i = d.length - 1; i >= 0; i--) if (d[i] === id) d.splice(i, 1);
-        }
-        this.saveProfile();
-        this.audio.play('card_draw');
-        this.render();
-      });
     });
   }
 

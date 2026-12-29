@@ -555,11 +555,11 @@ export function renderSeasonPassScreen(hub) {
         ${hub.passNotice ? `<div class="deck-code-msg" style="margin-top:6px">${hub.passNotice}</div>` : ''}
       </div>
 
-      <!-- FULL SAVE BACKUP / RESTORE (v7.9.7: Profile + Custom Cards + Custom Art + 1-Tap File Import!) -->
+      <!-- FULL SAVE BACKUP / RESTORE (Profile + Custom Art + 1-Tap File Import!) -->
       <div class="backup-panel" id="backup-panel">
-        <h3>💾 전체 데이터 백업 & 기기 이전 (프로필 + 제작 카드 ${customCardCnt}장 + 커스텀 일러스트 ${customArtCnt}장)</h3>
+        <h3>💾 전체 데이터 백업 & 기기 이전 (프로필 + 커스텀 일러스트 ${customArtCnt}장)</h3>
         <div class="backup-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <button class="tavern-gold-btn sm" id="btn-export-full">📤 전체 백업 파일 저장 (프로필+제작카드+일러스트)</button>
+          <button class="tavern-gold-btn sm" id="btn-export-full">📤 전체 백업 파일 저장 (프로필+일러스트)</button>
           <button class="tavern-chip gold" id="btn-export-lite">📋 경량 텍스트 복사 (카톡/클립보드용 · 잘림 없음)</button>
           <button class="tavern-gold-btn sm" id="btn-import-file">📂 JSON 백업 파일 불러오기 (추천 · 1탭 복원)</button>
           <input type="file" id="inp-import-json-file" accept=".json,application/json,text/plain" hidden />
@@ -604,12 +604,9 @@ export function renderSeasonPassScreen(hub) {
       return;
     }
     hub.restoreFullProfile(res.profile);
-    const cardCnt = restoreCustomCards(res.customCards);
+    restoreCustomCards();
     const artCnt = res.customArt ? await customArt.importAllFromDataUrls(res.customArt) : 0;
-    const extras = [];
-    if (cardCnt > 0) extras.push(`제작 카드 ${cardCnt}장`);
-    if (artCnt > 0) extras.push(`커스텀 일러스트 ${artCnt}장`);
-    const extraTxt = extras.length ? ` + ${extras.join(' · ')}` : '';
+    const extraTxt = artCnt > 0 ? ` + 커스텀 일러스트 ${artCnt}장` : '';
     hub.passNotice = `✅ ${sourceLabel} 복원 완료! 골드·가루·덱·ELO·컬렉션${extraTxt} 모두 복구되었습니다!`;
     hub.backupText = '';
     hub.audio.play('victory');

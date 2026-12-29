@@ -635,52 +635,19 @@ for (const [cid, dmg] of Object.entries(BLEED_CARD_VALUES)) {
 
 export const COLLECTIBLE_CARDS = Object.values(CARDS).filter(c => !c.uncollectible);
 
-// User-Forged Custom Cards Registry (persisted in localStorage!)
+// Custom Card Forge removed in v13.2.0 — purge any legacy custom cards so gameplay stays 100% pure & balanced.
 const CUSTOM_CARDS_STORAGE = 'astral_hearth_custom_cards_v1';
 
 export function loadCustomCards() {
-  try {
-    const raw = localStorage.getItem(CUSTOM_CARDS_STORAGE);
-    if (!raw) return [];
-    const list = JSON.parse(raw);
-    if (!Array.isArray(list)) return [];
-    for (const c of list) {
-      if (c && c.id) {
-        CARDS[c.id] = c;
-        if (!COLLECTIBLE_CARDS.some(x => x.id === c.id)) COLLECTIBLE_CARDS.push(c);
-      }
-    }
-    return list;
-  } catch (_) {
-    return [];
-  }
+  try { localStorage.removeItem(CUSTOM_CARDS_STORAGE); } catch (_) {}
+  return [];
 }
 
-export function saveCustomCard(cardDef) {
-  CARDS[cardDef.id] = cardDef;
-  const idx = COLLECTIBLE_CARDS.findIndex(x => x.id === cardDef.id);
-  if (idx >= 0) COLLECTIBLE_CARDS[idx] = cardDef;
-  else COLLECTIBLE_CARDS.push(cardDef);
-  try {
-    const existing = loadCustomCards().filter(x => x.id !== cardDef.id);
-    existing.push(cardDef);
-    localStorage.setItem(CUSTOM_CARDS_STORAGE, JSON.stringify(existing));
-  } catch (_) {}
-}
+export function saveCustomCard() { return false; }
 
-export function deleteCustomCard(cardId) {
-  delete CARDS[cardId];
-  const idx = COLLECTIBLE_CARDS.findIndex(x => x.id === cardId);
-  if (idx >= 0) COLLECTIBLE_CARDS.splice(idx, 1);
-  try {
-    const existing = loadCustomCards().filter(x => x.id !== cardId);
-    localStorage.setItem(CUSTOM_CARDS_STORAGE, JSON.stringify(existing));
-  } catch (_) {}
-}
+export function deleteCustomCard() { return false; }
 
-export function getCustomCardsList() {
-  return COLLECTIBLE_CARDS.filter(c => c.isCustomForged);
-}
+export function getCustomCardsList() { return []; }
 
 const TYPE_SEARCH_TERMS = {
   spell: ['주문', '스펠', 'spell'],
@@ -765,26 +732,12 @@ export function matchesCardSearchQuery(c, rawQuery) {
   );
 }
 
-export function restoreCustomCards(cardsList) {
-  if (!Array.isArray(cardsList) || cardsList.length === 0) return 0;
-  let restored = 0;
-  for (const c of cardsList) {
-    if (!c || typeof c !== 'object' || !c.id) continue;
-    const def = { ...c, isCustomForged: true };
-    CARDS[def.id] = def;
-    const idx = COLLECTIBLE_CARDS.findIndex(x => x.id === def.id);
-    if (idx >= 0) COLLECTIBLE_CARDS[idx] = def;
-    else COLLECTIBLE_CARDS.push(def);
-    restored++;
-  }
-  try {
-    const allCustom = getCustomCardsList();
-    localStorage.setItem(CUSTOM_CARDS_STORAGE, JSON.stringify(allCustom));
-  } catch (_) {}
-  return restored;
+export function restoreCustomCards() {
+  try { localStorage.removeItem(CUSTOM_CARDS_STORAGE); } catch (_) {}
+  return 0;
 }
 
-// Auto-load user custom cards on module import when in browser
+// Clear any legacy custom-forged cards on module import when in browser
 if (typeof localStorage !== 'undefined') loadCustomCards();
 
 // Pre-built Balanced 30-Card Archetype Decks for All 4 Classes + Lich Boss
