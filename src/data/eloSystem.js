@@ -11,18 +11,18 @@ export const K_FACTOR = 32;
 export const PLACEMENT_GAMES = 5;
 export const PLACEMENT_K = 64;
 
-// Player tier thresholds aligned to the v14.2.0 Skill=Elo player & AI distribution (760 -> 2910 ELO)
+// Player tier thresholds aligned to the v14.7.0 100%-Fair 30-HP Ranked Ladder (595 -> 2,112 ELO, ZERO AI cheats!)
 export const ELO_TIERS = [
-  { id: 'bronze',      name: '브론즈',       icon: '🥉', color: '#d4874b', min: 0,    next: 980  },
-  { id: 'silver',      name: '실버',         icon: '🥈', color: '#cfd8e3', min: 980,  next: 1100 },
-  { id: 'gold',        name: '골드',         icon: '🥇', color: '#ffd24d', min: 1100, next: 1260 },
-  { id: 'platinum',    name: '플래티넘',     icon: '💠', color: '#5ce1e6', min: 1260, next: 1460 },
-  { id: 'diamond',     name: '다이아몬드',   icon: '💎', color: '#82aaff', min: 1460, next: 1620 },
-  { id: 'legend',      name: '전설',         icon: '👑', color: '#ffae2b', min: 1620, next: 1850 },
-  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1850, next: 2100 },
-  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 2100, next: 2400 },
-  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 2400, next: 2750 },
-  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2750, next: null }
+  { id: 'bronze',      name: '브론즈',       icon: '🥉', color: '#d4874b', min: 0,    next: 950  },
+  { id: 'silver',      name: '실버',         icon: '🥈', color: '#cfd8e3', min: 950,  next: 1100 },
+  { id: 'gold',        name: '골드',         icon: '🥇', color: '#ffd24d', min: 1100, next: 1250 },
+  { id: 'platinum',    name: '플래티넘',     icon: '💠', color: '#5ce1e6', min: 1250, next: 1400 },
+  { id: 'diamond',     name: '다이아몬드',   icon: '💎', color: '#82aaff', min: 1400, next: 1550 },
+  { id: 'legend',      name: '전설',         icon: '👑', color: '#ffae2b', min: 1550, next: 1700 },
+  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1700, next: 1825 },
+  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 1825, next: 1950 },
+  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 1950, next: 2050 },
+  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2050, next: null }
 ];
 
 // Strictly monotonic fixed AI opponents ordered by their REAL v14.2.0 Skill=Elo (760 -> 2910 ELO)

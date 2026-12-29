@@ -96,6 +96,78 @@ export const AI_PROFILES = {
   }
 };
 
+// v14.7.0 — 100% FAIR 30-HP RANKED AI PROFILES (ZERO HP/Armor/Mana/Draw/Stat/HeroPower cheats!)
+// ONLY AI decision intelligence & deck quality scale across tiers — both sides start at exact 30 HP, 0 Armor, 0 Bonus Mana!
+const FAIR_ZERO_PERKS = Object.freeze({ bonusStartMana: 0, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 });
+export const FAIR_RANKED_PROFILES = {
+  bronze: {
+    id: 'bronze', deckTier: 'bronze', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 99, smartTactics: false, beamSearch: false,
+    missLethalRate: 0.85, playNoise: 0.80, tradeSkipRate: 0.82, skipHeroPowerRate: 0.78,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  silver: {
+    id: 'silver', deckTier: 'silver', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 5, smartTactics: false, beamSearch: false,
+    missLethalRate: 0.50, playNoise: 0.45, tradeSkipRate: 0.48, skipHeroPowerRate: 0.40,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  gold: {
+    id: 'gold', deckTier: 'gold', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 4, smartTactics: false, beamSearch: false,
+    missLethalRate: 0.22, playNoise: 0.20, tradeSkipRate: 0.22, skipHeroPowerRate: 0.15,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  platinum: {
+    id: 'platinum', deckTier: 'gold', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: false, beamSearch: false,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  diamond: {
+    id: 'diamond', deckTier: 'diamond', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: false,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  legend: {
+    id: 'legend', deckTier: 'legend', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 3,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  grandmaster: {
+    id: 'grandmaster', deckTier: 'legend', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 6,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  challenger: {
+    id: 'challenger', deckTier: 'challenger', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 9,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  mythic: {
+    id: 'mythic', deckTier: 'mythic', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 12,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  },
+  celestial: {
+    id: 'celestial', deckTier: 'celestial', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 16,
+    missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
+    perks: { ...FAIR_ZERO_PERKS }
+  }
+};
+
+export function getFairRankedProfile(diff = 'silver') {
+  const key = normalizeAiTier(diff);
+  const p = FAIR_RANKED_PROFILES[key] || FAIR_RANKED_PROFILES.silver;
+  return { ...p, perks: { ...FAIR_ZERO_PERKS } };
+}
+
 export function normalizeAiTier(diff = 'silver') {
   const map = { easy: 'bronze', normal: 'silver', hard: 'platinum', boss: 'legend' };
   const key = map[diff] || diff;
@@ -353,17 +425,27 @@ export class HearthEngine {
     };
   }
 
-  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false, anomalyId = null, playerTalents = null, survivalCarry = null }) {
+  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false, anomalyId = null, playerTalents = null, survivalCarry = null, fairRanked = false, isRankedAuto = false, matchMode = null }) {
     this.reset();
+    const isFairRanked = !!(fairRanked || isRankedAuto || (matchMode === 'ranked' && !bossOverride && !raidConfig && !brawlRule && !twistRule));
+    this.fairRanked = isFairRanked;
     this.brawlRule = brawlRule || null;
     this.twistRule = twistRule || null;
-    this.anomalyId = anomalyId || null;
-    this.playerTalents = (playerTalents && playerTalents.enabled !== false) ? { ...playerTalents } : null;
+    this.anomalyId = isFairRanked ? null : (anomalyId || null);
+    this.playerTalents = (!isFairRanked && playerTalents && playerTalents.enabled !== false) ? { ...playerTalents } : null;
     this.raidConfig = raidConfig || null;
     this.raidPhase = 1;
     this.local2P = !!local2P;
     this.aiDifficulty = normalizeAiTier(aiDifficulty);
-    this.aiProfile = aiProfileOverride || AI_PROFILES[this.aiDifficulty] || AI_PROFILES.silver;
+    if (isFairRanked) {
+      const baseFair = aiProfileOverride ? { ...aiProfileOverride, hp: 30, bossHp: 30, armor: 0, bossArmor: 0, perks: { ...FAIR_ZERO_PERKS } } : getFairRankedProfile(this.aiDifficulty);
+      this.aiProfile = baseFair;
+    } else {
+      this.aiProfile = aiProfileOverride || AI_PROFILES[this.aiDifficulty] || AI_PROFILES.silver;
+    }
+    const effPlayerProf = isFairRanked && playerProfileOverride
+      ? { ...playerProfileOverride, hp: 30, bossHp: 30, armor: 0, bossArmor: 0, perks: { ...FAIR_ZERO_PERKS } }
+      : playerProfileOverride;
 
     const buildPlayer = (side, classId, customDeck, prof, relicsList = [], bossOv = null) => {
       const cls = CLASSES[classId] || CLASSES.mage;
@@ -442,8 +524,8 @@ export class HearthEngine {
       };
     };
 
-    this.players.player = buildPlayer('player', playerClass, playerDeckIds, playerProfileOverride, playerRelics, null);
-    this.players.enemy = buildPlayer('enemy', enemyClass, enemyDeckIds, this.aiProfile, [], bossOverride);
+    this.players.player = buildPlayer('player', playerClass, playerDeckIds, effPlayerProf, isFairRanked ? [] : playerRelics, null);
+    this.players.enemy = buildPlayer('enemy', enemyClass, enemyDeckIds, this.aiProfile, [], isFairRanked ? null : bossOverride);
 
     // Guarantee any 1-cost Legendary Quest card in deck is drawn in the opening hand!
     for (const s of ['player', 'enemy']) {

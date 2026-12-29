@@ -450,6 +450,8 @@ export class TavernHubUI {
       this.saveProfile();
     }
     return {
+      matchMode: 'ranked',
+      fairRanked: true,
       playerClass: this.selectedClass,
       playerDeckIds,
       playerElo: this.profile.elo,
@@ -632,7 +634,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.6.0 RANK #1=TOP & AUDIT · 1,000-DECK ELO LADDER · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS</span>
+            <span class="th-kicker">v14.7.0 100% FAIR 30-HP RANKED · ZERO AI CHEATS · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -653,7 +655,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.6.0 랭크 순위 1위=최고 ELO 개편 & 3,671장 전수조사 픽스 패치 노트">⚖️ 패치노트 v14.6</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.7.0 랭크 100% 공정 30 HP(AI 치트 전면 제거) & 45,740판 재실측 패치 노트">⚖️ 패치노트 v14.7</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -715,7 +717,7 @@ export class TavernHubUI {
 
           <!-- Right: 1,000 Monte Carlo Elo-Indexed Deck Matchmaking Console (No Fixed Bots!) -->
           <div class="lobby-panel">
-            <h3>2. 랭크 자동 매칭 <small class="elo-sub-hint">· 고정 상대 폐지 · 1,000덱 ELO 인덱스 매칭 (PvE 재능·이상현상 미적용)${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
+            <h3>2. 랭크 자동 매칭 <small class="elo-sub-hint">· ⚖️ 100% 공정 30HP (AI 체력·방어·마나·드로우 치트 ZERO!) · 1,000덱 ELO 순위 매칭${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
             <div class="ranked-radar-card" style="--tier-col:${tier.color}">
               <div class="rrc-top">
                 <div class="rrc-emblem">${tier.icon}</div>
@@ -796,8 +798,8 @@ export class TavernHubUI {
               <div class="dim-filters">
                 <button type="button" class="tavern-chip sm ${this.deckIndexOnlyNear ? 'gold' : ''}" id="btn-dim-near">${this.deckIndexOnlyNear ? `🎯 내 ELO ±150만 보기 ON (${elo - 150}~${elo + 150})` : '🌐 전체 1,000덱 보기'}</button>
                 <select id="sel-dim-cls" class="dim-select">
-                  <option value="all" ${this.deckIndexCls === 'all' ? 'selected' : ''}>전체 직업 (11+아콘)</option>
-                  ${Object.values(CLASSES).map(c => `<option value="${c.id}" ${this.deckIndexCls === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                  <option value="all" ${this.deckIndexCls === 'all' ? 'selected' : ''}>전체 직업 (11직업 · 30HP 공정)</option>
+                  ${Object.values(CLASSES).filter(c => !c.isBossOnly).map(c => `<option value="${c.id}" ${this.deckIndexCls === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
                 </select>
                 <select id="sel-dim-arch" class="dim-select">
                   <option value="all" ${this.deckIndexArch === 'all' ? 'selected' : ''}>전체 아키타입 (8종)</option>
@@ -833,7 +835,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.6.0 랭크 1위=최고 ELO 순위 개편 & 3,671장 전수조사 전면 버그 픽스</h2>
+                <h2>⚖️ v14.7.0 랭크 100% 공정 30 HP (AI 치트 전면 폐지) · 45,740판 재실측 & 순위 개편</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
