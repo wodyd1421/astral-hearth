@@ -26,7 +26,7 @@ const T = (id, name, classId, cost, atk, hp, artKey, desc, titanAbilities, extra
 
 const LIST = [
   // 1. Mage
-  T('titan_mage', '노르간논·성좌의 직조자', 'mage', 6, 3, 8, 'norgannon',
+  T('titan_mage', '노르간논·성좌의 직조자', 'mage', 8, 3, 8, 'norgannon',
     '<b>⚜️ 티탄</b> (클릭해 3가지 권능 중 매 턴 1개 발동! 3회 모두 사용 시 각성 공격)',
     [
       { id: 'tm_1', icon: '🔥', name: '고대의 지식', desc: '0코 화염구 2장 손에 추가 & 카드 1장 드로우!', effect: { type: 'titan_mage_fireballs' } },
@@ -35,7 +35,7 @@ const LIST = [
     ]),
 
   // 2. Paladin
-  T('titan_paladin', '아미투스·평화의 수호자', 'paladin', 7, 1, 8, 'amitus',
+  T('titan_paladin', '아미투스·평화의 수호자', 'paladin', 7, 3, 8, 'amitus',
     '<b>⚜️ 티탄</b>, <b>도발</b>. 3가지 성광 권능으로 아군을 강화하고 적을 무력화합니다!',
     [
       { id: 'tp_1', icon: '⚖️', name: '성광의 계율', desc: '모든 적 하수인의 공격력/체력을 2/2로 약화!', effect: { type: 'titan_pacify_enemies', atk: 2, hp: 2 } },
@@ -53,7 +53,7 @@ const LIST = [
     ]),
 
   // 4. Rogue
-  T('titan_rogue', 'V-07-TR-0N 프라임', 'rogue', 6, 3, 7, 'voltron',
+  T('titan_rogue', 'V-07-TR-0N 프라임', 'rogue', 7, 3, 7, 'voltron',
     '기계. <b>⚜️ 티탄</b>. 치명 포격·초전도 가속·은신 질풍 모듈을 탑재했습니다!',
     [
       { id: 'tr_1', icon: '🚀', name: '최대 화력 포격', desc: '무작위 적 2명에게 피해 4 & 출혈 2!', effect: { type: 'titan_multi_snipe', count: 2, dmg: 4, bleed: 2 } },
@@ -71,7 +71,7 @@ const LIST = [
     ]),
 
   // 6. Priest
-  T('titan_priest', '아만툴·성광의 시간군주', 'priest', 7, 3, 10, 'pri',
+  T('titan_priest', '아만툴·성광의 시간군주', 'priest', 8, 3, 8, 'pri',
     '<b>⚜️ 티탄</b>. 적 에이스 2기 존재 말소·전설 창조·아군 전체 생흡 강화!',
     [
       { id: 'tpr_1', icon: '🌌', name: '존재 말소', desc: '가장 강한 적 하수인 최대 2기를 즉시 소멸!', effect: { type: 'titan_erase_strongest', count: 2 } },
@@ -98,7 +98,7 @@ const LIST = [
     ]),
 
   // 9. Shaman
-  T('titan_shaman', '골가네스·천둥의 군주', 'shaman', 6, 5, 7, 'sha',
+  T('titan_shaman', '골가네스·천둥의 군주', 'shaman', 7, 5, 7, 'sha',
     '정령. <b>⚜️ 티탄</b>. 폭풍의 심판·10피해 우레·천둥 토템 군단을 소환합니다!',
     [
       { id: 'ts_1', icon: '⛈️', name: '폭풍의 심판', desc: '모든 적 하수인에게 피해 3 & 내 영웅 4 회복!', effect: { type: 'titan_aoe_heal', dmg: 3, heal: 4 } },
@@ -116,7 +116,7 @@ const LIST = [
     ], { tribe: 'undead' }),
 
   // 11. Demon Hunter
-  T('titan_demonhunter', '아르거스·에메랄드 별', 'demonhunter', 7, 5, 9, 'dh',
+  T('titan_demonhunter', '아르거스·에메랄드 별', 'demonhunter', 6, 5, 8, 'dh',
     '<b>⚜️ 티탄</b>. 에메랄드 결계·지옥불 폭풍·손패 비용 감소를 지휘합니다!',
     [
       { id: 'tdh_1', icon: '💚', name: '에메랄드 결계', desc: '모든 아군에게 도발 & 생명력 흡수 부여 + 4 회복!', effect: { type: 'titan_dh_ward', heal: 4 } },

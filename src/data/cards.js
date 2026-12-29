@@ -160,8 +160,8 @@ export const CARDS = {
   m_arcane_intellect: {
     id: 'm_arcane_intellect', name: '신비한 지능', classId: 'mage', type: 'spell', rarity: 'common', cost: 3,
     art: './assets/art/lc_star_symphony.jpg',
-    desc: '방어도를 +4 얻고 카드를 2장 뽑습니다.',
-    effect: { type: 'armor_draw', armor: 4, draw: 2 }
+    desc: '방어도를 +6 얻고 카드를 2장 뽑습니다.',
+    effect: { type: 'armor_draw', armor: 6, draw: 2 }
   },
   m_primordial_glyph: {
     id: 'm_primordial_glyph', name: '태고의 문양', classId: 'mage', type: 'spell', rarity: 'epic', cost: 1,
@@ -177,7 +177,7 @@ export const CARDS = {
     effect: { type: 'damage', amount: 6 }
   },
   m_water_elem: {
-    id: 'm_water_elem', name: '서리 정령', classId: 'mage', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 6,
+    id: 'm_water_elem', name: '서리 정령', classId: 'mage', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 7,
     art: './assets/art/boss_empress.jpg',
     desc: '이 하수인에게 피해를 입은 대상을 <b>빙결</b>시킵니다.',
     freezeOnDamage: true
@@ -191,11 +191,11 @@ export const CARDS = {
   m_flamestrike: {
     id: 'm_flamestrike', name: '불기둥', classId: 'mage', type: 'spell', rarity: 'rare', cost: 6,
     art: './assets/art/card_fireball.jpg',
-    desc: '모든 적 하수인에게 피해를 $5 줍니다.',
-    effect: { type: 'aoe_enemies', amount: 5 }
+    desc: '모든 적 하수인에게 피해를 $6 줍니다.',
+    effect: { type: 'aoe_enemies', amount: 6 }
   },
   m_archmage: {
-    id: 'm_archmage', name: '대마법사 이그니스', classId: 'mage', type: 'minion', rarity: 'legendary', cost: 6, atk: 5, hp: 7,
+    id: 'm_archmage', name: '대마법사 이그니스', classId: 'mage', type: 'minion', rarity: 'legendary', cost: 6, atk: 6, hp: 7,
     art: './assets/art/char_ignis.jpg',
     desc: '<b>주문 공격력 +2</b>. <b>전투의 함성:</b> 내 손에 <b>화염구</b>를 1장 추가합니다.',
     spellDamage: 2,
@@ -210,49 +210,49 @@ export const CARDS = {
     desc: '<b>도발</b>, <b>천상의 보호막</b>'
   },
   p_shielded_bot: {
-    id: 'p_shielded_bot', name: '보호막을 쓴 꼬마로봇', classId: 'paladin', type: 'minion', rarity: 'common', cost: 2, atk: 2, hp: 1,
+    id: 'p_shielded_bot', name: '보호막을 쓴 꼬마로봇', classId: 'paladin', type: 'minion', rarity: 'common', cost: 2, atk: 2, hp: 2,
     keywords: ['divineShield'],
     art: './assets/art/char_vesper.jpg',
     desc: '<b>천상의 보호막</b>'
   },
   p_aldor: {
-    id: 'p_aldor', name: '성채 평화감시단', classId: 'paladin', type: 'minion', rarity: 'rare', cost: 3, atk: 3, hp: 3,
+    id: 'p_aldor', name: '성채 평화감시단', classId: 'paladin', type: 'minion', rarity: 'rare', cost: 3, atk: 3, hp: 4,
     art: './assets/art/char_seraphina.jpg',
     desc: '<b>전투의 함성:</b> 무작위 적 하수인의 공격력을 1로 변경합니다.',
     battlecry: { type: 'humility_random' }
   },
   p_consecration: {
-    id: 'p_consecration', name: '신성화', classId: 'paladin', type: 'spell', rarity: 'common', cost: 4,
+    id: 'p_consecration', name: '신성화', classId: 'paladin', type: 'spell', rarity: 'common', cost: 3,
     art: './assets/art/lc_frozen_oath.jpg',
-    desc: '모든 적(영웅 포함)에게 피해를 $2 줍니다.',
-    effect: { type: 'aoe_all_enemies', amount: 2 }
+    desc: '모든 적(영웅 포함)에게 피해를 $3 줍니다.',
+    effect: { type: 'aoe_all_enemies', amount: 3 }
   },
   p_blessing_kings: {
     id: 'p_blessing_kings', name: '왕의 축복', classId: 'paladin', type: 'spell', rarity: 'common', cost: 4,
     needsTarget: true, targetFilter: 'friendly_minion',
     art: './assets/art/card_paladin.jpg',
-    desc: '아군 하수인에게 +3/+3을 부여합니다.',
-    effect: { type: 'buff', atk: 3, hp: 3 }
+    desc: '아군 하수인에게 +4/+4를 부여합니다.',
+    effect: { type: 'buff', atk: 4, hp: 4 }
   },
   p_truesilver: {
-    id: 'p_truesilver', name: '진은검', classId: 'paladin', type: 'weapon', rarity: 'common', cost: 4, atk: 3, dur: 2,
+    id: 'p_truesilver', name: '진은검', classId: 'paladin', type: 'weapon', rarity: 'common', cost: 4, atk: 4, dur: 3,
     art: './assets/art/lc_astral_edge.jpg',
     desc: '내 영웅이 공격할 때마다 생명력을 2 회복합니다.',
     onAttackHeal: 2
   },
   p_guardian: {
-    id: 'p_guardian', name: '비취빛 치유사 루나리아', classId: 'paladin', type: 'minion', rarity: 'rare', cost: 5, atk: 4, hp: 5,
+    id: 'p_guardian', name: '비취빛 치유사 루나리아', classId: 'paladin', type: 'minion', rarity: 'rare', cost: 5, atk: 5, hp: 6,
     keywords: ['lifesteal', 'taunt'],
     art: './assets/art/char_lunaria.jpg',
-    desc: '<b>도발</b>, <b>생명력 흡수</b>. <b>전투의 함성:</b> 내 영웅의 생명력을 3 회복합니다.',
-    battlecry: { type: 'heal_hero', amount: 3 }
+    desc: '<b>도발</b>, <b>생명력 흡수</b>. <b>전투의 함성:</b> 내 영웅의 생명력을 4 회복합니다.',
+    battlecry: { type: 'heal_hero', amount: 4 }
   },
   p_tirion: {
-    id: 'p_tirion', name: '서리 성채 대영주', classId: 'paladin', type: 'minion', rarity: 'legendary', cost: 8, atk: 6, hp: 6,
+    id: 'p_tirion', name: '서리 성채 대영주', classId: 'paladin', type: 'minion', rarity: 'legendary', cost: 8, atk: 7, hp: 7,
     keywords: ['taunt', 'divineShield'],
     art: './assets/art/card_paladin.jpg',
-    desc: '<b>도발</b>, <b>천상의 보호막</b>. <b>죽음의 메아리:</b> 4/2 파멸의 인도자를 장착합니다.',
-    deathrattle: { type: 'equip_weapon', name: '파멸의 인도자', atk: 4, dur: 2, art: './assets/art/lc_astral_edge.jpg' }
+    desc: '<b>도발</b>, <b>천상의 보호막</b>. <b>죽음의 메아리:</b> 5/3 파멸의 인도자를 장착합니다.',
+    deathrattle: { type: 'equip_weapon', name: '파멸의 인도자', atk: 5, dur: 3, art: './assets/art/lc_astral_edge.jpg' }
   },
 
   // ==================== WARRIOR CARDS ====================
@@ -260,7 +260,7 @@ export const CARDS = {
     id: 'w_shield_slam', name: '방패 밀쳐내기', classId: 'warrior', type: 'spell', rarity: 'epic', cost: 1,
     needsTarget: true, targetFilter: 'enemy_minion',
     art: './assets/art/card_paladin.jpg',
-    desc: '적 하수인에게 내 방어도+3만큼 피해를 줍니다.',
+    desc: '적 하수인에게 내 방어도+2만큼 피해를 줍니다.',
     effect: { type: 'shield_slam' }
   },
   w_war_axe: {
@@ -300,7 +300,7 @@ export const CARDS = {
     effect: { type: 'brawl' }
   },
   w_grommash: {
-    id: 'w_grommash', name: '광전사 카엘', classId: 'warrior', type: 'minion', rarity: 'legendary', cost: 8, atk: 6, hp: 9,
+    id: 'w_grommash', name: '광전사 카엘', classId: 'warrior', type: 'minion', rarity: 'legendary', cost: 8, atk: 5, hp: 8,
     keywords: ['charge', 'windfury'],
     art: './assets/art/char_kael.jpg',
     desc: '<b>돌진</b>, <b>질풍</b>. 전설의 일격으로 게임을 끝냅니다.',
@@ -317,15 +317,15 @@ export const CARDS = {
   r_deadly_poison: {
     id: 'r_deadly_poison', name: '맹독', classId: 'rogue', type: 'spell', rarity: 'common', cost: 1,
     art: './assets/art/char_nightshade.jpg',
-    desc: '내 무기에 공격력 +2를 부여합니다(무기가 없으면 3/2 단검 장착).',
+    desc: '내 무기에 공격력 +2를 부여합니다(무기가 없으면 2/2 단검 장착).',
     effect: { type: 'buff_weapon', atk: 2 }
   },
   r_eviscerate: {
     id: 'r_eviscerate', name: '절개', classId: 'rogue', type: 'spell', rarity: 'common', cost: 2,
     needsTarget: true, targetFilter: 'any',
     art: './assets/art/char_kagura.jpg',
-    desc: '대상에게 피해를 $3 줍니다. <b>연계:</b> 대신 피해를 $5 줍니다.',
-    effect: { type: 'damage', amount: 3, comboAmount: 5 }
+    desc: '대상에게 피해를 $2 줍니다. <b>연계:</b> 대신 피해를 $4 줍니다.',
+    effect: { type: 'damage', amount: 2, comboAmount: 4 }
   },
   r_si7_agent: {
     id: 'r_si7_agent', name: '차원 요원 베스퍼', classId: 'rogue', type: 'minion', rarity: 'rare', cost: 3, atk: 3, hp: 4,
@@ -340,14 +340,14 @@ export const CARDS = {
     effect: { type: 'aoe_draw', amount: 1, draw: 1 }
   },
   r_assassinate: {
-    id: 'r_assassinate', name: '차원 암살', classId: 'rogue', type: 'spell', rarity: 'common', cost: 3,
+    id: 'r_assassinate', name: '차원 암살', classId: 'rogue', type: 'spell', rarity: 'common', cost: 4,
     needsTarget: true, targetFilter: 'enemy_minion',
     art: './assets/art/lc_void_eclipse.jpg',
     desc: '적 하수인 하나를 즉시 처치합니다.',
     effect: { type: 'destroy' }
   },
   r_vancleef: {
-    id: 'r_vancleef', name: '암살자 길드장 카구라', classId: 'rogue', type: 'minion', rarity: 'legendary', cost: 4, atk: 4, hp: 4,
+    id: 'r_vancleef', name: '암살자 길드장 카구라', classId: 'rogue', type: 'minion', rarity: 'legendary', cost: 4, atk: 4, hp: 5,
     keywords: ['rush'],
     art: './assets/art/char_kagura.jpg',
     desc: '<b>속공</b>. <b>연계:</b> 이번 턴에 낸 카드마다 +2/+2를 얻고 3/2 양자 분신을 소환합니다.',
@@ -593,27 +593,23 @@ for (const cid of CRITICAL_CARD_IDS) {
 // Per-card tiered bleed damage (1 -> 4) across Rogue, Warrior, Hunter, Druid, Warlock, Priest, Paladin & Neutral!
 export const BLEED_CARD_VALUES = {
   // Tier 1 (fast / AoE / low-cost)
-  r_backstab: 1,
+  r_eviscerate: 1,
   r_fan_knives: 1,
   w_whirlwind: 1,
-  h_quick_shot: 1,
+  w_war_axe: 1,
   d_swipe: 1,
   mx_w02: 1,
   // Tier 2 (core midgame weapons / burst / assassins)
-  r_eviscerate: 2,
-  r_si7_agent: 2,
-  w_war_axe: 2,
   w_deaths_bite: 2,
-  h_eaglehorn_bow: 2,
+  h_kill_command: 2,
   wl_darkbomb: 2,
   pr_mind_blast: 2,
   n_venom_assassin: 2,
   mx_w07: 2,
   mx_p07: 2,
   // Tier 3 (heavy weapons / beasts / elite finishers)
-  h_kill_command: 3,
   w_gorehowl: 3,
-  r_vancleef: 3,
+  r_vancleef: 2,
   w_grommash: 3,
   d_druid_claw: 3,
   mx_w15: 3,
@@ -882,13 +878,12 @@ export function buildAiDeckForTier(classId, tier = 'gold') {
   if (tier === 'diamond' || tier === 'legend' || tier === 'boss') {
     const deck = [...base];
     if (classId !== 'boss_lich') {
-      // Elite tuned deck: swap weak 1-2 drops for high-impact tempo & legendaries
+      // Elite tuned deck: swap up to 2 weak filler slots for high-impact tempo & legendaries (capped at 2 for cross-class fairness!)
       const upgrades = ['n_zilliax', 'n_dr_boom', 'n_ragnaros', 'n_alexstrasza', 'n_venom_assassin', 'n_sludge_belcher'];
       let ui = 0;
-      for (let i = 0; i < deck.length && ui < upgrades.length; i++) {
+      for (let i = 0; i < deck.length && ui < 2; i++) {
         if (deck[i] === 'n_leper' || deck[i] === 'n_owl' || deck[i] === 'n_acidic_ooze' || deck[i] === 'n_chillwind') {
-          trySwapAiCard(deck, i, upgrades[ui]);
-          ui++;
+          if (trySwapAiCard(deck, i, upgrades[ui])) ui++;
         }
       }
     }

@@ -112,19 +112,19 @@ export const EXPANSION_TOKENS = {
     art: './assets/art/char_lunaria.jpg', desc: '소환될 때마다 +1/+1씩 영구 성장!'
   },
   tok_totem_taunt: {
-    id: 'tok_totem_taunt', name: '돌발톱 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 2, keywords: ['taunt'], uncollectible: true,
+    id: 'tok_totem_taunt', name: '돌발톱 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 3, keywords: ['taunt'], uncollectible: true,
     art: './assets/art/lc_frozen_oath.jpg', desc: '<b>도발</b>'
   },
   tok_totem_spell: {
-    id: 'tok_totem_spell', name: '천벌의 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 2, spellDamage: 1, uncollectible: true,
+    id: 'tok_totem_spell', name: '천벌의 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 3, spellDamage: 1, uncollectible: true,
     art: './assets/art/lc_star_symphony.jpg', desc: '<b>주문 공격력 +1</b>'
   },
   tok_totem_heal: {
-    id: 'tok_totem_heal', name: '치유의 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 2, endOfTurnHealAllies: 1, uncollectible: true,
+    id: 'tok_totem_heal', name: '치유의 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 0, hp: 3, endOfTurnHealAllies: 1, uncollectible: true,
     art: './assets/art/char_lunaria.jpg', desc: '턴 종료 시 모든 아군 하수인 생명력 +1 회복.'
   },
   tok_totem_searing: {
-    id: 'tok_totem_searing', name: '불타는 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 1, hp: 1, uncollectible: true,
+    id: 'tok_totem_searing', name: '불타는 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 1, atk: 1, hp: 2, uncollectible: true,
     art: './assets/art/card_fireball.jpg', desc: ''
   },
   tok_imp: {
@@ -380,13 +380,13 @@ export const EXPANSION_CARDS = {
     effect: { type: 'unleash_hounds' }
   },
   h_houndmaster: {
-    id: 'h_houndmaster', name: '사냥개 조련사', classId: 'hunter', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 4,
+    id: 'h_houndmaster', name: '사냥개 조련사', classId: 'hunter', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 5,
     art: './assets/art/char_kael.jpg',
     desc: '<b>전투의 함성:</b> 무작위 아군 야수에게 +2/+2와 <b>도발</b>을 부여합니다.',
     battlecry: { type: 'buff_random_beast', atk: 2, hp: 2, taunt: true }
   },
   h_highmane: {
-    id: 'h_highmane', name: '사바나 사자', classId: 'hunter', type: 'minion', rarity: 'rare', cost: 6, atk: 6, hp: 6, tribe: 'beast',
+    id: 'h_highmane', name: '사바나 사자', classId: 'hunter', type: 'minion', rarity: 'rare', cost: 6, atk: 7, hp: 6, tribe: 'beast',
     art: './assets/art/card_dragon.jpg',
     desc: '야수. <b>죽음의 메아리:</b> 2/2 하이에나를 2마리 소환합니다.',
     deathrattle: { type: 'summon_multiple', tokenId: 'tok_hyena', count: 2 }
@@ -409,8 +409,8 @@ export const EXPANSION_CARDS = {
     id: 'pr_pw_shield', name: '신의 권능: 보호막', classId: 'priest', type: 'spell', rarity: 'common', cost: 1,
     needsTarget: true, targetFilter: 'friendly_minion',
     art: './assets/art/lc_star_symphony.jpg',
-    desc: '아군 하수인에게 생명력 +2를 부여하고 카드를 1장 뽑습니다.',
-    effect: { type: 'buff_and_draw', atk: 0, hp: 2, draw: 1 }
+    desc: '아군 하수인에게 생명력 +3을 부여하고 카드를 1장 뽑습니다.',
+    effect: { type: 'buff_and_draw', atk: 0, hp: 3, draw: 1 }
   },
   pr_sw_pain: {
     id: 'pr_sw_pain', name: '어둠의 권능: 고통', classId: 'priest', type: 'spell', rarity: 'common', cost: 2,
@@ -441,8 +441,8 @@ export const EXPANSION_CARDS = {
   pr_holy_nova: {
     id: 'pr_holy_nova', name: '신성한 폭발', classId: 'priest', type: 'spell', rarity: 'common', cost: 4,
     art: './assets/art/lc_star_symphony.jpg',
-    desc: '모든 적 하수인에게 피해를 $3 주고 모든 아군 생명력을 3 회복합니다.',
-    effect: { type: 'holy_nova', dmg: 3, heal: 3 }
+    desc: '모든 적 하수인에게 피해를 $2 주고 모든 아군 생명력을 3 회복합니다.',
+    effect: { type: 'holy_nova', dmg: 2, heal: 3 }
   },
   pr_dragonfire: {
     id: 'pr_dragonfire', name: '용숨결 물약', classId: 'priest', type: 'spell', rarity: 'epic', cost: 6, isExpansion: true,
@@ -474,13 +474,13 @@ export const EXPANSION_CARDS = {
 
   // ==================== CLASS 7: WARLOCK (DEMONS + SELF-DMG + BOARD CLEARS + GIANTS) ====================
   wl_voidwalker: {
-    id: 'wl_voidwalker', name: '공허 방랑자', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 3, tribe: 'demon',
+    id: 'wl_voidwalker', name: '공허 방랑자', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 4, tribe: 'demon',
     keywords: ['taunt'],
     art: './assets/art/boss_archon.jpg',
     desc: '악마. <b>도발</b>'
   },
   wl_flame_imp: {
-    id: 'wl_flame_imp', name: '화염 임프', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 3, hp: 3, tribe: 'demon',
+    id: 'wl_flame_imp', name: '화염 임프', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 3, hp: 2, tribe: 'demon',
     art: './assets/art/card_fireball.jpg',
     desc: '악마. <b>전투의 함성:</b> 내 영웅에게 피해를 1 줍니다.',
     battlecry: { type: 'dmg_own_hero', amount: 1 }
@@ -506,7 +506,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'defile', amount: 1 }
   },
   wl_imp_gang: {
-    id: 'wl_imp_gang', name: '임프 두목', classId: 'warlock', type: 'minion', rarity: 'common', cost: 3, atk: 3, hp: 5, tribe: 'demon',
+    id: 'wl_imp_gang', name: '임프 두목', classId: 'warlock', type: 'minion', rarity: 'common', cost: 3, atk: 2, hp: 4, tribe: 'demon',
     art: './assets/art/char_ignis.jpg',
     desc: '악마. <b>죽음의 메아리:</b> 1/1 공허 임프를 2마리 소환합니다.',
     deathrattle: { type: 'summon_multiple', tokenId: 'tok_imp', count: 2 }
@@ -514,8 +514,8 @@ export const EXPANSION_CARDS = {
   wl_hellfire: {
     id: 'wl_hellfire', name: '지옥불길', classId: 'warlock', type: 'spell', rarity: 'common', cost: 3,
     art: './assets/art/card_fireball.jpg',
-    desc: '모든 캐릭터(양쪽 영웅 포함)에게 피해를 $3 줍니다!',
-    effect: { type: 'hellfire', amount: 3 }
+    desc: '모든 하수인과 적 영웅에게 피해를 $3 주고, 내 영웅에게 피해를 2 줍니다!',
+    effect: { type: 'hellfire', amount: 3, selfDmg: 2 }
   },
   wl_doomguard: {
     id: 'wl_doomguard', name: '파멸수호병', classId: 'warlock', type: 'minion', rarity: 'rare', cost: 5, atk: 5, hp: 7, tribe: 'demon', isExpansion: true,
@@ -591,7 +591,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'swipe', main: 4, splash: 1 }
   },
   d_druid_claw: {
-    id: 'd_druid_claw', name: '발톱의 드루이드', classId: 'druid', type: 'minion', rarity: 'common', cost: 5, atk: 5, hp: 6, tribe: 'beast',
+    id: 'd_druid_claw', name: '발톱의 드루이드', classId: 'druid', type: 'minion', rarity: 'common', cost: 5, atk: 5, hp: 7, tribe: 'beast',
     keywords: ['taunt'],
     art: './assets/art/char_vesper.jpg',
     desc: '야수. <b>도발</b>'
@@ -604,10 +604,10 @@ export const EXPANSION_CARDS = {
     battlecry: { type: 'summon_jade' }
   },
   d_ancient_lore: {
-    id: 'd_ancient_lore', name: '지식의 고대정령', classId: 'druid', type: 'minion', rarity: 'epic', cost: 6, atk: 5, hp: 6,
+    id: 'd_ancient_lore', name: '지식의 고대정령', classId: 'druid', type: 'minion', rarity: 'epic', cost: 6, atk: 6, hp: 6,
     art: './assets/art/char_lunaria.jpg',
-    desc: '<b>전투의 함성:</b> 카드를 2장 뽑고 내 영웅 생명력을 4 회복합니다.',
-    battlecry: { type: 'heal_and_draw', heal: 4, draw: 2 }
+    desc: '<b>전투의 함성:</b> 카드를 2장 뽑고 내 영웅 생명력을 5 회복합니다.',
+    battlecry: { type: 'heal_and_draw', heal: 5, draw: 2 }
   },
   d_ultimate_infestation: {
     id: 'd_ultimate_infestation', name: '궁극의 역병', classId: 'druid', type: 'spell', rarity: 'epic', cost: 10, isExpansion: true,
@@ -628,13 +628,14 @@ export const EXPANSION_CARDS = {
     id: 's_lightning_bolt', name: '번개 화살', classId: 'shaman', type: 'spell', rarity: 'common', cost: 1,
     needsTarget: true, targetFilter: 'any',
     art: './assets/art/lc_star_symphony.jpg',
-    desc: '대상에게 피해를 $3 줍니다.',
-    effect: { type: 'damage', amount: 3 }
+    desc: '대상에게 피해를 $4 줍니다.',
+    effect: { type: 'damage', amount: 4 }
   },
   s_totem_golem: {
     id: 's_totem_golem', name: '토템 골렘', classId: 'shaman', type: 'minion', rarity: 'common', cost: 2, atk: 3, hp: 4,
+    keywords: ['taunt'],
     art: './assets/art/boss_leviathan.jpg',
-    desc: '초반을 장악하는 2코스트 3/4 정령 토템!'
+    desc: '<b>도발</b>. 초반을 장악하는 2코스트 3/4 정령 토템!'
   },
   s_maelstrom: {
     id: 's_maelstrom', name: '혼돈의 소용돌이 차원문', classId: 'shaman', type: 'spell', rarity: 'rare', cost: 2, isExpansion: true,
@@ -652,8 +653,8 @@ export const EXPANSION_CARDS = {
   s_lightning_storm: {
     id: 's_lightning_storm', name: '번개 폭풍', classId: 'shaman', type: 'spell', rarity: 'rare', cost: 3,
     art: './assets/art/boss_leviathan.jpg',
-    desc: '모든 적 하수인에게 피해를 $3 줍니다.',
-    effect: { type: 'aoe_enemies', amount: 3 }
+    desc: '모든 적 하수인에게 피해를 $4 줍니다.',
+    effect: { type: 'aoe_enemies', amount: 4 }
   },
   s_jade_lightning: {
     id: 's_jade_lightning', name: '비취 번개', classId: 'shaman', type: 'spell', rarity: 'common', cost: 4, isExpansion: true,
@@ -675,10 +676,11 @@ export const EXPANSION_CARDS = {
     effect: { type: 'bloodlust', atk: 3 }
   },
   s_fire_elem: {
-    id: 's_fire_elem', name: '불의 정령', classId: 'shaman', type: 'minion', rarity: 'common', cost: 6, atk: 6, hp: 5,
+    id: 's_fire_elem', name: '불의 정령', classId: 'shaman', type: 'minion', rarity: 'common', cost: 5, atk: 5, hp: 5,
+    needsTarget: true, targetFilter: 'any',
     art: './assets/art/card_fireball.jpg',
-    desc: '<b>전투의 함성:</b> 무작위 적에게 피해를 3 줍니다.',
-    battlecry: { type: 'random_enemy_dmg', amount: 3 }
+    desc: '<b>전투의 함성:</b> 대상에게 피해를 4 줍니다.',
+    battlecry: { type: 'target_dmg', amount: 4 }
   },
   s_alakir: {
     id: 's_alakir', name: '바람의 군주 알아키르', classId: 'shaman', type: 'minion', rarity: 'legendary', cost: 8, atk: 3, hp: 6, isExpansion: true,

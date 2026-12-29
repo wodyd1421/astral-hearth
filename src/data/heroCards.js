@@ -32,7 +32,7 @@ export const HERO_CARD_TOKENS = {
 
 export const HERO_CARDS = {
   dk_mage: {
-    id: 'dk_mage', name: '서리 리치 아스트라', classId: 'mage', type: 'hero', rarity: 'legendary', cost: 8,
+    id: 'dk_mage', name: '서리 리치 아스트라', classId: 'mage', type: 'hero', rarity: 'legendary', cost: 9,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_mage.jpg',
     desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 3/6 <b>서리 정령</b> 소환 & 이번 게임 내내 아군 하수인에게 <b>생명력 흡수</b> 부여! 영능: <b>얼음 손길</b>(피해 2, 처치 시 서리 정령 소환).',
@@ -44,7 +44,7 @@ export const HERO_CARDS = {
     }
   },
   dk_paladin: {
-    id: 'dk_paladin', name: '칠흑의 기사 세라피나', classId: 'paladin', type: 'hero', rarity: 'legendary', cost: 9,
+    id: 'dk_paladin', name: '칠흑의 기사 세라피나', classId: 'paladin', type: 'hero', rarity: 'legendary', cost: 8,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_paladin.jpg',
     desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 5/3 <b>생명력 흡수</b> 칠흑 대검 장착! 영능: <b>종말의 기수</b>(2/2 천보 소환).',
@@ -56,7 +56,7 @@ export const HERO_CARDS = {
     }
   },
   dk_warrior: {
-    id: 'dk_warrior', name: '스컬지 군주 카엘', classId: 'warrior', type: 'hero', rarity: 'legendary', cost: 8,
+    id: 'dk_warrior', name: '스컬지 군주 카엘', classId: 'warrior', type: 'hero', rarity: 'legendary', cost: 7,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_warrior.jpg',
     desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 4/3 <b class="kw-bleed">출혈 2</b> 어둠한 도끼 장착! 영능: <b>칼날 소용돌이</b>(적 하수인 전체 1딜 + 방어도 +2).',
@@ -129,7 +129,7 @@ export const HERO_CARDS = {
     }
   },
   dk_shaman: {
-    id: 'dk_shaman', name: '죽음의 예언자 스랄', classId: 'shaman', type: 'hero', rarity: 'legendary', cost: 5,
+    id: 'dk_shaman', name: '죽음의 예언자 스랄', classId: 'shaman', type: 'hero', rarity: 'legendary', cost: 6,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_shaman.jpg',
     desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 모든 아군 하수인을 +2코스트 상위 하수인으로 진화! 영능: <b>변환의 토템</b>(아군 +2/+2 또는 2/2 도발).',

@@ -3250,7 +3250,7 @@ export class HearthEngine {
       }
       case 'shield_slam': {
         const m = opp.board.find(x => x.uid === target?.uid);
-        if (m) this.damageMinion(opp.side, m, mul(p.armor + 3 + sp), side, false, critLbl, 0, false, spellOverkill, card);
+        if (m) this.damageMinion(opp.side, m, mul(p.armor + 2 + sp), side, false, critLbl, 0, false, spellOverkill, card);
         break;
       }
       case 'destroy': {
@@ -3282,7 +3282,7 @@ export class HearthEngine {
       }
       case 'buff_weapon': {
         if (!p.weapon) {
-          p.weapon = { name: '맹독 단검', atk: 3, dur: 2, art: './assets/art/lc_void_eclipse.jpg', onAttackHeal: 0 };
+          p.weapon = { name: '맹독 단검', atk: 2, dur: 2, art: './assets/art/lc_void_eclipse.jpg', onAttackHeal: 0 };
           if (!p.heroFrozen) p.heroAttacksLeft = Math.max(p.heroAttacksLeft, 1);
         } else {
           p.weapon.atk += ef.atk;
@@ -3509,8 +3509,9 @@ export class HearthEngine {
       }
       case 'hellfire': {
         const amt = mul(ef.amount + sp);
-        this.damageHero('player', amt, side, critLbl);
-        this.damageHero('enemy', amt, side, critLbl);
+        const selfAmt = typeof ef.selfDmg === 'number' ? ef.selfDmg : amt;
+        this.damageHero(side, selfAmt, side, selfAmt === amt ? critLbl : null);
+        this.damageHero(opp.side, amt, side, critLbl);
         for (const s of ['player', 'enemy']) {
           for (const m of [...this.players[s].board]) this.damageMinion(s, m, amt, side, false, critLbl);
         }
@@ -5502,15 +5503,16 @@ export class HearthEngine {
 
     // 1. Check Immediate Lethal (Board-only for basic tiers; Board + Hand Burn + Charge + Hero Power for Smart Tiers!)
     if (Math.random() >= (profile.missLethalRate || 0)) {
+      const heroAtkNow = (ai.weapon ? ai.weapon.atk : 0) + (ai.tempHeroAtk || 0);
       const readyBoardDmg = oppTaunts.length === 0
         ? ai.board.filter(m => m.attacksLeft > 0 && !m.frozen && !m.rushTurnOnly).reduce((s, m) => s + m.atk * m.attacksLeft, 0)
-          + (ai.weapon && ai.heroAttacksLeft > 0 && !ai.heroFrozen ? ai.weapon.atk : 0)
+          + (heroAtkNow > 0 && ai.heroAttacksLeft > 0 && !ai.heroFrozen ? heroAtkNow : 0)
         : 0;
 
       if (readyBoardDmg >= oppEffHp && oppTaunts.length === 0) {
         const attacker = ai.board.find(m => m.attacksLeft > 0 && !m.frozen && !m.rushTurnOnly && m.atk > 0);
         if (attacker) return { kind: 'attack', attackerRef: { kind: 'minion', uid: attacker.uid }, target: { kind: 'hero', side: oppSide } };
-        if (ai.weapon && ai.heroAttacksLeft > 0 && !ai.heroFrozen) return { kind: 'attack', attackerRef: { kind: 'hero' }, target: { kind: 'hero', side: oppSide } };
+        if (heroAtkNow > 0 && ai.heroAttacksLeft > 0 && !ai.heroFrozen) return { kind: 'attack', attackerRef: { kind: 'hero' }, target: { kind: 'hero', side: oppSide } };
       }
 
       if (smart) {
@@ -5518,7 +5520,7 @@ export class HearthEngine {
         const hasCoin = ai.hand.some(c => c.id === 'the_coin');
         const availMana = Math.min(10, ai.mana + (hasCoin ? 1 : 0));
         const hp = ai.classDef.heroPower;
-        const hpFaceDmg = (!ai.heroPowerUsed && (hp.id === 'hp_fireblast' || hp.id === 'hp_soul_reap')) ? (hp.id === 'hp_soul_reap' ? 2 : 1) : 0;
+        const hpFaceDmg = (!ai.heroPowerUsed && (hp.id === 'hp_fireblast' || hp.id === 'hp_soul_reap' || hp.id === 'hp_steady_shot')) ? (hp.id === 'hp_fireblast' ? 1 : 2) : 0;
 
         // Greedy burn subset within available mana (ignoring charge/weapon if taunt exists)
         const burnCards = ai.hand.filter(c => {
@@ -5556,7 +5558,7 @@ export class HearthEngine {
           if (oppTaunts.length === 0) {
             const attacker = ai.board.find(m => m.attacksLeft > 0 && !m.frozen && !m.rushTurnOnly && m.atk > 0);
             if (attacker) return { kind: 'attack', attackerRef: { kind: 'minion', uid: attacker.uid }, target: { kind: 'hero', side: oppSide } };
-            if (ai.weapon && ai.heroAttacksLeft > 0 && !ai.heroFrozen) return { kind: 'attack', attackerRef: { kind: 'hero' }, target: { kind: 'hero', side: oppSide } };
+            if (heroAtkNow > 0 && ai.heroAttacksLeft > 0 && !ai.heroFrozen) return { kind: 'attack', attackerRef: { kind: 'hero' }, target: { kind: 'hero', side: oppSide } };
           }
         }
       }
@@ -5670,7 +5672,7 @@ export class HearthEngine {
             const bc = pick.def.battlecry;
             const dmgAmt = ef?.type === 'damage'
               ? ((ai.cardsPlayedThisTurn > 0 && ef.comboAmount) ? ef.comboAmount : ef.amount) + sp
-              : ef?.type === 'shield_slam' ? ai.armor + 3 + sp
+              : ef?.type === 'shield_slam' ? ai.armor + 2 + sp
               : (bc?.type === 'target_dmg' || bc?.type === 'target_freeze') ? (bc.amount || 2) : 99;
             const oppMinions = pl.board.filter(m => valid.some(v => v.kind === 'minion' && v.uid === m.uid));
 
@@ -5767,14 +5769,15 @@ export class HearthEngine {
       if (chosen) return { kind: 'attack', attackerRef: { kind: 'minion', uid: m.uid }, target: chosen };
     }
 
-    // 6. Weapon Hero Attack
-    if (ai.weapon && ai.heroAttacksLeft > 0 && !ai.heroFrozen) {
+    // 6. Weapon / Temp-Attack Hero Attack (DH Demon Claws, Twin Slice, Chaos Strike, Druid Shapeshift, Weapons)
+    const heroAtkTotal = (ai.weapon ? ai.weapon.atk : 0) + (ai.tempHeroAtk || 0);
+    if (heroAtkTotal > 0 && ai.heroAttacksLeft > 0 && !ai.heroFrozen) {
       const valid = this.getValidAttackTargets(side, false);
       const maxSelfDmg = ai.hp <= 12 ? 2 : 5;
       const killable = valid
         .filter(v => v.kind === 'minion')
         .map(v => pl.board.find(x => x.uid === v.uid))
-        .filter(t => t && !t.divineShield && t.hp <= ai.weapon.atk && t.atk <= maxSelfDmg)
+        .filter(t => t && !t.divineShield && t.hp <= heroAtkTotal && t.atk <= maxSelfDmg)
         .sort((a, b) => this.scoreMinionThreat(b) - this.scoreMinionThreat(a))[0];
 
       const target = oppTaunts.length > 0 ? { kind: 'minion', side: oppSide, uid: oppTaunts[0].uid }
