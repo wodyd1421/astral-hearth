@@ -101,10 +101,10 @@ export function renderReplayScreen(hub) {
             <button class="tavern-chip" id="btn-rep-prev" ${fIdx <= 0 ? 'disabled' : ''}>◀ 이전 수</button>
             <input type="range" id="rng-rep-step" min="0" max="${Math.max(0, rep.frames.length - 1)}" value="${fIdx}" style="flex:1">
             <button class="tavern-chip" id="btn-rep-next" ${fIdx >= rep.frames.length - 1 ? 'disabled' : ''}>다음 수 ▶</button>
-            <span class="gold-pill">STEP ${fIdx + 1} / ${rep.frames.length}</span>
+            <span class="gold-pill" id="rep-step-pill">STEP ${fIdx + 1} / ${rep.frames.length}</span>
           </div>
 
-          <div class="rep-action-banner">
+          <div class="rep-action-banner" id="rep-action-banner">
             <b>TURN ${frame.turn}</b> · ${frame.action}
             ${typeof frame.winProbPct === 'number' ? `<span class="rep-wp-pill">📊 AI 승률 평가: 🔵 ${frame.winProbPct}% vs 🔴 ${100 - frame.winProbPct}%</span>` : ''}
           </div>
@@ -141,13 +141,13 @@ export function renderReplayScreen(hub) {
                 <svg class="rep-wp-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
                   <line x1="${pad}" y1="${h / 2}" x2="${w - pad}" y2="${h / 2}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" />
                   <polyline fill="none" stroke="#53d8ff" stroke-width="2.5" points="${poly}" />
-                  <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="5.5" fill="#ffd24d" stroke="#fff" stroke-width="2" />
+                  <circle id="rep-cur-pt" cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="5.5" fill="#ffd24d" stroke="#fff" stroke-width="2" />
                 </svg>
               </div>
             `;
           })() : ''}
 
-          <div class="rep-board-box">
+          <div class="rep-board-box" id="rep-board-box">
             <div class="rep-side enemy">
               <div class="rep-hero-bar">
                 <b>🔴 상대 (${rep.enemyName})</b>
@@ -181,7 +181,56 @@ export function renderReplayScreen(hub) {
   }));
   hub.root.querySelector('#btn-rep-prev')?.addEventListener('click', () => { hub.replayStep = Math.max(0, fIdx - 1); hub.render(); });
   hub.root.querySelector('#btn-rep-next')?.addEventListener('click', () => { hub.replayStep = Math.min((rep?.frames.length || 1) - 1, fIdx + 1); hub.render(); });
-  hub.root.querySelector('#rng-rep-step')?.addEventListener('input', (ev) => { hub.replayStep = Number(ev.target.value); hub.render(); });
+  // Smooth range-scrubber update in-place (NEVER destroy #rng-rep-step mid-drag!)
+  hub.root.querySelector('#rng-rep-step')?.addEventListener('input', (ev) => {
+    if (!rep) return;
+    const step = Math.max(0, Math.min(rep.frames.length - 1, Number(ev.target.value) || 0));
+    hub.replayStep = step;
+    const fr = rep.frames[step];
+    if (!fr) return;
+    const prevBtn = hub.root.querySelector('#btn-rep-prev');
+    const nextBtn = hub.root.querySelector('#btn-rep-next');
+    if (prevBtn) prevBtn.disabled = step <= 0;
+    if (nextBtn) nextBtn.disabled = step >= rep.frames.length - 1;
+    const pill = hub.root.querySelector('#rep-step-pill');
+    if (pill) pill.textContent = `STEP ${step + 1} / ${rep.frames.length}`;
+    const banner = hub.root.querySelector('#rep-action-banner');
+    if (banner) {
+      banner.innerHTML = `<b>TURN ${fr.turn}</b> · ${fr.action}${typeof fr.winProbPct === 'number' ? `<span class="rep-wp-pill">📊 AI 승률 평가: 🔵 ${fr.winProbPct}% vs 🔴 ${100 - fr.winProbPct}%</span>` : ''}`;
+    }
+    const dot = hub.root.querySelector('#rep-cur-pt');
+    if (dot && rep.frames.length >= 2) {
+      const w = 640, h = 92, pad = 12;
+      const x = pad + (step / Math.max(1, rep.frames.length - 1)) * (w - pad * 2);
+      const wp = typeof fr.winProbPct === 'number' ? fr.winProbPct : 50;
+      const y = h - pad - (wp / 100) * (h - pad * 2);
+      dot.setAttribute('cx', x.toFixed(1));
+      dot.setAttribute('cy', y.toFixed(1));
+    }
+    const box = hub.root.querySelector('#rep-board-box');
+    if (box) {
+      box.innerHTML = `
+        <div class="rep-side enemy">
+          <div class="rep-hero-bar">
+            <b>🔴 상대 (${rep.enemyName})</b>
+            <span>❤️ ${fr.enHp} ${fr.enArm ? `🛡 ${fr.enArm}` : ''} · 💎 마나 ${fr.enMana} · 🃏 패 ${fr.enHand}장</span>
+          </div>
+          <div class="rep-units">
+            ${fr.enBoard.length ? fr.enBoard.map(u => `<span class="rep-unit-chip enemy">${u}</span>`).join('') : '<small>빈 전장</small>'}
+          </div>
+        </div>
+        <div class="rep-side player">
+          <div class="rep-hero-bar">
+            <b>🔵 나 (${CLASSES[rep.playerClass]?.name || rep.playerClass})</b>
+            <span>❤️ ${fr.plHp} ${fr.plArm ? `🛡 ${fr.plArm}` : ''} · 💎 마나 ${fr.plMana} · 🃏 패 ${fr.plHand}장</span>
+          </div>
+          <div class="rep-units">
+            ${fr.plBoard.length ? fr.plBoard.map(u => `<span class="rep-unit-chip player">${u}</span>`).join('') : '<small>빈 전장</small>'}
+          </div>
+        </div>
+      `;
+    }
+  });
   hub.root.querySelectorAll('[data-rep-jump]').forEach(b => b.addEventListener('click', () => {
     hub.replayStep = Number(b.dataset.repJump);
     hub.render();

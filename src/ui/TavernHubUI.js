@@ -613,10 +613,9 @@ export class TavernHubUI {
     const myLadderRank = getPlayerDeckRank(elo);
     const myTopPct = Math.max(0.1, (myLadderRank / (RANKED_DECK_STATS.count + 1)) * 100).toFixed(1);
     const fmtDeckRank = (r) => r === 1 ? '👑 1위' : r === 2 ? '🥈 2위' : r === 3 ? '🥉 3위' : `${r}위`;
-    let modalDecks = [];
-    if (this.deckIndexModalOpen) {
+    const filterModalDecks = () => {
       const q = (this.deckIndexQuery || '').trim().toLowerCase();
-      modalDecks = RANKED_DECKS_1000.filter(d => {
+      return RANKED_DECKS_1000.filter(d => {
         if (this.deckIndexOnlyNear && Math.abs(d.elo - elo) > 150) return false;
         if (this.deckIndexCls !== 'all' && d.classId !== this.deckIndexCls) return false;
         if (this.deckIndexArch !== 'all' && d.arch !== this.deckIndexArch) return false;
@@ -627,14 +626,35 @@ export class TavernHubUI {
         }
         return true;
       });
-    }
+    };
+    const renderModalDeckRows = (list) => `
+      ${list.slice(0, 200).map(d => {
+        const dc = CLASSES[d.classId] || CLASSES.mage;
+        const dt = getTierForElo(d.elo);
+        const isNear = Math.abs(d.elo - elo) <= 120;
+        const rNum = d.rank ?? (d.idx + 1);
+        return `
+          <div class="dim-row ${isNear ? 'near' : ''}">
+            <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
+            <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
+            <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
+            <span class="rrc-name">${d.name}</span>
+            <span class="rrc-arch">${d.archLabel}</span>
+            <span class="dim-mc">${d.wins}/${d.games}승</span>
+          </div>
+        `;
+      }).join('')}
+      ${list.length > 200 ? `<div class="dim-more">… 외 ${list.length - 200}종 (검색어나 직업/아키타입 필터로 좁혀보세요!)</div>` : ''}
+      ${list.length === 0 ? `<div class="dim-more">조건에 맞는 덱이 없습니다.</div>` : ''}
+    `;
+    const modalDecks = this.deckIndexModalOpen ? filterModalDecks() : [];
 
     this.root.innerHTML = `
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.8.0 ALL ${colProg.totalAll} CARDS (INCL. 108 MYTHICS) · 100% FAIR 30-HP RANKED · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES</span>
+            <span class="th-kicker">v14.9.0 FULL DEBUG &amp; STABILITY · ALL ${colProg.totalAll} CARDS (INCL. 108 MYTHICS) · 100% FAIR 30-HP RANKED</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -655,7 +675,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.8.0 전 카드 3,605종(신화 108종 포함) 100% 투입 & 30HP 공정 45,740판 재실측 패치 노트">⚖️ 패치노트 v14.8</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.0 전수 디버깅 & 안정성 픽스 (좀비 단축키·한글 IME·리플레이 슬라이더·AI 프리즈·전함 빔 등 7건 해결)">⚖️ 패치노트 v14.9</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -809,24 +829,7 @@ export class TavernHubUI {
                 <span class="dim-count">${modalDecks.length.toLocaleString()}종 표시</span>
               </div>
               <div class="pn-body dim-list">
-                ${modalDecks.slice(0, 200).map(d => {
-                  const dc = CLASSES[d.classId] || CLASSES.mage;
-                  const dt = getTierForElo(d.elo);
-                  const isNear = Math.abs(d.elo - elo) <= 120;
-                  const rNum = d.rank ?? (d.idx + 1);
-                  return `
-                    <div class="dim-row ${isNear ? 'near' : ''}">
-                      <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
-                      <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
-                      <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
-                      <span class="rrc-name">${d.name}</span>
-                      <span class="rrc-arch">${d.archLabel}</span>
-                      <span class="dim-mc">${d.wins}/${d.games}승</span>
-                    </div>
-                  `;
-                }).join('')}
-                ${modalDecks.length > 200 ? `<div class="dim-more">… 외 ${modalDecks.length - 200}종 (검색어나 직업/아키타입 필터로 좁혀보세요!)</div>` : ''}
-                ${modalDecks.length === 0 ? `<div class="dim-more">조건에 맞는 덱이 없습니다.</div>` : ''}
+                ${renderModalDeckRows(modalDecks)}
               </div>
             </div>
           </div>
@@ -835,7 +838,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.8.0 전 3,605종 카드(신화 108종 포함) 100% 랭크 풀 투입 · 100% 공정 30 HP</h2>
+                <h2>⚖️ v14.9.0 전수 디버깅 &amp; 안정성 픽스 · 전 3,605종 카드 100% 공정 30 HP</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -888,12 +891,17 @@ export class TavernHubUI {
       this.deckIndexArch = ev.target.value;
       this.render();
     });
+    // Korean IME-safe live search in 1,000-deck ranking modal (NEVER destroy #inp-dim-query!)
     this.root.querySelector('#inp-dim-query')?.addEventListener('input', (ev) => {
-      const pos = ev.target.selectionStart;
       this.deckIndexQuery = ev.target.value;
-      this.render();
-      const inp = this.root.querySelector('#inp-dim-query');
-      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
+      const filtered = filterModalDecks();
+      const cntEl = this.root.querySelector('.dim-count');
+      const listEl = this.root.querySelector('.dim-list');
+      if (cntEl) cntEl.textContent = `${filtered.length.toLocaleString()}종 표시`;
+      if (listEl) {
+        listEl.innerHTML = renderModalDeckRows(filtered);
+        listEl.scrollTop = 0;
+      }
     });
     this.root.querySelector('#btn-go-elo').addEventListener('click', () => { this.audio.play('card_draw'); this.open('elo'); });
     this.root.querySelector('#btn-elo-strip').addEventListener('click', () => { this.audio.play('card_draw'); this.open('elo'); });

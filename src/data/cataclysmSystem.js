@@ -211,6 +211,17 @@ export function evaluateCustomCardBalance(spec = {}) {
 
 export const BALANCE_PATCH_NOTES_V131 = [
   {
+    group: '🛠️ v14.9.0 전수 디버깅 & 안정성 픽스 (엔진·UI·입력·VFX 7건 일괄 해결!)',
+    color: '#63d2ff',
+    items: [
+      '🛡️ 대전 중 `여관으로` 퇴장 시 보드 단축키(`Space`·`E`·`H`·`0~9`·`Esc`)와 포인터 이벤트가 로비/덱 빌더에서도 좀비처럼 살아 남아 보드를 덮어쓰던 치명 버그 수정 (`BoardUI.leaveBoard()` + `isActiveBoard()` 가드)!',
+      '🤖 상대 AI 턴 루프(`runEnemyAiLoop`)에 `try/catch/finally` 안전 복구 + `trade_card` 핸들러 추가: AI 턴 중 예외가 발생해도 조작 영구 프리즈(`aiRunning=true` 고착) 불가!',
+      '⚡ 전투의 함성(Battlecry) 하수인의 대상 지정 투사체·광역 빔 출발점이 손패 카드 UID 불일치로 실제 소환 하수인 좌표를 놓치던 버그 수정 — 이제 실제 전장에 소환된 하수인 위치에서 정확히 발사!',
+      '⌨️ 1,000덱 ELO 순위표 검색창(`#inp-dim-query`) 한글 IME 조합 깨짐 수정 (`성기사` → `ㅅㅓㅇㄱㅣㅅㅏ` 해결) & 리플레이 스텝 슬라이더(`#rng-rep-step`) 드래그 중 DOM 파괴 버그 수정 — 부분 DOM 갱신으로 즉각·부드러운 반응!',
+      '🎆 `VfxEngine.stop()` RAF/파티클 정리 & 대전 재시작 시 인스턴스 재사용, 지연 타이머(개전 대사·감정표현·시네마틱 종료 모달) `matchToken` 가드 적용!'
+    ]
+  },
+  {
     group: '🌌 v14.8.0 전 수집 가능 카드 3,605종(신화 108종 포함) 100% 랭크 1,000덱 투입!',
     color: '#7dffb2',
     items: [

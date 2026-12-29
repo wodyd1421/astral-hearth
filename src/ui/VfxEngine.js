@@ -35,6 +35,21 @@ export class VfxEngine {
     this.resize();
   }
 
+  stop() {
+    if (this.rafId) {
+      try { cancelAnimationFrame(this.rafId); } catch (_) {}
+      this.rafId = null;
+    }
+    this.particles.length = 0;
+    this.rings.length = 0;
+    this.slashes.length = 0;
+    if (this.ctx && this.canvas) {
+      try { this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); } catch (_) {}
+    }
+    this.canvas = null;
+    this.ctx = null;
+  }
+
   resize() {
     if (!this.canvas) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);

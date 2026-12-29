@@ -125,8 +125,39 @@ export class BoardUI {
     this._longPressTriggered = false;
     this._prePos = new Map();
     this._lockPrePos = false;
+    this.isMounted = false;
+    this.vfx = new VfxEngine();
 
     this.bindGlobalPointer();
+  }
+
+  isActiveBoard() {
+    return !!(this.isMounted && this.root?.querySelector('#hs-tabletop'));
+  }
+
+  leaveBoard() {
+    this.isMounted = false;
+    this.matchToken += 1;
+    this.aiRunning = false;
+    this.targeting = null;
+    this.dragState = null;
+    this.confirmConcede = false;
+    this.emoteMenuOpen = false;
+    this.settingsMenuOpen = false;
+    this.mobileToolsOpen = false;
+    this.titanModalUid = null;
+    this.confirmFullBoardLocUid = null;
+    this.confirmColossalCardUid = null;
+    clearTimeout(this._longPressTimer);
+    clearTimeout(this._hoverTimer);
+    clearTimeout(this._tbTimer);
+    clearTimeout(this._toastTimer);
+    this._longPressTimer = null;
+    this._longPressStart = null;
+    this._longPressTriggered = false;
+    this.vfx?.stop();
+    this.clearArrow();
+    this.hideHoverInspector();
   }
 
   bindGlobalPointer() {
@@ -137,6 +168,7 @@ export class BoardUI {
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (!this.isActiveBoard()) return;
       this.pointerPos.x = e.clientX;
       this.pointerPos.y = e.clientY;
       if (this._longPressStart) {
@@ -173,6 +205,11 @@ export class BoardUI {
     });
 
     window.addEventListener('pointerup', (e) => {
+      if (!this.isActiveBoard()) {
+        this.dragState = null;
+        this.targeting = null;
+        return;
+      }
       clearTimeout(this._longPressTimer);
       this._longPressTimer = null;
       this._longPressStart = null;
@@ -271,6 +308,11 @@ export class BoardUI {
       this._longPressTimer = null;
       this._longPressStart = null;
       this._longPressTriggered = false;
+      if (!this.isActiveBoard()) {
+        this.dragState = null;
+        this.targeting = null;
+        return;
+      }
       if (this.dragState) {
         this.dragState = null;
         this.clearArrow();
@@ -279,6 +321,7 @@ export class BoardUI {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (!this.isActiveBoard()) return;
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       const viewSide = this.getActiveViewSide();
       const canAct = this.engine.phase === 'playing' && this.engine.activeSide === viewSide && !this.aiRunning && !this.local2PHandoff;
@@ -306,6 +349,7 @@ export class BoardUI {
     });
 
     window.addEventListener('contextmenu', (e) => {
+      if (!this.isActiveBoard()) return;
       if (this.targeting) {
         e.preventDefault();
         this.cancelTargeting();
@@ -345,7 +389,9 @@ export class BoardUI {
     this.historyMobileOpen = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
     this._toastTimer = null;
-    this.vfx = new VfxEngine();
+    this.isMounted = true;
+    this.vfx?.stop();
+    if (!this.vfx) this.vfx = new VfxEngine();
     this.dragState = null;
     this.local2PHandoff = false;
     this.showPuzzleHint = false;
@@ -362,7 +408,9 @@ export class BoardUI {
     this.render();
     // Friendly / Boss opening banter!
     if (opts?.matchMode !== 'puzzle' && !opts?.local2P) {
+      const tok = this.matchToken;
       setTimeout(() => {
+        if (tok !== this.matchToken || !this.isMounted) return;
         if (this.engine.phase === 'mulligan' || this.engine.phase === 'playing') {
           const bossBanter = this.currentMatchOpts?.bossOverride?.banter;
           const clsId = this.engine.players.enemy?.classId;
@@ -1095,8 +1143,7 @@ export class BoardUI {
     this.root.querySelector('#btn-puz-retry-end')?.addEventListener('click', retryPuz);
 
     this.root.querySelector('#btn-hs-menu')?.addEventListener('click', () => {
-      this.matchToken += 1;
-      this.hideHoverInspector();
+      this.leaveBoard();
       this.cb.onExitToTavern?.();
     });
     this.root.querySelector('#btn-hs-coach')?.addEventListener('click', () => this.runAiCoach());
@@ -1143,7 +1190,9 @@ export class BoardUI {
         this.render();
         if (em) {
           this.showEmoteBubble('player', em.text);
+          const tok = this.matchToken;
           setTimeout(() => {
+            if (tok !== this.matchToken || !this.isMounted) return;
             const clsId = this.engine.players.enemy?.classId;
             const reply = (BOSS_BANTER[clsId] || BOSS_BANTER.default).emote;
             this.showEmoteBubble('enemy', reply);
@@ -1317,7 +1366,10 @@ export class BoardUI {
 
     // Victory/Defeat modal
     this.root.querySelector('#btn-hs-rematch')?.addEventListener('click', () => this.cb.onRematch?.());
-    this.root.querySelector('#btn-hs-return')?.addEventListener('click', () => this.cb.onExitToTavern?.());
+    this.root.querySelector('#btn-hs-return')?.addEventListener('click', () => {
+      this.leaveBoard();
+      this.cb.onExitToTavern?.();
+    });
 
     // End Turn
     this.root.querySelector('#btn-end-turn')?.addEventListener('click', () => this.onClickEndTurn());
@@ -1716,65 +1768,76 @@ export class BoardUI {
 
   async runEnemyAiLoop(token) {
     this.aiRunning = true;
-    const stepDelay = this.fastAiSpeed ? 280 : 620;
-    const introDelay = this.fastAiSpeed ? 320 : 650;
-    this.showTurnBanner('상대의 턴!', `${this.engine.players.enemy.heroName}이(가) 생각 중...`);
-    await sleep(introDelay);
+    try {
+      const stepDelay = this.fastAiSpeed ? 280 : 620;
+      const introDelay = this.fastAiSpeed ? 320 : 650;
+      this.showTurnBanner('상대의 턴!', `${this.engine.players.enemy.heroName}이(가) 생각 중...`);
+      await sleep(introDelay);
 
-    let safety = 0;
-    while (token === this.matchToken && this.engine.phase === 'playing' && this.engine.activeSide === 'enemy' && safety++ < 25) {
-      const action = this.engine.getNextAiAction();
-      if (!action || action.kind === 'end_turn') break;
+      let safety = 0;
+      while (token === this.matchToken && this.isMounted && this.engine.phase === 'playing' && this.engine.activeSide === 'enemy' && safety++ < 25) {
+        const action = this.engine.getNextAiAction();
+        if (!action || action.kind === 'end_turn') break;
 
-      let evs = [];
-      if (action.kind === 'play_card') {
-        const card = this.engine.players.enemy.hand.find(c => c.uid === action.cardUid);
-        this.audio.play((card?.rarity === 'mythic' || card?.rarity === 'legendary') ? 'legendary' : card?.type === 'spell' ? 'spell_cast' : 'card_slam');
-        evs = this.engine.playCard('enemy', action.cardUid, action.target);
-      } else if (action.kind === 'attack') {
-        this.audio.play('attack_hit');
-        evs = this.engine.performAttack('enemy', action.attackerRef, action.target);
-      } else if (action.kind === 'hero_power') {
-        this.audio.play('spell_cast');
-        evs = this.engine.useHeroPower('enemy', action.target);
-      } else if (action.kind === 'activate_location') {
-        this.audio.play('spell_cast');
-        evs = this.engine.activateLocation('enemy', action.locUid);
-      } else if (action.kind === 'use_titan') {
-        this.audio.play('legendary');
-        evs = this.engine.useTitanAbility('enemy', action.minionUid, action.abilityId);
-      } else if (action.kind === 'forge_card') {
-        this.audio.play('armor');
-        evs = this.engine.forgeCard('enemy', action.cardUid);
-      } else if (action.kind === 'launch_starship') {
-        this.audio.play('starship_launch');
-        evs = this.engine.launchStarship('enemy');
-      }
-      this.render();
-      this.playVisualEvents(evs);
-      if (this.engine.phase === 'ended') break;
-      await sleep(stepDelay);
-    }
-
-    if (token !== this.matchToken) return;
-    if (this.engine.phase === 'playing' && this.engine.activeSide === 'enemy') {
-      const endEvs = this.engine.endTurn('enemy');
-      const hasVoidStrike = endEvs.some(ev => ev.type === 'void_entity_strike');
-      if (hasVoidStrike && this.engine.phase === 'ended') {
-        this.delayEndModalUntil = Date.now() + 2400;
-      }
-      this.aiRunning = false;
-      this.render();
-      this.playVisualEvents(endEvs);
-      if (this.engine.phase === 'playing') {
-        this.audio.play('card_draw');
-        if (!hasVoidStrike) {
-          this.showTurnBanner(`내 턴! (마나 ${this.engine.players.player.mana})`, '새로운 카드를 뽑았습니다');
+        let evs = [];
+        if (action.kind === 'play_card') {
+          const card = this.engine.players.enemy.hand.find(c => c.uid === action.cardUid);
+          this.audio.play((card?.rarity === 'mythic' || card?.rarity === 'legendary') ? 'legendary' : card?.type === 'spell' ? 'spell_cast' : 'card_slam');
+          evs = this.engine.playCard('enemy', action.cardUid, action.target) || [];
+        } else if (action.kind === 'attack') {
+          this.audio.play('attack_hit');
+          evs = this.engine.performAttack('enemy', action.attackerRef, action.target) || [];
+        } else if (action.kind === 'hero_power') {
+          this.audio.play('spell_cast');
+          evs = this.engine.useHeroPower('enemy', action.target) || [];
+        } else if (action.kind === 'activate_location') {
+          this.audio.play('spell_cast');
+          evs = this.engine.activateLocation('enemy', action.locUid) || [];
+        } else if (action.kind === 'use_titan') {
+          this.audio.play('legendary');
+          evs = this.engine.useTitanAbility('enemy', action.minionUid, action.abilityId) || [];
+        } else if (action.kind === 'forge_card') {
+          this.audio.play('armor');
+          evs = this.engine.forgeCard('enemy', action.cardUid) || [];
+        } else if (action.kind === 'trade_card') {
+          this.audio.play('card_draw');
+          evs = this.engine.tradeCard('enemy', action.cardUid) || [];
+        } else if (action.kind === 'launch_starship') {
+          this.audio.play('starship_launch');
+          evs = this.engine.launchStarship('enemy') || [];
         }
+        this.render();
+        this.playVisualEvents(evs);
+        if (this.engine.phase === 'ended') break;
+        await sleep(stepDelay);
       }
-    } else {
-      this.aiRunning = false;
-      this.render();
+    } catch (err) {
+      if (typeof console !== 'undefined') console.error('[BoardUI] Enemy AI turn error recovered:', err);
+    } finally {
+      if (token === this.matchToken && this.isMounted) {
+        if (this.engine.phase === 'playing' && this.engine.activeSide === 'enemy') {
+          let endEvs = [];
+          try { endEvs = this.engine.endTurn('enemy') || []; } catch (err) { if (typeof console !== 'undefined') console.error('[BoardUI] endTurn recovery error:', err); }
+          const hasVoidStrike = endEvs.some(ev => ev.type === 'void_entity_strike');
+          if (hasVoidStrike && this.engine.phase === 'ended') {
+            this.delayEndModalUntil = Date.now() + 2400;
+          }
+          this.aiRunning = false;
+          this.render();
+          this.playVisualEvents(endEvs);
+          if (this.engine.phase === 'playing') {
+            this.audio.play('card_draw');
+            if (!hasVoidStrike) {
+              this.showTurnBanner(`내 턴! (마나 ${this.engine.players.player.mana})`, '새로운 카드를 뽑았습니다');
+            }
+          }
+        } else {
+          this.aiRunning = false;
+          this.render();
+        }
+      } else if (token === this.matchToken) {
+        this.aiRunning = false;
+      }
     }
   }
 
@@ -1820,7 +1883,9 @@ export class BoardUI {
       }
       if (hasCinematicFinish) {
         this.render();
+        const tok = this.matchToken;
         setTimeout(() => {
+          if (tok !== this.matchToken || !this.isMounted) return;
           this.audio.play(gameOverEv.winner === 'player' ? 'victory' : 'defeat');
           this.delayEndModalUntil = 0;
           this.render();
@@ -1834,18 +1899,39 @@ export class BoardUI {
     const table = this.root.querySelector('#hs-tabletop');
     const beamedTargets = new Set();
     let lastPlayedCard = null;
+    let lastSummonedMinion = null;
     let lastHitPos = null;
     let extraBeams = 0;
 
-    for (const ev of evs) {
+    for (let ei = 0; ei < evs.length; ei++) {
+      const ev = evs[ei];
+      if (ev.type === 'summon' && ev.minion) {
+        lastSummonedMinion = { side: ev.side, uid: ev.minion.uid, id: ev.minion.id };
+      }
       if (ev.type === 'play_card' && ev.card) {
-        lastPlayedCard = { side: ev.side, card: ev.card };
+        // Resolve the actual summoned board minion UID (emitted right after play_card) so Battlecry beams fire from the minion on board instead of falling back to Hero!
+        let summonedUid = null;
+        if (ev.card.type === 'minion') {
+          for (let j = ei + 1; j < evs.length; j++) {
+            const nxt = evs[j];
+            if (nxt.type === 'play_card') break;
+            if (nxt.type === 'summon' && nxt.side === ev.side && nxt.minion && nxt.minion.id === ev.card.id) {
+              summonedUid = nxt.minion.uid;
+              break;
+            }
+            if (nxt.type === 'magnetic_fuse' && nxt.side === ev.side && nxt.uid) {
+              summonedUid = nxt.uid;
+              break;
+            }
+          }
+        }
+        lastPlayedCard = { side: ev.side, card: ev.card, summonedUid };
         this.showPlayedCardSplash(ev.side, ev.card);
         if (ev.card.rarity === 'mythic' || ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
           this.showCinematicCutin(ev.card, ev.card.rarity === 'mythic' ? '❖ MYTHIC AWAKENS ❖' : ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
         }
         if ((ev.card.type === 'spell' || ev.card.type === 'minion') && ev.target) {
-          this.playSpellProjectile(ev.side, ev.card, ev.target);
+          this.playSpellProjectile(ev.side, ev.card, ev.target, summonedUid);
           beamedTargets.add(`${ev.target.kind}:${ev.target.side}:${ev.target.uid || ''}`);
           const tp = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid, true);
           lastHitPos = tp;
@@ -1936,7 +2022,8 @@ export class BoardUI {
           let srcPos = null;
           if (lastPlayedCard && lastPlayedCard.side === srcSide) {
             if (lastPlayedCard.card.type === 'minion') {
-              srcPos = this.findTargetCenter('minion', srcSide, lastPlayedCard.card.uid, false);
+              const mUid = lastPlayedCard.summonedUid || (lastSummonedMinion?.side === srcSide ? lastSummonedMinion.uid : lastPlayedCard.card.uid);
+              srcPos = this.findTargetCenter('minion', srcSide, mUid, true);
             } else if (this._prePos?.has(`hand:${lastPlayedCard.card.uid}`)) {
               srcPos = this._prePos.get(`hand:${lastPlayedCard.card.uid}`);
             }
@@ -2245,10 +2332,11 @@ export class BoardUI {
     this.spawnProjectileLine(src, dst, '#ffae38', '#fff4cc', 440, true);
   }
 
-  playSpellProjectile(side, card, target) {
+  playSpellProjectile(side, card, target, summonedUid = null) {
     let src = null;
     if (card.type === 'minion') {
-      src = this.findTargetCenter('minion', side, card.uid, false);
+      const mUid = summonedUid || card.uid;
+      src = this.findTargetCenter('minion', side, mUid, true);
     } else if (this._prePos?.has(`hand:${card.uid}`)) {
       src = this._prePos.get(`hand:${card.uid}`);
     }
@@ -2294,6 +2382,7 @@ export class BoardUI {
       table.classList.add('shake');
     }
     const c = ev.card;
+    if (!c) return;
     const artSrc = customArt.resolveCardArt(c.id, c.art);
     const stage = document.createElement('div');
     stage.className = 'hs-hero-tf-stage';
