@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v13.5.0 REAL HS-POOL FREE-PACK ELO — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1350';
+// ASTRAL HEARTH PWA Service Worker (v13.6.0 CATACLYSM PACK-POOL PURE ELO — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1360';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1350',
-  './src/main.js?v=1350',
+  './styles/hearth.css?v=1360',
+  './src/main.js?v=1360',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',
   './src/ui/CataclysmUI.js',

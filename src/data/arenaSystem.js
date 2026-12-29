@@ -137,7 +137,7 @@ export function createArenaMatchOptions(profile) {
     : w <= 8 ? 'diamond'
     : w <= 10 ? 'legend'
     : 'grandmaster';
-  const eloMap = { silver: 240, gold: 320, platinum: 400, diamond: 670, legend: 700, grandmaster: 920 };
+  const eloMap = { silver: -225, gold: -160, platinum: -75, diamond: 170, legend: 235, grandmaster: 500 };
   return {
     matchMode: 'arena',
     playerClass: run.classId,
