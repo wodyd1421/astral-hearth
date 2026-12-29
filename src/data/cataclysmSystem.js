@@ -115,6 +115,129 @@ export const CATACLYSM_BOSSES = [
       { phase: 3, threshold: 110, hpText: '110 → 56',  title: '👁️ PHASE 3: 창세의 낫 강림!!', desc: '플레이어 하수인 전체 피해 6 · 8/3 창세의 낫 장착 · 삼두 히드라 소환!' },
       { phase: 4, threshold: 55,  hpText: '55 → 0',    title: '💥 PHASE 4: 신격 초월 CATACLYSM!!', desc: '방어도 +35 · 영능 [종말 심판(방어관통 4딜+4/4 소환)] 초각성!' }
     ]
+  },
+  {
+    id: 'cat_boss_mirror_archon',
+    name: '🪞 거울 차원 보스: 미러 아콘 Ω',
+    subtitle: 'MIRROR DIMENSION · COPIES YOUR EXACT CUSTOM/MYTHIC DECK!',
+    classId: 'boss_lich',
+    aiDiff: 'celestial',
+    isMirrorDeck: true,
+    hp: 120,
+    armor: 25,
+    bonusMana: 2,
+    portrait: './assets/art/raid_archon_zero.jpg',
+    color: '#63f0ff',
+    banter: '네가 창조한 신마저 내 거울 속에서 그대로 되돌려주마!!',
+    firstClearGold: 2000,
+    firstClearDust: 2000,
+    firstClearShards: 350,
+    grantMythicVaultPack: true,
+    heroPower: {
+      id: 'hp_cat_mir_1', name: '거울 투영', cost: 2, needsTarget: false,
+      desc: '상대 손패 무작위 카드 1장 복사(비용 -2) & 적 영웅 피해 2!',
+      effect: { type: 'cat_mirror_p1' }
+    },
+    phases: [
+      { phase: 1, hpText: '120 → 91', desc: '플레이어의 커스텀·신화 덱을 100% 그대로 복제해 맞대결!' },
+      { phase: 2, threshold: 90, hpText: '90 → 61', title: '🪞 PHASE 2: 거울 반사막!!', desc: '방어도 +25 & 플레이어 최강 하수인 1기를 보스 전장에 완벽 복제!' },
+      { phase: 3, threshold: 60, hpText: '60 → 31', title: '🌀 PHASE 3: 차원 역전!!', desc: '플레이어 전장 전체 침묵 · 방어도 +25 · 영능 [절대 거울(0코 복사+방6+3딜)]!' },
+      { phase: 4, threshold: 30, hpText: '30 → 0',  title: '👁️🪞 PHASE 4: 거울 균열 Ω!!', desc: '방어도 +30 · [공허(공 12)] 개방 · 플레이어 덱 카드 2장을 0코로 복사!' }
+    ]
+  }
+];
+
+// ==================== CUSTOM CARD FORGE FAIR BALANCE CALCULATOR ====================
+export function evaluateCustomCardBalance(spec = {}) {
+  const type = spec.type || 'minion';
+  const cost = Math.max(0, Math.min(10, Number(spec.cost) || 0));
+  const atk = Math.max(0, Number(spec.atk) || 0);
+  const hp = Math.max(1, Number(spec.hp) || 1);
+  const spellDamage = Math.max(0, Number(spec.spellDamage) || 0);
+  const bleed = Math.max(0, Number(spec.bleed) || 0);
+  const kws = Array.isArray(spec.keywords) ? spec.keywords : [];
+  const fx = spec.fx || 'none';
+  const n = Math.max(1, Number(spec.fxVal) || 1);
+
+  let pts = 0;
+  if (type === 'minion') {
+    pts += (atk + hp - 1) / 2.1;
+    pts += spellDamage * 1.1;
+  } else if (type === 'weapon') {
+    pts += (atk * Math.max(2, Math.min(6, hp))) / 2.6;
+  } else if (type === 'location') {
+    pts += Math.max(2, Math.min(6, hp)) * 0.75 + n * 0.65;
+  } else if (type === 'hero') {
+    pts += 4.5 + Math.min(15, hp) * 0.15 + Math.min(4, n) * 0.8;
+  }
+
+  const KW_WEIGHT = {
+    charge: 2.4, windfury: 2.2, divineShield: 1.2, reborn: 1.2, poisonous: 1.2,
+    lifesteal: 1.0, reflect: 1.0, critical: 1.0, spellburst: 1.1, rush: 0.8,
+    stealth: 0.8, taunt: 0.5
+  };
+  for (const k of kws) pts += KW_WEIGHT[k] || 0;
+  if (spec.tradeable) pts += 0.3;
+  if (spec.magnetic) pts += 1.0;
+  if (spec.frenzy) pts += 1.4;
+  if (spec.outcast) pts += 1.1;
+  if (spec.dormant) pts -= 1.0;
+  pts += bleed * 0.65;
+
+  const FX_WEIGHT = {
+    none: 0,
+    bc_draw: n * 1.35,
+    bc_heal: n * 0.35,
+    bc_drain: n * 0.85,
+    bc_armor: n * 0.35,
+    bc_corpses: n * 0.45,
+    bc_jade: 1.8,
+    bc_buff_all: n * 1.6,
+    eot_dmg: n * 0.85,
+    sp_dmg: n * 0.68,
+    sp_aoe: n * 1.15,
+    sp_destroy: 4.0,
+    sp_draw: n * 1.4,
+    sp_armor: n * 0.38 + 1.3,
+    sp_heal_draw: n * 0.35 + 2.6
+  };
+  pts += FX_WEIGHT[fx] || 0;
+
+  const recommendedCost = Math.max(0, Math.min(10, Math.round(pts)));
+  const overBudget = pts - (cost + 1.25);
+  const verdict = overBudget <= 0 ? 'fair' : overBudget <= 2.2 ? 'strong' : 'op';
+  const totalKwCount = kws.filter(k => k !== 'bleed').length + (spec.magnetic ? 1 : 0) + (spec.frenzy ? 1 : 0) + (spec.outcast ? 1 : 0);
+  return { powerPts: Number(pts.toFixed(1)), recommendedCost, overBudget: Number(overBudget.toFixed(1)), verdict, totalKwCount };
+}
+
+export const BALANCE_PATCH_NOTES_V131 = [
+  {
+    group: '⬆️ 상향 (BUFF · 약세 직업 구제)',
+    color: '#52e698',
+    items: [
+      '흑마법사 (승률 25~32% → 44~52%): [공허 방랑자] 1/3→2/3, [화염 임프] 3/2 자해3→3/3 자해1, [죽음의 고리] 1딜→2딜, [임프 두목] 2/4→3/5, [지옥불길] 4코→3코, [영혼 착취] 5코 회복3→4코 회복6, [자락서스] 9코 6/6→8코 7/7',
+      '사냥꾼 (승률 37% → 50%): [회색 늑대] 1/1→2/1, [길고양이] 1/1→2/1, [속사] 3딜→4딜, [독수리뿔 장궁] 3/2→3/3, [사냥개 조련사] 4/3→4/4, [사바나 사자] 6/5→6/6, [왕 크루쉬] 9코→8코',
+      '사제 (승률 37% → 50~54%): [북녘골 성직자] 1/3→2/3, [어둠의 권능: 죽음] 3코→2코, [어둠의 이교도] 3/4→3/5, [신성한 폭발] 2딜/2회복→3딜/3회복, [예언자 벨렌] 7코 7/7→6코 6/7',
+      '마법사 & 드루이드: [서리 정령] 3/6→4/6, [눈보라] 6코→5코 / [발톱의 드루이드] 4/6→5/6, [지식의 고대정령] 7코 5/5→6코 5/6'
+    ]
+  },
+  {
+    group: '⬇️ 하향 & 조정 (NERF / TUNE · 과강세 완화)',
+    color: '#ff6d6d',
+    items: [
+      '죽음의 기사 (승률 72.5% → 46~51%): [시체 운반꾼] 1/3→1/2, [심장 강타·뼈분쇄기·패치워크] 무료 출혈 제거, [역병의 일격] 3딜→2딜, [강령 장의사] 2/3→2/2, [네루비안 장로] 3/3→3/2, [서리몰락 남작] 2/3→2/2, [선혈 흡혈귀] 4/4(+2/+2)→3/4(+2/+1), [영혼 포식 구울] 4/5→4/4, [서리고룡의 격노] 7코→8코, [군주 매로우가르] 5/6→4/5',
+      '악마사냥꾼 (승률 60% → 50%): [지옥불 탄막] 1코→2코, [어둠날개 수호자] 2/2→1/2',
+      '신화 초고속 주문 미세조정: [신화: 창세의 별빛 원천] 0코→1코, [대격변 신화: 영겁의 마력 특이점] 1코→2코 (강력한 위상은 그대로 유지!)'
+    ]
+  },
+  {
+    group: '⚖️ 시스템 밸런스 & 신규 엔드게임 보스',
+    color: '#63f0ff',
+    items: [
+      '🛠 커스텀 카드 제작기 [⚖️ 공정 밸런스 모드] 기본 탑재! 실시간 파워 버짓 & 권장 마나 계산 (원하면 [🔓 샌드박스 무제한 모드] 체크해 기존처럼 0코 30/30 신 카드 제작 가능)',
+      '🪞 제4 대격변 초월 보스 [거울 차원 보스: 미러 아콘 Ω] 추가! 플레이어의 커스텀·신화 덱을 100% 그대로 복제해 맞대결!',
+      '📊 440판 대칭 시뮬레이션(플래티넘 AI) 기준 전 11직업 승률 RMSE 5.28% 달성 (이상적 균형 오차권 진입!)'
+    ]
   }
 ];
 

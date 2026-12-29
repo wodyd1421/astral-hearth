@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v13.0.0 CATACLYSM: SHATTERED COSMOS — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1300';
+// ASTRAL HEARTH PWA Service Worker (v13.1.0 GRAND BALANCE & MIRROR ARCHON — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1310';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1300',
-  './src/main.js?v=1300',
+  './styles/hearth.css?v=1310',
+  './src/main.js?v=1310',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',
   './src/ui/CataclysmUI.js',

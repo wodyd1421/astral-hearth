@@ -177,13 +177,13 @@ export const CARDS = {
     effect: { type: 'damage', amount: 6 }
   },
   m_water_elem: {
-    id: 'm_water_elem', name: '서리 정령', classId: 'mage', type: 'minion', rarity: 'common', cost: 4, atk: 3, hp: 6,
+    id: 'm_water_elem', name: '서리 정령', classId: 'mage', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 6,
     art: './assets/art/boss_empress.jpg',
     desc: '이 하수인에게 피해를 입은 대상을 <b>빙결</b>시킵니다.',
     freezeOnDamage: true
   },
   m_blizzard: {
-    id: 'm_blizzard', name: '눈보라', classId: 'mage', type: 'spell', rarity: 'rare', cost: 6,
+    id: 'm_blizzard', name: '눈보라', classId: 'mage', type: 'spell', rarity: 'rare', cost: 5,
     art: './assets/art/boss_empress.jpg',
     desc: '모든 적 하수인에게 피해를 $3 주고 <b>빙결</b>시킵니다.',
     effect: { type: 'aoe_enemies', amount: 3, freeze: true }

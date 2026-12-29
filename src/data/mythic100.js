@@ -363,7 +363,7 @@ for (const [clsId, cfg] of Object.entries(CLASS_MYTHIC_CONFIG)) {
 const NEUTRAL_MYTHICS = [
   {
     id: 'myt_n01', name: '신화: 창세의 별빛 원천 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 0, art: A.celestialAura,
+    cost: 1, art: A.celestialAura,
     effect: { type: 'draw_discount', amount: 3, discount: 2 },
     finale: { gainArmor: 8 },
     desc: '카드 3장 드로우 (뽑은 카드 비용 -2)! 🎵 <b>피날레:</b> 방어도 +8!',

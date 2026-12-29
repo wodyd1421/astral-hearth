@@ -79,7 +79,7 @@ const LIST = [
   S('dh_twin_slice', '이중 베기', 'common', 0, 'glaive', '이번 턴에 내 영웅에게 공격력 +1을 부여합니다. <b>추방자:</b> 공격력 +1 & 카드 1장 드로우!', { type: 'temp_hero_atk', amount: 1 }, { outcast: { heroAtk: 1, draw: 1 } }),
   S('dh_crimson_sigil', '진홍빛 인장', 'common', 1, 'void', '카드를 1장 뽑습니다. <b>추방자:</b> 비용 (0)으로 사용!', { type: 'draw', amount: 1 }, { outcast: { costReduce: 1 } }),
   M('dh_battlefiend', '전투마귀', 'common', 1, 2, 2, 'dkWlk', '악마. <b>함성:</b> 이번 턴 영웅 공격력 +1. <b>추방자:</b> +1/+1 획득!', { tribe: 'demon', battlecry: { type: 'temp_hero_atk', amount: 1 }, outcast: { bonusAtk: 1, bonusHp: 1 } }),
-  S('dh_fel_barrage', '지옥불 탄막', 'common', 1, 'fire', '<b>교환성</b>. 무작위 적에게 피해 $2를 2회 줍니다.', { type: 'arcane_missiles', count: 2, dmg: 2 }, { tradeable: true }),
+  S('dh_fel_barrage', '지옥불 탄막', 'common', 2, 'fire', '<b>교환성</b>. 무작위 적에게 피해 $2를 2회 줍니다.', { type: 'arcane_missiles', count: 2, dmg: 2 }, { tradeable: true }),
   M('dh_crimson_runner', '진홍빛 추적자', 'common', 1, 2, 1, 'kagura', '<b>속공</b>. <b>추방자:</b> <b>천상의 보호막</b> 획득 & 카드 1장 드로우!', { keywords: ['rush'], outcast: { draw: 1, bonusHp: 1 } }),
   S('dh_mana_burn', '마력 태우기', 'rare', 1, 'void', '<b class="kw-crit">치명</b>. 대상에게 피해 $2. <b>추방자:</b> 피해 +1 & 영웅 생명력 2 회복!', { type: 'damage', amount: 2 }, { needsTarget: true, targetFilter: 'any', keywords: ['critical'], outcast: { bonusDmg: 1, healHero: 2 } }),
   S('dh_quest_outcast', '📜 지옥불의 서약', 'legendary', 1, 'starfall', '<b>전설 퀘스트 (시작 손패!)</b> <b>추방자</b> 또는 공격 카드를 5회 사용 → 보상: 5코 7/6 [최종 추방자 일리아나 Ω]!', { type: 'start_quest', trigger: 'outcast', goal: 5, rewardId: 'qr_demonhunter', label: '추방자/공격 5회' }, { isQuest: true, isExpansion: true }),
@@ -89,7 +89,7 @@ const LIST = [
   S('dh_chaos_strike', '혼돈의 일격', 'common', 2, 'glaive', '이번 턴 내 영웅 공격력 +2 & 카드 1장 드로우. <b>추방자:</b> 공격력 +2 추가!', { type: 'dh_strike_draw', atk: 2, draw: 1 }, { outcast: { heroAtk: 2 } }),
   S('dh_spectral_sight', '영혼의 시야', 'common', 2, 'void', '카드를 1장 뽑습니다. <b>추방자:</b> 1장 더 뽑습니다!', { type: 'draw', amount: 1 }, { outcast: { draw: 1 } }),
   S('dh_immolation_aura', '제물의 오라', 'rare', 2, 'fire', '모든 적 하수인에게 피해 $2를 줍니다. <b>추방자:</b> 1 피해 추가!', { type: 'aoe_enemies', amount: 2 }, { outcast: { aoe: 1 } }),
-  M('dh_umbral_wing', '어둠날개 수호자', 'common', 2, 2, 2, 'ignis', '악마. <b>함성:</b> 1/1 <b>속공</b> 일리다리 신병 2마리 소환!', { tribe: 'demon', battlecry: { type: 'summon_multiple', tokenId: 'tok_illidari_rush', count: 2 } }),
+  M('dh_umbral_wing', '어둠날개 수호자', 'common', 2, 1, 2, 'ignis', '악마. <b>함성:</b> 1/1 <b>속공</b> 일리다리 신병 2마리 소환!', { tribe: 'demon', battlecry: { type: 'summon_multiple', tokenId: 'tok_illidari_rush', count: 2 } }),
   W('dh_felblade_mini', '지옥불 단검', 'rare', 2, 2, 2, 'glaive', '<b class="kw-bleed">출혈 1</b>. <b>추방자:</b> 공격력 +1 & <b class="kw-crit">치명</b> 부여!', { bleed: 1, outcast: { bonusAtk: 1, grantCrit: true } }),
   M('dh_soul_shear', '영혼 수확자 시아', 'rare', 2, 2, 3, 'kagura', '<b>생명력 흡수</b>, <b>✨ 마법폭주:</b> 영웅 공격력 +2!', { keywords: ['lifesteal', 'spellburst'], spellburst: { type: 'hero_atk', amount: 2 } }),
   {

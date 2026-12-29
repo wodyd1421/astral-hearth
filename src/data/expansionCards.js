@@ -325,13 +325,13 @@ export const EXPANSION_CARDS = {
 
   // ==================== CLASS 5: HUNTER (BEASTS + TRAPS + FACE BURST) ====================
   h_timber_wolf: {
-    id: 'h_timber_wolf', name: '회색 늑대', classId: 'hunter', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 1, tribe: 'beast',
+    id: 'h_timber_wolf', name: '회색 늑대', classId: 'hunter', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 1, tribe: 'beast',
     art: './assets/art/char_kagura.jpg',
     desc: '야수. <b>전투의 함성:</b> 내 다른 모든 야수에게 공격력 +1 부여.',
     battlecry: { type: 'buff_tribe', tribe: 'beast', atk: 1, hp: 0 }
   },
   h_alleycat: {
-    id: 'h_alleycat', name: '길고양이', classId: 'hunter', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 1, tribe: 'beast',
+    id: 'h_alleycat', name: '길고양이', classId: 'hunter', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 1, tribe: 'beast',
     art: './assets/art/char_vesper.jpg',
     desc: '야수. <b>전투의 함성:</b> 1/1 야수 1마리를 추가로 소환합니다.',
     battlecry: { type: 'summon_multiple', tokenId: 'tok_hound', count: 1 }
@@ -352,8 +352,8 @@ export const EXPANSION_CARDS = {
     id: 'h_quick_shot', name: '속사', classId: 'hunter', type: 'spell', rarity: 'common', cost: 2,
     needsTarget: true, targetFilter: 'any',
     art: './assets/art/card_axe.jpg',
-    desc: '대상에게 피해를 $3 줍니다. 내 손이 비어있으면 카드를 1장 뽑습니다.',
-    effect: { type: 'quick_shot', amount: 3 }
+    desc: '대상에게 피해를 $4 줍니다. 내 손이 비어있으면 카드를 1장 뽑습니다.',
+    effect: { type: 'quick_shot', amount: 4 }
   },
   h_animal_companion: {
     id: 'h_animal_companion', name: '야생의 벗', classId: 'hunter', type: 'spell', rarity: 'common', cost: 3,
@@ -369,9 +369,9 @@ export const EXPANSION_CARDS = {
     effect: { type: 'kill_command', amount: 3, beastAmount: 5 }
   },
   h_eaglehorn_bow: {
-    id: 'h_eaglehorn_bow', name: '독수리뿔 장궁', classId: 'hunter', type: 'weapon', rarity: 'rare', cost: 3, atk: 3, dur: 2,
+    id: 'h_eaglehorn_bow', name: '독수리뿔 장궁', classId: 'hunter', type: 'weapon', rarity: 'rare', cost: 3, atk: 3, dur: 3,
     art: './assets/art/lc_astral_edge.jpg',
-    desc: '강력한 사냥꾼의 3/2 장궁입니다.'
+    desc: '강력한 사냥꾼의 3/3 장궁입니다.'
   },
   h_unleash_hounds: {
     id: 'h_unleash_hounds', name: '개들을 풀어라', classId: 'hunter', type: 'spell', rarity: 'common', cost: 3, isExpansion: true,
@@ -380,19 +380,19 @@ export const EXPANSION_CARDS = {
     effect: { type: 'unleash_hounds' }
   },
   h_houndmaster: {
-    id: 'h_houndmaster', name: '사냥개 조련사', classId: 'hunter', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 3,
+    id: 'h_houndmaster', name: '사냥개 조련사', classId: 'hunter', type: 'minion', rarity: 'common', cost: 4, atk: 4, hp: 4,
     art: './assets/art/char_kael.jpg',
     desc: '<b>전투의 함성:</b> 무작위 아군 야수에게 +2/+2와 <b>도발</b>을 부여합니다.',
     battlecry: { type: 'buff_random_beast', atk: 2, hp: 2, taunt: true }
   },
   h_highmane: {
-    id: 'h_highmane', name: '사바나 사자', classId: 'hunter', type: 'minion', rarity: 'rare', cost: 6, atk: 6, hp: 5, tribe: 'beast',
+    id: 'h_highmane', name: '사바나 사자', classId: 'hunter', type: 'minion', rarity: 'rare', cost: 6, atk: 6, hp: 6, tribe: 'beast',
     art: './assets/art/card_dragon.jpg',
     desc: '야수. <b>죽음의 메아리:</b> 2/2 하이에나를 2마리 소환합니다.',
     deathrattle: { type: 'summon_multiple', tokenId: 'tok_hyena', count: 2 }
   },
   h_king_krush: {
-    id: 'h_king_krush', name: '왕 크루쉬', classId: 'hunter', type: 'minion', rarity: 'legendary', cost: 9, atk: 8, hp: 8, tribe: 'beast', isExpansion: true,
+    id: 'h_king_krush', name: '왕 크루쉬', classId: 'hunter', type: 'minion', rarity: 'legendary', cost: 8, atk: 8, hp: 8, tribe: 'beast', isExpansion: true,
     keywords: ['charge'],
     art: './assets/art/card_dragon.jpg',
     desc: '야수. <b>돌진</b>. 전장을 짓밟는 8/8 야수 군주!',
@@ -400,7 +400,7 @@ export const EXPANSION_CARDS = {
 
   // ==================== CLASS 6: PRIEST (HEAL + SHADOW REMOVAL + MIND CONTROL + VELEN) ====================
   pr_northshire: {
-    id: 'pr_northshire', name: '북녘골 성직자', classId: 'priest', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 3,
+    id: 'pr_northshire', name: '북녘골 성직자', classId: 'priest', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 3,
     art: './assets/art/char_lunaria.jpg',
     desc: '<b>전투의 함성:</b> 내 영웅 생명력을 2 회복하고 카드를 1장 뽑습니다.',
     battlecry: { type: 'heal_and_draw', heal: 2, draw: 1 }
@@ -420,7 +420,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'destroy' }
   },
   pr_sw_death: {
-    id: 'pr_sw_death', name: '어둠의 권능: 죽음', classId: 'priest', type: 'spell', rarity: 'common', cost: 3,
+    id: 'pr_sw_death', name: '어둠의 권능: 죽음', classId: 'priest', type: 'spell', rarity: 'common', cost: 2,
     needsTarget: true, targetFilter: 'enemy_minion_atk_ge5',
     art: './assets/art/lc_void_eclipse.jpg',
     desc: '공격력이 5 이상인 적 하수인을 즉시 처치합니다.',
@@ -433,7 +433,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'enemy_hero_spell_dmg', amount: 5 }
   },
   pr_dark_cultist: {
-    id: 'pr_dark_cultist', name: '어둠의 이교도', classId: 'priest', type: 'minion', rarity: 'common', cost: 3, atk: 3, hp: 4,
+    id: 'pr_dark_cultist', name: '어둠의 이교도', classId: 'priest', type: 'minion', rarity: 'common', cost: 3, atk: 3, hp: 5,
     art: './assets/art/boss_conductor.jpg',
     desc: '<b>죽음의 메아리:</b> 무작위 아군 하수인에게 생명력 +3 부여.',
     deathrattle: { type: 'buff_random_ally', atk: 0, hp: 3 }
@@ -441,8 +441,8 @@ export const EXPANSION_CARDS = {
   pr_holy_nova: {
     id: 'pr_holy_nova', name: '신성한 폭발', classId: 'priest', type: 'spell', rarity: 'common', cost: 4,
     art: './assets/art/lc_star_symphony.jpg',
-    desc: '모든 적 하수인에게 피해를 $2 주고 모든 아군 생명력을 2 회복합니다.',
-    effect: { type: 'holy_nova', dmg: 2, heal: 2 }
+    desc: '모든 적 하수인에게 피해를 $3 주고 모든 아군 생명력을 3 회복합니다.',
+    effect: { type: 'holy_nova', dmg: 3, heal: 3 }
   },
   pr_dragonfire: {
     id: 'pr_dragonfire', name: '용숨결 물약', classId: 'priest', type: 'spell', rarity: 'epic', cost: 6, isExpansion: true,
@@ -465,7 +465,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'mind_control' }
   },
   pr_velen: {
-    id: 'pr_velen', name: '예언자 벨렌', classId: 'priest', type: 'minion', rarity: 'legendary', cost: 7, atk: 7, hp: 7, isExpansion: true,
+    id: 'pr_velen', name: '예언자 벨렌', classId: 'priest', type: 'minion', rarity: 'legendary', cost: 6, atk: 6, hp: 7, isExpansion: true,
     art: './assets/art/char_lunaria.jpg',
     desc: '<b>주문 공격력 +3</b>. <b>전투의 함성:</b> 내 영웅의 생명력을 6 회복합니다.',
     spellDamage: 3,
@@ -474,23 +474,23 @@ export const EXPANSION_CARDS = {
 
   // ==================== CLASS 7: WARLOCK (DEMONS + SELF-DMG + BOARD CLEARS + GIANTS) ====================
   wl_voidwalker: {
-    id: 'wl_voidwalker', name: '공허 방랑자', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 3, tribe: 'demon',
+    id: 'wl_voidwalker', name: '공허 방랑자', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 3, tribe: 'demon',
     keywords: ['taunt'],
     art: './assets/art/boss_archon.jpg',
     desc: '악마. <b>도발</b>'
   },
   wl_flame_imp: {
-    id: 'wl_flame_imp', name: '화염 임프', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 3, hp: 2, tribe: 'demon',
+    id: 'wl_flame_imp', name: '화염 임프', classId: 'warlock', type: 'minion', rarity: 'common', cost: 1, atk: 3, hp: 3, tribe: 'demon',
     art: './assets/art/card_fireball.jpg',
-    desc: '악마. <b>전투의 함성:</b> 내 영웅에게 피해를 3 줍니다.',
-    battlecry: { type: 'dmg_own_hero', amount: 3 }
+    desc: '악마. <b>전투의 함성:</b> 내 영웅에게 피해를 1 줍니다.',
+    battlecry: { type: 'dmg_own_hero', amount: 1 }
   },
   wl_mortal_coil: {
     id: 'wl_mortal_coil', name: '죽음의 고리 (흑마)', classId: 'warlock', type: 'spell', rarity: 'common', cost: 1,
     needsTarget: true, targetFilter: 'enemy_minion',
     art: './assets/art/lc_void_eclipse.jpg',
-    desc: '적 하수인에게 피해를 $1 줍니다. 이 피해로 처치하면 카드를 1장 뽑습니다.',
-    effect: { type: 'mortal_coil', amount: 1 }
+    desc: '적 하수인에게 피해를 $2 줍니다. 이 피해로 처치하면 카드를 1장 뽑습니다.',
+    effect: { type: 'mortal_coil', amount: 2 }
   },
   wl_darkbomb: {
     id: 'wl_darkbomb', name: '어둠의 폭탄', classId: 'warlock', type: 'spell', rarity: 'common', cost: 2,
@@ -506,13 +506,13 @@ export const EXPANSION_CARDS = {
     effect: { type: 'defile', amount: 1 }
   },
   wl_imp_gang: {
-    id: 'wl_imp_gang', name: '임프 두목', classId: 'warlock', type: 'minion', rarity: 'common', cost: 3, atk: 2, hp: 4, tribe: 'demon',
+    id: 'wl_imp_gang', name: '임프 두목', classId: 'warlock', type: 'minion', rarity: 'common', cost: 3, atk: 3, hp: 5, tribe: 'demon',
     art: './assets/art/char_ignis.jpg',
     desc: '악마. <b>죽음의 메아리:</b> 1/1 공허 임프를 2마리 소환합니다.',
     deathrattle: { type: 'summon_multiple', tokenId: 'tok_imp', count: 2 }
   },
   wl_hellfire: {
-    id: 'wl_hellfire', name: '지옥불길', classId: 'warlock', type: 'spell', rarity: 'common', cost: 4,
+    id: 'wl_hellfire', name: '지옥불길', classId: 'warlock', type: 'spell', rarity: 'common', cost: 3,
     art: './assets/art/card_fireball.jpg',
     desc: '모든 캐릭터(양쪽 영웅 포함)에게 피해를 $3 줍니다!',
     effect: { type: 'hellfire', amount: 3 }
@@ -525,11 +525,11 @@ export const EXPANSION_CARDS = {
     battlecry: { type: 'discard_random', count: 1 }
   },
   wl_siphon_soul: {
-    id: 'wl_siphon_soul', name: '영혼 착취', classId: 'warlock', type: 'spell', rarity: 'rare', cost: 5,
+    id: 'wl_siphon_soul', name: '영혼 착취', classId: 'warlock', type: 'spell', rarity: 'rare', cost: 4,
     needsTarget: true, targetFilter: 'enemy_minion',
     art: './assets/art/lc_void_eclipse.jpg',
-    desc: '적 하수인을 처치하고 내 영웅의 생명력을 3 회복합니다.',
-    effect: { type: 'destroy_and_heal', heal: 3 }
+    desc: '적 하수인을 처치하고 내 영웅의 생명력을 6 회복합니다.',
+    effect: { type: 'destroy_and_heal', heal: 6 }
   },
   wl_twisting_nether: {
     id: 'wl_twisting_nether', name: '뒤틀린 황천', classId: 'warlock', type: 'spell', rarity: 'epic', cost: 8, isExpansion: true,
@@ -538,7 +538,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'destroy_all_minions' }
   },
   wl_jaraxxus: {
-    id: 'wl_jaraxxus', name: '군주 자락서스', classId: 'warlock', type: 'minion', rarity: 'legendary', cost: 9, atk: 6, hp: 6, tribe: 'demon', isExpansion: true,
+    id: 'wl_jaraxxus', name: '군주 자락서스', classId: 'warlock', type: 'minion', rarity: 'legendary', cost: 8, atk: 7, hp: 7, tribe: 'demon', isExpansion: true,
     keywords: ['lifesteal'],
     art: './assets/art/char_ignis.jpg',
     desc: '악마. <b>생명력 흡수</b>. <b>전투의 함성:</b> 3/5 피의 격노 무기를 장착하고 방어도 +5!',
@@ -591,7 +591,7 @@ export const EXPANSION_CARDS = {
     effect: { type: 'swipe', main: 4, splash: 1 }
   },
   d_druid_claw: {
-    id: 'd_druid_claw', name: '발톱의 드루이드', classId: 'druid', type: 'minion', rarity: 'common', cost: 5, atk: 4, hp: 6, tribe: 'beast',
+    id: 'd_druid_claw', name: '발톱의 드루이드', classId: 'druid', type: 'minion', rarity: 'common', cost: 5, atk: 5, hp: 6, tribe: 'beast',
     keywords: ['taunt'],
     art: './assets/art/char_vesper.jpg',
     desc: '야수. <b>도발</b>'
@@ -604,7 +604,7 @@ export const EXPANSION_CARDS = {
     battlecry: { type: 'summon_jade' }
   },
   d_ancient_lore: {
-    id: 'd_ancient_lore', name: '지식의 고대정령', classId: 'druid', type: 'minion', rarity: 'epic', cost: 7, atk: 5, hp: 5,
+    id: 'd_ancient_lore', name: '지식의 고대정령', classId: 'druid', type: 'minion', rarity: 'epic', cost: 6, atk: 5, hp: 6,
     art: './assets/art/char_lunaria.jpg',
     desc: '<b>전투의 함성:</b> 카드를 2장 뽑고 내 영웅 생명력을 4 회복합니다.',
     battlecry: { type: 'heal_and_draw', heal: 4, draw: 2 }

@@ -39,6 +39,7 @@ import {
 } from './ModesUI.js';
 import { ensureTwistProfile, recordTwistResult } from '../data/twistSystem.js';
 import {
+  CATACLYSM_BOSSES, evaluateCustomCardBalance, BALANCE_PATCH_NOTES_V131,
   ensureCataclysmProfile, getAnomalyById, getTalentBonuses,
   recordCataclysmBossResult, recordSurvivalWaveResult, applyMatchToCataclysm,
   canFreeSpinWheel, BOUNTY_POOL
@@ -96,6 +97,8 @@ export class TavernHubUI {
     this.spireDeckMode = 'starter';
     this.cataclysmTab = 'bosses';
     this.survivalClass = validClass(this.selectedClass);
+    this.forgeFairMode = true;
+    this.patchNotesOpen = false;
     this.p1LocalDeck = null;
     this.p2LocalDeck = null;
   }
@@ -598,6 +601,8 @@ export class TavernHubUI {
     const curDeckSlots = this.profile.deckSlots?.[this.selectedClass];
     const curSlotIdx = Math.max(0, Math.min(4, this.profile.activeDeckSlot?.[this.selectedClass] || 0));
     const curDeckName = curDeckSlots?.[curSlotIdx]?.name || '기본 덱';
+    const curDeckCards = curDeckSlots?.[curSlotIdx]?.cards || [];
+    const curDeckCustomCnt = curDeckCards.filter(id => CARDS[id]?.isCustomForged).length;
     const selOppObj = this.selectedOpponent === 'ranked_auto'
       ? { label: `⚔ ELO 자동 매칭`, elo: nearestPool.elo }
       : (FIXED_OPPONENTS.find(o => o.id === this.selectedOpponent && o.diff === this.selectedDiff) || FIXED_OPPONENTS[0]);
@@ -607,7 +612,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v13.0.0 CATACLYSM: SHATTERED COSMOS · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v13.1.0 GRAND BALANCE & MIRROR ARCHON · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -628,6 +633,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.1.0 11직업 대밸런스 패치 노트 & 공정 제작기 안내">⚖️ 패치노트 v13.1</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm" id="btn-go-forge">🛠 제작 V3</button>
@@ -641,7 +647,7 @@ export class TavernHubUI {
         <div class="modes-strip-wrap">
           <button type="button" class="strip-nav-btn left" id="btn-modes-left" title="왼쪽으로 스크롤">‹</button>
           <div class="modes-strip">
-            <button class="tavern-chip mode-cataclysm gold ${catNotify ? 'pulse-glow' : ''}" id="btn-go-cataclysm">🌋 대격변 허브 (${catProf.clearedBosses.length}/3 · W${catProf.survivalBestWave}${activeAnom ? ` · ${activeAnom.icon}이상현상` : ''}${catNotify ? ' !' : ''})</button>
+            <button class="tavern-chip mode-cataclysm gold ${catNotify ? 'pulse-glow' : ''}" id="btn-go-cataclysm">🌋 대격변 허브 (${catProf.clearedBosses.length}/${CATACLYSM_BOSSES.length} · W${catProf.survivalBestWave}${activeAnom ? ` · ${activeAnom.icon}이상현상` : ''}${catNotify ? ' !' : ''})</button>
             <button class="tavern-chip mode-twist gold" id="btn-go-twist">🌌 아스트랄 트위스트 (${twistProf.clearedFormats.length}/4)</button>
             <button class="tavern-chip mode-bg gold" id="btn-go-bg">♟️ 선술집 전장 (MMR ${bgp.mmr})</button>
             <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
@@ -733,7 +739,7 @@ export class TavernHubUI {
               compact: true
             })}
             <div class="lobby-matchup-bar">
-              <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em></span>
+              <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em> ${curDeckCustomCnt > 0 ? `<span class="deck-fair-pill sandbox">🛠 커스텀 ${curDeckCustomCnt}장</span>` : '<span class="deck-fair-pill fair">⚖️ 정규 덱</span>'}</span>
               <span class="lmb-vs">VS</span>
               <span class="lmb-opp"><b>${selOppObj.label}</b> <small>(${selOppObj.elo} ELO)</small></span>
               ${deckCount < 30 ? '<button type="button" class="tavern-chip sm gold" id="btn-lobby-fix-deck">덱 편집</button>' : ''}
@@ -743,6 +749,24 @@ export class TavernHubUI {
             </div>
           </div>
         </div>
+        ${this.patchNotesOpen ? `
+          <div class="hs-modal-backdrop" id="patch-notes-backdrop">
+            <div class="patch-notes-modal">
+              <div class="pn-head">
+                <h2>⚖️ v13.1.0 대밸런스 패치 노트 (GRAND BALANCE)</h2>
+                <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
+              </div>
+              <div class="pn-body">
+                ${BALANCE_PATCH_NOTES_V131.map(sec => `
+                  <div class="pn-section" style="--pn-col:${sec.color}">
+                    <h3>${sec.group}</h3>
+                    <ul>${sec.items.map(it => `<li>${it}</li>`).join('')}</ul>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        ` : ''}
       </div>
     `;
 
@@ -816,6 +840,11 @@ export class TavernHubUI {
       this.openDeckEditorFor(this.selectedClass, curSlotIdx, 'lobby');
     });
     this.root.querySelector('#btn-go-quests').addEventListener('click', () => { this.audio.play('card_draw'); this.open('quests'); });
+    this.root.querySelector('#btn-go-patchnotes')?.addEventListener('click', () => { this.patchNotesOpen = true; this.audio.play('card_draw'); this.render(); });
+    this.root.querySelector('#btn-close-patchnotes')?.addEventListener('click', () => { this.patchNotesOpen = false; this.audio.play('card_draw'); this.render(); });
+    this.root.querySelector('#patch-notes-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target.id === 'patch-notes-backdrop') { this.patchNotesOpen = false; this.render(); }
+    });
     this.root.querySelector('#btn-go-glossary').addEventListener('click', () => { this.audio.play('card_draw'); openGlossaryModal(); });
     this.root.querySelector('#btn-go-pass').addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = false; this.open('seasonpass'); });
     this.root.querySelector('#btn-go-backup')?.addEventListener('click', () => { this.audio.play('card_draw'); this.scrollToBackup = true; this.open('seasonpass'); });
@@ -1860,6 +1889,13 @@ export class TavernHubUI {
               </label>
               <label>효과 수치 N <input type="number" name="fxVal" min="1" max="20" value="3"></label>
             </div>
+            <div class="forge-balance-bar">
+              <label class="fbb-toggle">
+                <input type="checkbox" id="chk-forge-fair" ${this.forgeFairMode ? 'checked' : ''}>
+                <b>${this.forgeFairMode ? '⚖️ 공정 밸런스 모드 ON (권장 · 키워드 최대 3개 & 코스트 자동 보정)' : '🔓 샌드박스 무제한 모드 (0코 30/30 신 카드 자유 제작!)'}</b>
+              </label>
+              <div class="fbb-meter" id="forge-balance-meter">⚖️ 실시간 파워 버짓 계산 중…</div>
+            </div>
             <button type="submit" class="tavern-gold-btn lg">⚒ 카드 생성 & 내 컬렉션에 추가!</button>
             <div class="deck-code-bar" style="margin-top:8px">
               <input type="text" class="tavern-search-input" id="inp-forge-code" placeholder="AHC_... 공유 카드 코드 붙여넣기">
@@ -1888,7 +1924,42 @@ export class TavernHubUI {
     this.root.querySelector('#btn-forge-back').addEventListener('click', () => { this.forgeNotice = ''; this.open('lobby'); });
     this.root.querySelector('#btn-forge-art').addEventListener('click', () => { this.forgeNotice = ''; this.open('art'); });
 
-    this.root.querySelector('#forge-form').addEventListener('submit', (ev) => {
+    const forgeFormEl = this.root.querySelector('#forge-form');
+    const fairChk = this.root.querySelector('#chk-forge-fair');
+    const meterEl = this.root.querySelector('#forge-balance-meter');
+    const updateForgeMeter = () => {
+      if (!forgeFormEl || !meterEl) return;
+      const fd = new FormData(forgeFormEl);
+      const spec = {
+        type: String(fd.get('type') || 'minion'),
+        cost: Number(fd.get('cost')) || 0,
+        atk: Number(fd.get('atk')) || 0,
+        hp: Number(fd.get('hp')) || 1,
+        spellDamage: Number(fd.get('spellDamage')) || 0,
+        bleed: Number(fd.get('bleed')) || 0,
+        keywords: fd.getAll('kw').map(String),
+        tradeable: !!fd.get('tradeable'),
+        magnetic: !!fd.get('magnetic'),
+        frenzy: !!fd.get('frenzy'),
+        outcast: !!fd.get('outcast'),
+        dormant: !!fd.get('dormant'),
+        fx: String(fd.get('fx') || 'none'),
+        fxVal: Number(fd.get('fxVal')) || 1
+      };
+      const ev = evaluateCustomCardBalance(spec);
+      const lbl = ev.verdict === 'fair' ? '✅ 공정 밸런스' : ev.verdict === 'strong' ? '⚡ 약간 강함' : '🔥 오버파워(OP)';
+      meterEl.className = `fbb-meter v-${ev.verdict}`;
+      meterEl.textContent = `${lbl} · 파워 ${ev.powerPts}pt → 권장 비용 ${ev.recommendedCost}코 (설정 ${spec.cost}코 · 키워드 ${ev.totalKwCount}개)`;
+    };
+    fairChk?.addEventListener('change', () => {
+      this.forgeFairMode = fairChk.checked;
+      this.render();
+    });
+    forgeFormEl?.addEventListener('input', updateForgeMeter);
+    forgeFormEl?.addEventListener('change', updateForgeMeter);
+    updateForgeMeter();
+
+    forgeFormEl.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const name = String(fd.get('name') || '').trim();
@@ -1896,16 +1967,39 @@ export class TavernHubUI {
       const classId = String(fd.get('classId') || 'neutral');
       const type = String(fd.get('type') || 'minion');
       const rarity = String(fd.get('rarity') || 'legendary');
-      const cost = Math.max(0, Math.min(10, Number(fd.get('cost')) || 0));
-      const atk = Math.max(0, Math.min(30, Number(fd.get('atk')) || 1));
-      const hp = Math.max(1, Math.min(30, Number(fd.get('hp')) || 1));
-      const spellDamage = Math.max(0, Math.min(10, Number(fd.get('spellDamage')) || 0));
-      const bleed = Math.max(0, Math.min(5, Number(fd.get('bleed')) || 0));
-      const keywords = fd.getAll('kw').map(String);
+      let cost = Math.max(0, Math.min(10, Number(fd.get('cost')) || 0));
+      let atk = Math.max(0, Math.min(30, Number(fd.get('atk')) || 1));
+      let hp = Math.max(1, Math.min(30, Number(fd.get('hp')) || 1));
+      let spellDamage = Math.max(0, Math.min(10, Number(fd.get('spellDamage')) || 0));
+      let bleed = Math.max(0, Math.min(5, Number(fd.get('bleed')) || 0));
+      let keywords = fd.getAll('kw').map(String);
       const tradeable = fd.get('tradeable') === '1';
-      if (bleed > 0 && !keywords.includes('bleed')) keywords.push('bleed');
       const fx = String(fd.get('fx') || 'none');
-      const n = Math.max(1, Math.min(20, Number(fd.get('fxVal')) || 2));
+      let n = Math.max(1, Math.min(20, Number(fd.get('fxVal')) || 2));
+      let fairAdjustedNote = '';
+      if (this.forgeFairMode) {
+        if (keywords.length > 3) keywords = keywords.slice(0, 3);
+        const bal = evaluateCustomCardBalance({
+          type, cost, atk, hp, spellDamage, bleed, keywords, tradeable,
+          magnetic: !!fd.get('magnetic'), frenzy: !!fd.get('frenzy'), outcast: !!fd.get('outcast'), dormant: !!fd.get('dormant'),
+          fx, fxVal: n
+        });
+        if (bal.overBudget > 0) {
+          const oldCost = cost;
+          cost = Math.max(cost, bal.recommendedCost);
+          if (type === 'minion') {
+            atk = Math.min(atk, Math.max(1, cost * 2 + 1));
+            hp = Math.min(hp, Math.max(1, cost * 2 + 2));
+            spellDamage = Math.min(spellDamage, Math.max(1, Math.floor(cost / 2)));
+          } else if (type === 'weapon') {
+            atk = Math.min(atk, Math.max(1, cost + 2));
+          }
+          n = Math.min(n, Math.max(2, cost + 1));
+          bleed = Math.min(bleed, 3);
+          fairAdjustedNote = ` (⚖️ 공정 보정 적용: ${oldCost}코→${cost}코)`;
+        }
+      }
+      if (bleed > 0 && !keywords.includes('bleed')) keywords.push('bleed');
 
       const cardDef = {
         id: `custom_${Date.now()}_${Math.floor(Math.random() * 999)}`,
@@ -1994,7 +2088,7 @@ export class TavernHubUI {
       saveCustomCard(cardDef);
       this.profile.collection[cardDef.id] = getCardCap(cardDef);
       this.saveProfile();
-      this.forgeNotice = `✨ [${name}] 생성 완료! 이제 덱 편성에서 바로 넣거나 공유 코드로 친구에게 보낼 수 있어!`;
+      this.forgeNotice = `✨ [${name}] 생성 완료!${fairAdjustedNote} 이제 덱 편성에서 바로 넣거나 공유 코드로 친구에게 보낼 수 있어!`;
       this.audio.play('legendary');
       this.render();
     });

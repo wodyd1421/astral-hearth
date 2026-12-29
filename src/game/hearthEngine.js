@@ -774,6 +774,29 @@ export class HearthEngine {
             this.gainArmor('enemy', 35);
             boss.transformedHeroPower = { id: 'hp_cat_arc_2', name: '종말 심판 CATACLYSM', cost: 2, needsTarget: false, desc: '적 영웅 방어관통 피해 4 & 4/4 공허 기사 소환!', effect: { type: 'cat_archon_p2' } };
           }
+        } else if (this.raidConfig.id === 'cat_boss_mirror_archon') {
+          if (ph.phase === 2) {
+            this.gainArmor('enemy', 25);
+            const livePl = pl.board.filter(m => !m.isLocation && !m.dormantTurns);
+            if (livePl.length > 0 && boss.board.length < 7) {
+              const strongest = [...livePl].sort((a, b) => (b.atk + b.hp) - (a.atk + a.hp))[0];
+              const clone = { ...strongest, uid: nextUid('m'), summoningSick: !strongest.charge, rushTurnOnly: strongest.rush && !strongest.charge, attacksLeft: (strongest.charge || strongest.rush) ? (strongest.windfury ? 2 : 1) : 0, frozen: false };
+              boss.board.push(clone);
+              this.emit({ type: 'summon', side: 'enemy', minion: clone });
+              this.addHistory(`🪞 미러 아콘이 [${strongest.name}](${strongest.atk}/${strongest.hp})을(를) 완벽 복제!`);
+            }
+          } else if (ph.phase === 3) {
+            this.gainArmor('enemy', 25);
+            for (const m of pl.board) { if (!m.isLocation) this.silenceMinion(m); }
+            boss.transformedHeroPower = { id: 'hp_cat_mir_2', name: '절대 거울 투영', cost: 2, needsTarget: false, desc: '상대 손패 1장을 0코스트로 복사, 방어도 +6 & 적 영웅 피해 3!', effect: { type: 'cat_mirror_p2' } };
+          } else if (ph.phase === 4) {
+            this.gainArmor('enemy', 30);
+            this.voidField = { turnsLeft: 5, totalTurns: 5, absorbedHp: (this.voidField?.absorbedHp || 0) + 12, casterSide: 'enemy' };
+            for (let k = 0; k < 2 && pl.deck.length > 0 && boss.hand.length < 10; k++) {
+              const src = pl.deck[Math.floor(Math.random() * pl.deck.length)];
+              if (src && CARDS[src.id]) boss.hand.push(this.makeCardInstance(src.id, 0));
+            }
+          }
         }
       }
     }
@@ -3075,6 +3098,21 @@ export class HearthEngine {
       this.damageHero(this.otherSide(side), 4, side, '종말 관통', true);
       const vk = this.summonToken(side, 'tok_skeleton');
       if (vk) { vk.name = '공허 기사'; vk.atk = 4; vk.hp = 4; vk.maxHp = 4; vk.taunt = true; }
+    } else if (ef.type === 'cat_mirror_p1') {
+      const opp = this.players[this.otherSide(side)];
+      this.damageHero(opp.side, 2, side);
+      if (!this.isSearchSim && opp.hand.length > 0 && p.hand.length < 10) {
+        const pick = opp.hand[Math.floor(Math.random() * opp.hand.length)];
+        if (pick && CARDS[pick.id]) p.hand.push(this.makeCardInstance(pick.id, Math.max(0, (CARDS[pick.id].cost || 0) - 2)));
+      }
+    } else if (ef.type === 'cat_mirror_p2') {
+      const opp = this.players[this.otherSide(side)];
+      this.gainArmor(side, 6);
+      this.damageHero(opp.side, 3, side);
+      if (!this.isSearchSim && opp.hand.length > 0 && p.hand.length < 10) {
+        const pick = opp.hand[Math.floor(Math.random() * opp.hand.length)];
+        if (pick && CARDS[pick.id]) p.hand.push(this.makeCardInstance(pick.id, 0));
+      }
     }
 
     this.resolveDeaths();

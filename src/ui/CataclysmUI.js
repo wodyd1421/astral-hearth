@@ -54,7 +54,7 @@ export function renderCataclysmScreen(hub) {
               <div class="rc-img-wrap">
                 <img src="${customArt.resolveCardArt(boss.id, boss.portrait)}" alt="${boss.name}">
                 <span class="rc-hp">❤️ ${boss.hp} · 🛡 ${boss.armor} · ⚡+${boss.bonusMana + 2}마나</span>
-                ${cleared ? '<span class="rc-cleared">👑 초월 격파</span>' : '<span class="rc-cleared" style="background:rgba(255,66,184,0.85);">4-PHASE</span>'}
+                ${cleared ? '<span class="rc-cleared">👑 초월 격파</span>' : boss.isMirrorDeck ? '<span class="rc-cleared" style="background:rgba(30,175,215,0.92);">🪞 내 덱 복제</span>' : '<span class="rc-cleared" style="background:rgba(255,66,184,0.85);">4-PHASE</span>'}
               </div>
               <div class="rc-body">
                 <small class="rc-sub">${boss.subtitle}</small>
@@ -315,7 +315,7 @@ export function renderCataclysmScreen(hub) {
       </div>
 
       <div class="cat-tab-bar">
-        <button class="tavern-chip ${tab === 'bosses' ? 'gold' : ''}" data-cat-tab="bosses">🌋 4페이즈 초월 보스 (${cat.clearedBosses.length}/3)</button>
+        <button class="tavern-chip ${tab === 'bosses' ? 'gold' : ''}" data-cat-tab="bosses">🌋 4페이즈 초월 보스 (${cat.clearedBosses.length}/${CATACLYSM_BOSSES.length})</button>
         <button class="tavern-chip ${tab === 'survival' ? 'gold' : ''}" data-cat-tab="survival">⚔️ 10웨이브 생존 건틀렛 (최고 ${cat.survivalBestWave}/10)</button>
         <button class="tavern-chip ${tab === 'anomalies' ? 'gold' : ''}" data-cat-tab="anomalies">☄️ 이상 현상 12종 ${activeAnom ? `(${activeAnom.icon}ON)` : ''}</button>
         <button class="tavern-chip ${tab === 'talents' ? 'gold' : ''}" data-cat-tab="talents">⭐ 성좌 재능 트리 (${totalTalentLvs}/36)</button>
@@ -366,7 +366,8 @@ export function renderCataclysmScreen(hub) {
       raidConfig: boss,
       playerClass: hub.selectedClass,
       playerDeckIds: [...curDeck.cards],
-      enemyClass: boss.classId,
+      enemyClass: boss.isMirrorDeck ? hub.selectedClass : boss.classId,
+      enemyDeckIds: boss.isMirrorDeck ? [...curDeck.cards] : null,
       aiDifficulty: boss.aiDiff,
       anomalyId: cat.activeAnomaly || null,
       playerTalents: getTalentBonuses(hub.profile),

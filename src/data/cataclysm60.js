@@ -233,7 +233,7 @@ const NEUTRAL_CAT_CARDS = [
   },
   {
     id: 'cat_myt07', name: '대격변 신화: 영겁의 마력 특이점 ❖', classId: 'neutral', type: 'spell', rarity: 'mythic',
-    cost: 1, art: A.blackHole,
+    cost: 2, art: A.blackHole,
     effect: { type: 'draw_discount', amount: 3, discount: 3 },
     cataclysm: { gainMana: 2, armor: 10 },
     desc: '카드 3장 드로우 (뽑은 카드 비용 -3)! 🌋 <b>대격변:</b> 빈 마나 수정 +2 & 방어도 +10!',

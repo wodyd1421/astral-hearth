@@ -173,7 +173,7 @@ export const SEASON1_TOKENS = {
 export const SEASON1_CARDS = {
   // ==================== UPDATE 1 (v5.0): 10TH CLASS — DEATH KNIGHT (18 CARDS + HERO CARD) ====================
   dkc_body_bagger: {
-    id: 'dkc_body_bagger', name: '시체 운반꾼', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 3,
+    id: 'dkc_body_bagger', name: '시체 운반꾼', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 1, atk: 1, hp: 2,
     art: ART.dkHero, desc: '<b>전투의 함성:</b> 💀 <b>시체 +1</b>을 획득합니다.',
     battlecry: { type: 'gain_corpses', amount: 1 }
   },
@@ -185,35 +185,35 @@ export const SEASON1_CARDS = {
   },
   dkc_heart_strike: {
     id: 'dkc_heart_strike', name: '심장 강타', classId: 'deathknight', type: 'spell', rarity: 'common', cost: 1,
-    needsTarget: true, targetFilter: 'enemy_minion', bleed: 1, keywords: ['bleed'], art: ART.dkWar,
-    desc: '<b class="kw-bleed">출혈 1</b>. 적 하수인에게 피해 $2를 줍니다. 처치 시 💀 <b>시체 +1</b>.',
+    needsTarget: true, targetFilter: 'enemy_minion', art: ART.dkWar,
+    desc: '적 하수인에게 피해 $2를 줍니다. 처치 시 💀 <b>시체 +1</b>.',
     effect: { type: 'dk_heart_strike', amount: 2 }
   },
   dkc_bone_breaker: {
     id: 'dkc_bone_breaker', name: '뼈분쇄기', classId: 'deathknight', type: 'weapon', rarity: 'common', cost: 2, atk: 2, dur: 2,
-    bleed: 1, keywords: ['bleed'], art: ART.axe,
-    desc: '<b class="kw-bleed">출혈 1</b>. <b>전투의 함성:</b> 💀 <b>시체 +1</b>.',
+    art: ART.axe,
+    desc: '<b>전투의 함성:</b> 💀 <b>시체 +1</b>.',
     battlecry: { type: 'gain_corpses', amount: 1 }
   },
   dkc_plague_strike: {
     id: 'dkc_plague_strike', name: '역병의 일격', classId: 'deathknight', type: 'spell', rarity: 'common', cost: 3,
     needsTarget: true, targetFilter: 'enemy_minion', art: ART.dkDru,
-    desc: '적 하수인에게 피해 $3을 주고 2/2 속공 죽음기사를 소환합니다.',
-    effect: { type: 'dk_plague_strike', amount: 3 }
+    desc: '적 하수인에게 피해 $2를 주고 2/2 속공 죽음기사를 소환합니다.',
+    effect: { type: 'dk_plague_strike', amount: 2 }
   },
   dkc_necrotic_mortician: {
-    id: 'dkc_necrotic_mortician', name: '강령 장의사', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 2, atk: 2, hp: 3,
+    id: 'dkc_necrotic_mortician', name: '강령 장의사', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 2, atk: 2, hp: 2,
     keywords: ['reborn'], art: ART.dkHero,
     desc: '<b>환생</b>. <b>전투의 함성:</b> 💀 <b>시체 +1</b>.',
     battlecry: { type: 'gain_corpses', amount: 1 }
   },
   dkc_chillfallen_baron: {
-    id: 'dkc_chillfallen_baron', name: '서리몰락 남작', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 3, atk: 2, hp: 3,
+    id: 'dkc_chillfallen_baron', name: '서리몰락 남작', classId: 'deathknight', type: 'minion', rarity: 'common', cost: 3, atk: 2, hp: 2,
     art: ART.frozen, desc: '<b>함성 & 죽음의 메아리:</b> 카드를 1장 뽑습니다.',
     battlecry: { type: 'draw', amount: 1 }, deathrattle: { type: 'draw', amount: 1 }
   },
   dkc_nerubian_vizier: {
-    id: 'dkc_nerubian_vizier', name: '네루비안 장로', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 3, atk: 3, hp: 3,
+    id: 'dkc_nerubian_vizier', name: '네루비안 장로', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 3, atk: 3, hp: 2,
     keywords: ['reborn'], art: ART.void, desc: '<b>환생</b>. <b>함성:</b> 내 직업 카드 1장을 비용 -1로 발견!',
     battlecry: { type: 'discover_class', costReduce: 1 }
   },
@@ -223,41 +223,41 @@ export const SEASON1_CARDS = {
     effect: { type: 'corpse_aoe', corpseCost: 3, amount: 2, bonusAmount: 4 }
   },
   dkc_blood_vampire: {
-    id: 'dkc_blood_vampire', name: '선혈 흡혈귀', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 4, atk: 4, hp: 4,
+    id: 'dkc_blood_vampire', name: '선혈 흡혈귀', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 4, atk: 3, hp: 4,
     keywords: ['lifesteal'], bleed: 2, art: ART.dkWlk,
-    desc: '<b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 💀 시체 2 소모 시 +2/+2!',
-    battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 2, hp: 2 }
+    desc: '<b>생명력 흡수</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 💀 시체 2 소모 시 +2/+1!',
+    battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 2, hp: 1 }
   },
   dkc_death_strike: {
     id: 'dkc_death_strike', name: '죽음의 일격', classId: 'deathknight', type: 'spell', rarity: 'common', cost: 4,
     needsTarget: true, targetFilter: 'enemy_minion', keywords: ['critical'], art: ART.dkWar,
-    desc: '<b class="kw-crit">치명</b>. 적 하수인에게 피해 $5를 주고 내 영웅 생명력을 3 회복합니다.',
-    effect: { type: 'dk_death_strike', amount: 5, heal: 3 }
+    desc: '<b class="kw-crit">치명</b>. 적 하수인에게 피해 $4를 주고 내 영웅 생명력을 3 회복합니다.',
+    effect: { type: 'dk_death_strike', amount: 4, heal: 3 }
   },
   dkc_corpse_bride: {
-    id: 'dkc_corpse_bride', name: '유령 신부', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 5, atk: 4, hp: 4,
+    id: 'dkc_corpse_bride', name: '유령 신부', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 5, atk: 3, hp: 4,
     art: ART.empress, desc: '<b>함성:</b> 💀 시체를 최대 2개 소모해 2/2 속공 기사를 그 수만큼 소환!',
     battlecry: { type: 'corpse_summon_swarm', maxCorpses: 2, tokenId: 'tok_dk_risen_knight' }
   },
   dkc_gnome_muncher: {
-    id: 'dkc_gnome_muncher', name: '영혼 포식 구울', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 6, atk: 4, hp: 5,
+    id: 'dkc_gnome_muncher', name: '영혼 포식 구울', classId: 'deathknight', type: 'minion', rarity: 'rare', cost: 6, atk: 4, hp: 4,
     keywords: ['taunt', 'lifesteal', 'reborn'], art: ART.dkHero,
     desc: '<b>도발</b>, <b>생명력 흡수</b>, <b>환생</b>'
   },
   dkc_frostwyrm_fury: {
-    id: 'dkc_frostwyrm_fury', name: '서리고룡의 격노', classId: 'deathknight', type: 'spell', rarity: 'epic', cost: 7,
+    id: 'dkc_frostwyrm_fury', name: '서리고룡의 격노', classId: 'deathknight', type: 'spell', rarity: 'epic', cost: 8,
     keywords: ['critical'], art: ART.frozen,
     desc: '<b class="kw-crit">치명</b>. 적 영웅에게 피해 $4, 모든 적 하수인 <b>빙결</b>, 5/5 구울 소환!',
     effect: { type: 'dk_frostwyrm_fury', amount: 4 }
   },
   dkc_patchwerk: {
-    id: 'dkc_patchwerk', name: '패치워크', classId: 'deathknight', type: 'minion', rarity: 'legendary', cost: 7, atk: 4, hp: 6,
-    keywords: ['taunt'], bleed: 2, art: ART.dkWar,
-    desc: '<b>도발</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 무작위 적 하수인 1명을 즉시 처치합니다!',
+    id: 'dkc_patchwerk', name: '패치워크', classId: 'deathknight', type: 'minion', rarity: 'legendary', cost: 7, atk: 4, hp: 5,
+    keywords: ['taunt'], art: ART.dkWar,
+    desc: '<b>도발</b>. <b>함성:</b> 무작위 적 하수인 1명을 즉시 처치합니다!',
     battlecry: { type: 'destroy_random_enemy' }
   },
   dkc_marrowgar: {
-    id: 'dkc_marrowgar', name: '군주 매로우가르', classId: 'deathknight', type: 'minion', rarity: 'legendary', cost: 8, atk: 5, hp: 6,
+    id: 'dkc_marrowgar', name: '군주 매로우가르', classId: 'deathknight', type: 'minion', rarity: 'legendary', cost: 8, atk: 4, hp: 5,
     keywords: ['reborn', 'reflect'], art: ART.archon,
     desc: '<b>환생</b>, <b>반사</b>. <b>함성:</b> 💀 시체 3 소모 시 2/2 속공 기사 2마리 소환!',
     battlecry: { type: 'corpse_summon_swarm', maxCorpses: 2, tokenId: 'tok_dk_risen_knight' }
