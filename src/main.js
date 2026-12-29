@@ -24,7 +24,9 @@ async function boot() {
   boardUI = new BoardUI(root, engine, audio, {
     onExitToTavern: () => {
       const mode = lastMatchOpts?.matchMode;
-      if (['arena', 'dungeon', 'brawl', 'puzzle', 'local2p', 'spire', 'raid', 'tournament', 'twist'].includes(mode)) hubUI.open(mode);
+      if (mode === 'cataclysm_boss') { hubUI.cataclysmTab = 'bosses'; hubUI.open('cataclysm'); }
+      else if (mode === 'survival') { hubUI.cataclysmTab = 'survival'; hubUI.open('cataclysm'); }
+      else if (['arena', 'dungeon', 'brawl', 'puzzle', 'local2p', 'spire', 'raid', 'tournament', 'twist'].includes(mode)) hubUI.open(mode);
       else hubUI.open('lobby');
     },
     onRematch: () => {
@@ -36,11 +38,16 @@ async function boot() {
         else hubUI.open('arena');
         return;
       }
+      if (mode === 'survival') {
+        hubUI.cataclysmTab = 'survival';
+        hubUI.open('cataclysm');
+        return;
+      }
       if (mode === 'dungeon' || mode === 'spire' || mode === 'tournament') {
         hubUI.open(mode);
         return;
       }
-      if (['brawl', 'puzzle', 'local2p', 'raid', 'twist'].includes(mode)) {
+      if (['brawl', 'puzzle', 'local2p', 'raid', 'twist', 'cataclysm_boss'].includes(mode)) {
         boardUI.startMatch(lastMatchOpts);
         return;
       }

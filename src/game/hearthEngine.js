@@ -134,12 +134,14 @@ export class HearthEngine {
     this.voidField = null; // { turnsLeft, totalTurns, absorbedHp, casterSide }
     this.brawlRule = null;
     this.twistRule = null;
+    this.anomalyId = null;
+    this.playerTalents = null;
     this.raidConfig = null;
     this.raidPhase = 1;
     this.puzzleConfig = null;
     this.local2P = false;
     this._inOverkill = false;
-    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0, starshipsLaunched: 0, infusedTriggered: 0, overkillsTriggered: 0 };
+    this.matchStats = { crits: 0, bleeds: 0, hemoKills: 0, voidSummons: 0, heroTransforms: 0, spellsCast: 0, excaliburUsed: 0, heroDamageDealt: 0, excavates: 0, minisPlayed: 0, finales: 0, secretsTriggered: 0, starshipsLaunched: 0, infusedTriggered: 0, overkillsTriggered: 0, cataclysmsPlayed: 0, mythicsPlayed: 0 };
     this.history = [];
     this.replayFrames = [];
     this._activeDmgContext = null;
@@ -184,7 +186,7 @@ export class HearthEngine {
     const def = CARDS[cardId];
     if (!def) return null;
     const isMini = this.brawlRule === 'mini_board' && def.type === 'minion';
-    const isCritCarnival = this.brawlRule === 'crit_carnival';
+    const isCritCarnival = this.brawlRule === 'crit_carnival' || this.anomalyId === 'anom_crit_storm';
     const kws = [...(def.keywords || [])];
     if (isCritCarnival && !kws.includes('critical')) kws.push('critical');
     return {
@@ -239,9 +241,14 @@ export class HearthEngine {
   makeMinionInstance(cardInst, side = null) {
     const def = cardInst.def || CARDS[cardInst.id];
     const kw = new Set(cardInst.keywords || def.keywords || []);
+    if (this.anomalyId === 'anom_titan_blessing') kw.add('divineShield');
+    if (this.anomalyId === 'anom_lifesteal_aura') kw.add('lifesteal');
+    if (this.anomalyId === 'anom_deathrattle_rush') kw.add('rush');
+    if (this.anomalyId === 'anom_crit_storm') kw.add('critical');
     const perks = side && this.players[side]?.perks ? this.players[side].perks : null;
-    const bonusAtk = (perks?.minionBuffAtk || 0) + (side && this.hasRelic(side, 'rel_warbanner') ? 1 : 0);
-    const bonusHp = (perks?.minionBuffHp || 0) + (side && this.hasRelic(side, 'rel_warbanner') ? 1 : 0);
+    const anomStat = this.anomalyId === 'anom_titan_blessing' ? 2 : 0;
+    const bonusAtk = (perks?.minionBuffAtk || 0) + (side && this.hasRelic(side, 'rel_warbanner') ? 1 : 0) + anomStat;
+    const bonusHp = (perks?.minionBuffHp || 0) + (side && this.hasRelic(side, 'rel_warbanner') ? 1 : 0) + anomStat;
     const isMini = this.brawlRule === 'mini_board';
     const atk = isMini ? 1 : ((cardInst.atk ?? def.atk ?? 1) + bonusAtk);
     const hp = isMini ? 1 : ((cardInst.hp ?? def.hp ?? 1) + bonusHp);
@@ -346,10 +353,12 @@ export class HearthEngine {
     };
   }
 
-  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false }) {
+  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false, anomalyId = null, playerTalents = null, survivalCarry = null }) {
     this.reset();
     this.brawlRule = brawlRule || null;
     this.twistRule = twistRule || null;
+    this.anomalyId = anomalyId || null;
+    this.playerTalents = (playerTalents && playerTalents.enabled !== false) ? { ...playerTalents } : null;
     this.raidConfig = raidConfig || null;
     this.raidPhase = 1;
     this.local2P = !!local2P;
@@ -365,10 +374,22 @@ export class HearthEngine {
       const isBoss = cls.id === 'boss_lich' || !!bossOv;
       const perks = prof?.perks ? { ...prof.perks } : { bonusStartMana: 0, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 };
       const relSet = new Set(relicsList || []);
-      const startManaBonus = (perks.bonusStartMana || 0) + (relSet.has('rel_mana_crystal') ? 1 : 0) + (bossOv?.bonusMana || 0) + (this.brawlRule === 'mana_surge' ? 3 : 0);
-      const rawHp = bossOv ? bossOv.hp : (prof ? (isBoss ? (prof.bossHp ?? prof.hp) : prof.hp) : 30);
-      const hp = this.twistRule === 'wonders_mini' ? Math.min(25, rawHp) : rawHp;
-      const armor = (bossOv ? (bossOv.armor || 0) : (prof ? (isBoss ? (prof.bossArmor ?? 0) : (prof.armor ?? 0)) : 0)) + (relSet.has('rel_aegis') ? 12 : 0);
+      const pt = side === 'player' ? this.playerTalents : null;
+      const startManaBonus = (perks.bonusStartMana || 0) + (relSet.has('rel_mana_crystal') ? 1 : 0) + (bossOv?.bonusMana || 0) + (this.brawlRule === 'mana_surge' ? 3 : 0) + (this.anomalyId === 'anom_mana_overdrive' ? 3 : 0) + (pt?.startManaBonus || 0);
+      const anomHpBonus = this.anomalyId === 'anom_giant_blood' ? 25 : 0;
+      const anomArmBonus = this.anomalyId === 'anom_giant_blood' ? 15 : 0;
+      let rawHp = bossOv ? bossOv.hp : (prof ? (isBoss ? (prof.bossHp ?? prof.hp) : prof.hp) : 30);
+      if (side === 'player' && pt?.startMaxHp && !survivalCarry) rawHp += pt.startMaxHp;
+      rawHp += anomHpBonus;
+      let hp = this.twistRule === 'wonders_mini' ? Math.min(25, rawHp) : rawHp;
+      let maxHp = hp;
+      let armor = (bossOv ? (bossOv.armor || 0) : (prof ? (isBoss ? (prof.bossArmor ?? 0) : (prof.armor ?? 0)) : 0)) + (relSet.has('rel_aegis') ? 12 : 0) + anomArmBonus + (side === 'player' && !survivalCarry ? (pt?.startArmor || 0) : 0);
+      if (side === 'player' && survivalCarry) {
+        maxHp = (survivalCarry.maxHp || 35) + anomHpBonus;
+        hp = Math.min(maxHp, (survivalCarry.hp || maxHp) + anomHpBonus);
+        armor = (survivalCarry.armor || 0) + (relSet.has('rel_aegis') ? 12 : 0) + anomArmBonus;
+      }
+      const maxManaCap = this.anomalyId === 'anom_mana_overdrive' ? 14 : 9;
       return {
         side,
         classId: cls.id,
@@ -380,10 +401,10 @@ export class HearthEngine {
         allMinionsLifesteal: false,
         relics: [...relSet],
         hp,
-        maxHp: hp,
+        maxHp,
         armor,
         mana: 0,
-        maxMana: Math.min(9, startManaBonus),
+        maxMana: Math.min(maxManaCap, startManaBonus),
         turnsTaken: 0,
         fatigue: 0,
         perks,
@@ -436,7 +457,26 @@ export class HearthEngine {
 
     // Going first: player draws 3, enemy draws 4 + Coin (classic accessible Mulligan!)
     for (let i = 0; i < 3; i++) this.drawCard('player', true);
+    if (this.playerTalents?.startExtraDraw > 0) {
+      for (let i = 0; i < this.playerTalents.startExtraDraw; i++) this.drawCard('player', true);
+    }
     for (let i = 0; i < 4; i++) this.drawCard('enemy', true);
+
+    // Constellation Talent Start-of-Match Bonuses (Opening Strike & Sentinel Guard)!
+    if (this.playerTalents?.openingHeroDmg > 0) {
+      this.damageHero('enemy', this.playerTalents.openingHeroDmg, 'player', '☄️ 선제 유성');
+    }
+    if (this.playerTalents?.startSentinelLv > 0 && this.players.player.board.length < 7) {
+      const lv = this.playerTalents.startSentinelLv;
+      const sGuard = this.summonToken('player', 'tok_dk_totem_guard');
+      if (sGuard) {
+        sGuard.name = `태초의 수호병 Lv.${lv}`;
+        sGuard.atk = lv;
+        sGuard.hp = lv + 2;
+        sGuard.maxHp = lv + 2;
+        sGuard.taunt = true;
+      }
+    }
 
     // Dungeon Relic start-of-match gifts (5-cost Excalibur / Void Ritual)!
     if (this.hasRelic('player', 'rel_excalibur') && this.players.player.hand.length < 10) {
@@ -683,6 +723,57 @@ export class HearthEngine {
             this.summonToken('enemy', 'col_void_hydra');
             boss.perks = { ...(boss.perks || {}), heroPowerPower: 3 };
           }
+        } else if (this.raidConfig.id === 'cat_boss_deathwing') {
+          if (ph.phase === 2) {
+            for (const s of ['player', 'enemy']) {
+              for (const m of this.players[s].board) { if (!m.isLocation) m.hp = 0; }
+            }
+            this.resolveDeaths();
+            for (let k = 0; k < 2; k++) {
+              const dr = this.summonToken('enemy', 'tok_dk_frost_wyrm');
+              if (dr) { dr.name = '용암 비룡'; dr.atk = 6; dr.hp = 6; dr.maxHp = 6; dr.taunt = true; }
+            }
+          } else if (ph.phase === 3) {
+            this.gainArmor('enemy', 25);
+            boss.weapon = { id: 'cat_boss_deathwing', name: '파괴자의 용발톱', atk: 7, dur: 3, art: './assets/art/card_dragon.jpg', onAttackHeal: 0, critical: true };
+            boss.transformedHeroPower = { id: 'hp_cat_dw_2', name: '대격변 용암폭풍', cost: 2, needsTarget: false, desc: '모든 플레이어 하수인 피해 3 & 적 영웅 피해 3!', effect: { type: 'cat_deathwing_p2' } };
+          } else if (ph.phase === 4) {
+            this.voidField = { turnsLeft: 5, totalTurns: 5, absorbedHp: (this.voidField?.absorbedHp || 0) + 14, casterSide: 'enemy' };
+            this.gainArmor('enemy', 20);
+            const ob = this.summonToken('enemy', 'tok_dk_frost_wyrm');
+            if (ob) { ob.name = '흑요석 파괴자'; ob.atk = 8; ob.hp = 8; ob.maxHp = 8; ob.taunt = true; ob.divineShield = true; }
+          }
+        } else if (this.raidConfig.id === 'cat_boss_murozond') {
+          if (ph.phase === 2) {
+            for (const m of pl.board) { if (!m.isLocation) { m.frozen = true; m.attacksLeft = 0; } }
+            boss.maxMana = Math.min(15, boss.maxMana + 2);
+            boss.mana = Math.min(boss.maxMana, boss.mana + 2);
+            for (let k = 0; k < 2; k++) {
+              const tg = this.summonToken('enemy', 'tok_dk_frost_wyrm');
+              if (tg) { tg.name = '시간 파수꾼'; tg.atk = 5; tg.hp = 5; tg.maxHp = 5; tg.divineShield = true; }
+            }
+          } else if (ph.phase === 3) {
+            this.gainArmor('enemy', 30);
+            pl.enemySpellTax = (pl.enemySpellTax || 0) + 2;
+            const td = this.summonToken('enemy', 'tok_dk_frost_wyrm');
+            if (td) { td.name = '시공 용군주'; td.atk = 7; td.hp = 7; td.maxHp = 7; td.taunt = true; }
+          } else if (ph.phase === 4) {
+            this.healHero('enemy', 20);
+            this.gainArmor('enemy', 25);
+            boss.transformedHeroPower = { id: 'hp_cat_mur_2', name: '종말의 시간폭풍', cost: 2, needsTarget: false, desc: '모든 적에게 피해 3 & 카드 1장 드로우!', effect: { type: 'cat_murozond_p2' } };
+          }
+        } else if (this.raidConfig.id === 'cat_boss_archon_cataclysm') {
+          if (ph.phase === 2) {
+            this.voidField = { turnsLeft: 5, totalTurns: 5, absorbedHp: (this.voidField?.absorbedHp || 0) + 15, casterSide: 'enemy' };
+            this.gainArmor('enemy', 20);
+          } else if (ph.phase === 3) {
+            for (const m of [...pl.board]) { if (!m.isLocation) this.damageMinion('player', m, 6, 'enemy', false); }
+            boss.weapon = { id: 'cat_boss_archon', name: '창세의 낫 Ω', atk: 8, dur: 3, art: './assets/art/boss_archon.jpg', onAttackHeal: 4, critical: true };
+            this.summonToken('enemy', 'col_void_hydra');
+          } else if (ph.phase === 4) {
+            this.gainArmor('enemy', 35);
+            boss.transformedHeroPower = { id: 'hp_cat_arc_2', name: '종말 심판 CATACLYSM', cost: 2, needsTarget: false, desc: '적 영웅 방어관통 피해 4 & 4/4 공허 기사 소환!', effect: { type: 'cat_archon_p2' } };
+          }
         }
       }
     }
@@ -726,7 +817,9 @@ export class HearthEngine {
   getHeroPower(side) {
     const p = this.players[side];
     if (!p) return null;
-    return p.transformedHeroPower || p.classDef.heroPower;
+    const hp = p.transformedHeroPower || p.classDef.heroPower;
+    if (hp && this.anomalyId === 'anom_hero_power_zero') return { ...hp, cost: 0 };
+    return hp;
   }
 
   hasRelic(side, relicId) {
@@ -1214,10 +1307,12 @@ export class HearthEngine {
   }
 
   rollCritical(hasCrit, side = null) {
-    const effCrit = hasCrit || this.brawlRule === 'crit_carnival';
+    const effCrit = hasCrit || this.brawlRule === 'crit_carnival' || this.anomalyId === 'anom_crit_storm';
     if (!effCrit) return false;
     if (this.isSearchSim) return this._forceCrit === true;
-    const chance = this.brawlRule === 'crit_carnival' ? 0.50 : ((side && this.hasRelic(side, 'rel_blood_oath')) ? 0.40 : 0.20);
+    const baseChance = (this.brawlRule === 'crit_carnival' || this.anomalyId === 'anom_crit_storm') ? 0.50 : ((side && this.hasRelic(side, 'rel_blood_oath')) ? 0.40 : 0.20);
+    const tCrit = (side === 'player' && this.playerTalents?.critBonus) ? this.playerTalents.critBonus : 0;
+    const chance = Math.min(0.85, baseChance + tCrit);
     const hit = Math.random() < chance;
     if (hit && side === 'player') this.matchStats.crits += 1;
     return hit;
@@ -1225,7 +1320,8 @@ export class HearthEngine {
 
   getSpellDamage(side) {
     const base = this.players[side].board.reduce((sum, m) => sum + ((!m.isLocation && !m.dormantTurns && m.spellDamage) ? m.spellDamage : 0), 0);
-    return base + (this.hasRelic(side, 'rel_spell_nexus') ? 2 : 0);
+    const tSp = (side === 'player' && this.playerTalents?.spellDamage) ? this.playerTalents.spellDamage : 0;
+    return base + (this.hasRelic(side, 'rel_spell_nexus') ? 2 : 0) + tSp;
   }
 
   getDynamicCardDesc(card, side) {
@@ -1287,7 +1383,7 @@ export class HearthEngine {
     if (!p) return card.cost;
     let cost = card.cost;
     if (card.type === 'spell') {
-      const auraRed = p.board.reduce((s, m) => s + (m.spellCostReduce || 0), 0) + (this.hasRelic(side, 'rel_mana_crystal') ? 1 : 0);
+      const auraRed = p.board.reduce((s, m) => s + (m.spellCostReduce || 0), 0) + (this.hasRelic(side, 'rel_mana_crystal') ? 1 : 0) + (side === 'player' && (p.spellsCastTotal || 0) === 0 && this.playerTalents?.firstSpellDiscount ? this.playerTalents.firstSpellDiscount : 0);
       cost -= auraRed + (p.nextSpellDiscount || 0);
       cost += (p.enemySpellTax || 0);
     }
@@ -1817,12 +1913,14 @@ export class HearthEngine {
     const p = this.players[side];
     p.turnsTaken = (p.turnsTaken || 0) + 1;
     const manaGain = this.brawlRule === 'mana_surge' ? 2 : 1;
-    // Natural per-turn growth caps at 10, while skill-ramped maxMana > 10 is preserved!
-    if (p.maxMana < 10) p.maxMana = Math.min(10, p.maxMana + manaGain);
+    const naturalCap = this.anomalyId === 'anom_mana_overdrive' ? 15 : 10;
+    // Natural per-turn growth caps at 10 (15 in Supernova Overdrive), while skill-ramped maxMana > cap is preserved!
+    if (p.maxMana < naturalCap) p.maxMana = Math.min(naturalCap, p.maxMana + manaGain);
     p.mana = p.maxMana;
     p.heroPowerUsed = false;
     p.cardsPlayedThisTurn = 0;
     p.finaleManiaUsedThisTurn = false;
+    p.spellEchoUsedThisTurn = false;
     p.tempHeroAtk = p.nextTurnHeroAtk || 0;
     p.nextTurnHeroAtk = 0;
     p.nextSpellDiscount = 0;
@@ -1884,6 +1982,19 @@ export class HearthEngine {
     }
     if (this.twistRule === 'wonders_mini') {
       this.drawCard(side, false);
+    }
+    if (this.anomalyId === 'anom_double_draw' && (this.isSearchSim ? p._deckLeft > 0 : p.deck.length > 0)) {
+      this.drawCard(side, false);
+    }
+    if (this.anomalyId === 'anom_cost_chaos' && !this.isSearchSim) {
+      for (const hc of p.hand) {
+        const capC = Math.max(1, Math.min(5, hc.baseCost ?? hc.cost ?? 1));
+        hc.cost = 1 + Math.floor(Math.random() * capC);
+      }
+    }
+    if (this.anomalyId === 'anom_void_pulse' && side === 'player' && this.turnNumber > 0 && this.turnNumber % 3 === 0 && !this.voidField) {
+      this.voidField = { turnsLeft: 5, totalTurns: 5, absorbedHp: 4, casterSide: 'player' };
+      this.emit({ type: 'banner', text: '🌌 이상 현상: 공허 맥동!', subtext: '5턴간 전장 전체에 공허가 개방되었습니다!' });
     }
     this.recordReplayFrame(`턴 ${this.turnNumber} 시작 (${p.heroName}, 마나 ${p.mana})`);
     this.checkGameOver();
@@ -1966,14 +2077,26 @@ export class HearthEngine {
     }
     if (hadTempDie) this.resolveDeaths();
 
-    // Dungeon Relic end-of-turn triggers (Aegis +2 Armor, Void Reaper AoE 1)!
+    // Dungeon Relic & Constellation Talent & Cosmic Anomaly end-of-turn triggers!
     if (this.phase === 'playing') {
       if (this.hasRelic(side, 'rel_aegis')) {
         this.gainArmor(side, 2);
       }
+      if (side === 'player' && this.playerTalents?.endTurnArmor > 0) {
+        this.gainArmor('player', this.playerTalents.endTurnArmor);
+      }
       if (this.hasRelic(side, 'rel_void_reaper') && opp.board.some(em => !em.isLocation)) {
         for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, 1, side, false); }
         this.resolveDeaths();
+      }
+      if (this.anomalyId === 'anom_blood_moon') {
+        this.applyBleedHero(side, 1);
+        this.applyBleedHero(opp.side, 1);
+        for (const s of ['player', 'enemy']) {
+          for (const m of this.players[s].board) {
+            if (!m.isLocation && !m.dormantTurns) m.atk += 1;
+          }
+        }
       }
     }
 
@@ -2296,6 +2419,12 @@ export class HearthEngine {
     }
     if (!this.isSearchSim && side === 'player' && card.isMini) {
       this.matchStats.minisPlayed += 1;
+    }
+    if (!this.isSearchSim && side === 'player' && card.rarity === 'mythic') {
+      this.matchStats.mythicsPlayed = (this.matchStats.mythicsPlayed || 0) + 1;
+    }
+    if (!this.isSearchSim && side === 'player' && card.def?.cataclysm) {
+      this.matchStats.cataclysmsPlayed = (this.matchStats.cataclysmsPlayed || 0) + 1;
     }
 
     this.emit({ type: 'play_card', side, card, target });
@@ -2707,6 +2836,51 @@ export class HearthEngine {
       }
     }
 
+    // 🌋 Cataclysm Keyword Seismic Effect (triggers on ANY card type with card.def.cataclysm!)
+    if (card.def?.cataclysm) {
+      const cat = card.def.cataclysm;
+      this.emit({ type: 'banner', text: `🌋 대격변 발동: ${card.name}!`, subtext: '부서진 성좌의 충격파가 전장을 뒤흔듭니다!' });
+      this.addHistory(`🌋 대격변 발동! [${card.name}]`);
+      if (cat.aoeEnemy) {
+        for (const em of [...opp.board]) {
+          if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, cat.aoeEnemy, side, false);
+        }
+      }
+      if (cat.enemyHeroDmg) this.damageHero(opp.side, cat.enemyHeroDmg, side);
+      if (cat.armor) this.gainArmor(side, cat.armor);
+      if (cat.healHero) this.healHero(side, cat.healHero);
+      if (cat.gainMana) {
+        const capM = this.anomalyId === 'anom_mana_overdrive' ? 15 : 12;
+        p.maxMana = Math.min(capM, p.maxMana + cat.gainMana);
+      }
+      if (cat.buffAlliesAtk || cat.buffAlliesHp) {
+        for (const am of p.board) {
+          if (!am.isLocation && !am.dormantTurns) {
+            am.atk += cat.buffAlliesAtk || 0;
+            am.hp += cat.buffAlliesHp || 0;
+            am.maxHp += cat.buffAlliesHp || 0;
+          }
+        }
+      }
+      if (cat.draw) {
+        for (let d = 0; d < cat.draw; d++) this.drawCard(side, false);
+      }
+    }
+
+    // 🔮 Cosmic Anomaly: Spell Echo (first spell each turn adds a 0-cost Echo copy to hand!)
+    if (this.anomalyId === 'anom_spell_echo' && card.type === 'spell' && !card.isEchoCopy && !p.spellEchoUsedThisTurn && !card.def?.isQuest && !card.def?.isSecret && CARDS[card.id]) {
+      p.spellEchoUsedThisTurn = true;
+      if (p.hand.length < 10) {
+        const echoC = this.makeCardInstance(card.id, 0);
+        if (echoC) {
+          echoC.isEchoCopy = true;
+          echoC.name = `${echoC.name} (메아리)`;
+          p.hand.push(echoC);
+          this.addHistory(`🔮 이상 현상 [비전 메아리]: 0코 [${card.name}] 복사본 획득!`);
+        }
+      }
+    }
+
     // Shadowreaper Anduin ('공허 형상'): refreshes Hero Power every time a card is played!
     const curHpDef = this.getHeroPower(side);
     if (curHpDef?.resetOnCardPlay) {
@@ -2876,6 +3050,31 @@ export class HearthEngine {
     } else if (ef.type === 'raid_lev_p1') {
       this.summonToken(side, 'tok_dk_risen_knight');
       this.damageHero(this.otherSide(side), 1, side);
+    } else if (ef.type === 'cat_deathwing_p1') {
+      const opp = this.players[this.otherSide(side)];
+      this.damageHero(opp.side, 2, side);
+      for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, 2, side, false); }
+    } else if (ef.type === 'cat_deathwing_p2') {
+      const opp = this.players[this.otherSide(side)];
+      this.damageHero(opp.side, 3, side);
+      for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, 3, side, false); }
+    } else if (ef.type === 'cat_murozond_p1') {
+      this.gainArmor(side, 4);
+      this.drawCard(side, false);
+      this.damageHero(this.otherSide(side), 2, side);
+    } else if (ef.type === 'cat_murozond_p2') {
+      const opp = this.players[this.otherSide(side)];
+      this.damageHero(opp.side, 3, side);
+      for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, 3, side, false); }
+      this.drawCard(side, false);
+    } else if (ef.type === 'cat_archon_p1') {
+      this.damageHero(this.otherSide(side), 3, side);
+      const vg = this.summonToken(side, 'tok_skeleton');
+      if (vg) { vg.name = '공허 수호병'; vg.atk = 3; vg.hp = 3; vg.maxHp = 3; }
+    } else if (ef.type === 'cat_archon_p2') {
+      this.damageHero(this.otherSide(side), 4, side, '종말 관통', true);
+      const vk = this.summonToken(side, 'tok_skeleton');
+      if (vk) { vk.name = '공허 기사'; vk.atk = 4; vk.hp = 4; vk.maxHp = 4; vk.taunt = true; }
     }
 
     this.resolveDeaths();
@@ -2897,7 +3096,8 @@ export class HearthEngine {
     const mul = (n) => this.critScale(n, isCrit);
     const critLbl = isCrit ? '💥 치명타' : null;
     const rawBleed = card?.def?.bleed || 0;
-    const spBleed = rawBleed > 0 ? mul(rawBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0)) : 0;
+    const tBleedSp = (side === 'player' && this.playerTalents?.bleedBonus) ? this.playerTalents.bleedBonus : 0;
+    const spBleed = rawBleed > 0 ? mul(rawBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0) + tBleedSp) : 0;
     const spellOverkill = card?.def?.overkill ? { ...card.def.overkill } : null;
     if (isCrit) {
       this.emit({ type: 'crit_cast', side, cardName: card.name });
@@ -3799,7 +3999,8 @@ export class HearthEngine {
     const mul = (n) => this.critScale(n, isCrit);
     const critLbl = isCrit ? '💥 치명타' : null;
     const rawBcBleed = minion?.bleed || 0;
-    const bcBleed = rawBcBleed > 0 ? mul(rawBcBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0)) : 0;
+    const tBleedBc = (side === 'player' && this.playerTalents?.bleedBonus) ? this.playerTalents.bleedBonus : 0;
+    const bcBleed = rawBcBleed > 0 ? mul(rawBcBleed + (this.hasRelic(side, 'rel_hemorrhage') ? 2 : 0) + tBleedBc) : 0;
     const resolveLiveTarget = (tgt) => {
       if (!tgt) return null;
       if (tgt.kind === 'hero') {
@@ -4712,7 +4913,8 @@ export class HearthEngine {
       const wCrit = this.rollCritical(!!w?.critical, attackerSide);
       const strikeDmg = this.critScale(heroAtkTotal, wCrit);
       const rawWBleed = w?.bleed || 0;
-      const wBleed = rawWBleed > 0 ? this.critScale(rawWBleed + (this.hasRelic(attackerSide, 'rel_hemorrhage') ? 2 : 0), wCrit) : 0;
+      const tBleedW = (attackerSide === 'player' && this.playerTalents?.bleedBonus) ? this.playerTalents.bleedBonus : 0;
+      const wBleed = rawWBleed > 0 ? this.critScale(rawWBleed + (this.hasRelic(attackerSide, 'rel_hemorrhage') ? 2 : 0) + tBleedW, wCrit) : 0;
       const wLbl = wCrit ? '💥 치명타' : null;
       if (wCrit) {
         this.emit({ type: 'crit_cast', side: attackerSide, cardName: w.name });
@@ -4760,7 +4962,8 @@ export class HearthEngine {
       const atkCrit = this.rollCritical(attackerMinion.critical, attackerSide);
       const atkDmg = this.critScale(attackerMinion.atk, atkCrit);
       const rawABleed = attackerMinion.bleed || 0;
-      const atkBleed = rawABleed > 0 ? this.critScale(rawABleed + (this.hasRelic(attackerSide, 'rel_hemorrhage') ? 2 : 0), atkCrit) : 0;
+      const tBleedA = (attackerSide === 'player' && this.playerTalents?.bleedBonus) ? this.playerTalents.bleedBonus : 0;
+      const atkBleed = rawABleed > 0 ? this.critScale(rawABleed + (this.hasRelic(attackerSide, 'rel_hemorrhage') ? 2 : 0) + tBleedA, atkCrit) : 0;
       const atkLbl = atkCrit ? '💥 치명타' : null;
       if (atkCrit) {
         this.emit({ type: 'crit_cast', side: attackerSide, cardName: attackerMinion.name });
@@ -5620,6 +5823,8 @@ export class HearthEngine {
     c.voidField = this.voidField ? { ...this.voidField } : null;
     c.brawlRule = this.brawlRule;
     c.twistRule = this.twistRule;
+    c.anomalyId = this.anomalyId;
+    c.playerTalents = this.playerTalents;
     c.raidConfig = null;
     c.raidPhase = this.raidPhase;
     c.puzzleConfig = null;

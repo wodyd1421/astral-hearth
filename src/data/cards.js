@@ -21,6 +21,7 @@ import { SHADOWS_SECRETS_60 } from './shadowsSecrets60.js';
 import { PANTHEON_1000 } from './pantheon1000.js';
 import { ETERNITY_1000 } from './eternity1000.js';
 import { MYTHIC_100 } from './mythic100.js';
+import { CATACLYSM_60 } from './cataclysm60.js';
 
 export const CLASSES = {
   mage: {
@@ -527,7 +528,7 @@ export const CARDS = {
 
 // Merge 11 Playable Classes, Tokens, Expansion Cards, Hero Cards, Season I, Twilight 60, Low-Cost Legendaries & Demon Hunter!
 Object.assign(CLASSES, EXPANSION_CLASSES, DEATHKNIGHT_CLASS, DEMONHUNTER_CLASS);
-Object.assign(CARDS, EXPANSION_TOKENS, MEGA_TOKENS, HERO_CARD_TOKENS, SEASON1_TOKENS, DEMONHUNTER_TOKENS, EXPEDITION_TOKENS, GREAT_DARK_TOKENS, EXPANSION_CARDS, MEGA_EXPANSION_CARDS, HERO_CARDS, SEASON1_CARDS, TWILIGHT_EXPANSION_60, LOW_COST_LEGENDARIES_30, LOW_COST_LEGENDARIES_WAVE2, DEMONHUNTER_CARDS, TITAN_CARDS, MECHANICS_V7_CARDS, TITAN_WAR_EXPANSION_80, EXPEDITION_TREASURES, EXPEDITION_EXPANSION_70, GREAT_DARK_EXPANSION_70, COSMOS300_BATCH_A, COSMOS300_BATCH_B, COSMOS300_BATCH_C, COSMOS300_BATCH_D, GRIMOIRE_SPELLS_100, SHADOWS_SECRETS_60, PANTHEON_1000, ETERNITY_1000, MYTHIC_100);
+Object.assign(CARDS, EXPANSION_TOKENS, MEGA_TOKENS, HERO_CARD_TOKENS, SEASON1_TOKENS, DEMONHUNTER_TOKENS, EXPEDITION_TOKENS, GREAT_DARK_TOKENS, EXPANSION_CARDS, MEGA_EXPANSION_CARDS, HERO_CARDS, SEASON1_CARDS, TWILIGHT_EXPANSION_60, LOW_COST_LEGENDARIES_30, LOW_COST_LEGENDARIES_WAVE2, DEMONHUNTER_CARDS, TITAN_CARDS, MECHANICS_V7_CARDS, TITAN_WAR_EXPANSION_80, EXPEDITION_TREASURES, EXPEDITION_EXPANSION_70, GREAT_DARK_EXPANSION_70, COSMOS300_BATCH_A, COSMOS300_BATCH_B, COSMOS300_BATCH_C, COSMOS300_BATCH_D, GRIMOIRE_SPELLS_100, SHADOWS_SECRETS_60, PANTHEON_1000, ETERNITY_1000, MYTHIC_100, CATACLYSM_60);
 
 // Retrofit mech, undead, elemental tribes onto iconic existing cards!
 for (const [tr, ids] of Object.entries(MECHANICS_V7_TRIBE_RETROFIT)) {
@@ -755,6 +756,7 @@ export function matchesCardSearchQuery(c, rawQuery) {
   if ((c.bleed || 0) > 0) extra.push('출혈', '절개', 'bleed');
   if (c.colossalTokens?.length) extra.push('거수', 'colossal');
   if (c.tradeable) extra.push('교환성', '거래성', 'tradeable');
+  if (c.cataclysm) extra.push('대격변', 'cataclysm');
   if ((c.spellDamage || 0) > 0) extra.push('주문공격력', '주문 공격력', '주공');
   const tagHaystack = extra.join(' ');
 
@@ -851,7 +853,7 @@ function injectExpansionVariety(deck, classId, swapCount, allowLegendaries = tru
   const pool = COLLECTIBLE_CARDS.filter(c => {
     if (c.uncollectible || EXODIA_SOLO_SKIP.has(c.id)) return false;
     if (c.rarity === 'mythic' || c.set === 'mythic100') return false;
-    if (isBoss && (c.set === 'great_dark' || c.set === 'cosmos300' || c.set === 'grimoire100' || c.set === 'shadows60' || c.set === 'pantheon1000' || c.set === 'eternity1000')) return false;
+    if (isBoss && (c.set === 'great_dark' || c.set === 'cosmos300' || c.set === 'grimoire100' || c.set === 'shadows60' || c.set === 'pantheon1000' || c.set === 'eternity1000' || c.set === 'cataclysm60')) return false;
     if (!isBoss && c.classId !== classId && c.classId !== 'neutral') return false;
     if (!allowLegendaries && (c.rarity === 'mythic' || c.rarity === 'legendary' || c.rarity === 'epic')) return false;
     return c.isExpansion || c.isCustomForged;

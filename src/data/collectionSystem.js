@@ -213,6 +213,8 @@ export function rollPackCards(profile, packType = 'mega300') {
   const nonMythic = (c) => c.rarity !== 'mythic' && !c.isCustomForged;
   const basePool = packType === 'mythic_vault'
     ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && nonMythic(c))
+    : packType === 'cataclysm60'
+    ? COLLECTIBLE_CARDS.filter(c => c.set === 'cataclysm60' && nonMythic(c))
     : packType === 'eternity1000'
     ? COLLECTIBLE_CARDS.filter(c => c.set === 'eternity1000')
     : packType === 'pantheon1000'
@@ -261,16 +263,24 @@ export function rollPackCards(profile, packType = 'mega300') {
 
   let gotMythicInPack = false;
   const isVault = packType === 'mythic_vault';
+  const isCatPack = packType === 'cataclysm60';
+  const catMythicPool = isCatPack ? COLLECTIBLE_CARDS.filter(c => c.set === 'cataclysm60' && c.rarity === 'mythic') : [];
   const canJackpotMythic = packType === 'classic' || packType === 'expansion';
-  const forcePityMythic = isVault && mythicPool.length > 0 && (profile.mythicPity || 0) >= (MYTHIC_PITY_MAX - 1);
+  const fortuneLv = profile.cataclysm?.talents?.t_mythic_fortune || 0;
+  const effPityMax = Math.max(10, MYTHIC_PITY_MAX - fortuneLv);
+  const vaultBonus = fortuneLv * 0.005;
+  const forcePityMythic = isVault && mythicPool.length > 0 && (profile.mythicPity || 0) >= (effPityMax - 1);
 
   const results = [];
   for (let i = 0; i < 5; i++) {
     const r = Math.random();
     let card;
-    if (mythicPool.length > 0 && (
+    if (isCatPack && catMythicPool.length > 0 && i === 4 && Math.random() < 0.015) {
+      card = pickSmart(catMythicPool, true);
+      gotMythicInPack = true;
+    } else if (mythicPool.length > 0 && (
       (forcePityMythic && i === 4 && !gotMythicInPack) ||
-      (isVault && Math.random() < (i === 4 ? 0.06 : 0.015)) ||
+      (isVault && Math.random() < ((i === 4 ? 0.06 : 0.015) + vaultBonus)) ||
       (canJackpotMythic && Math.random() < 0.002)
     )) {
       card = pickSmart(mythicPool, true);
@@ -281,7 +291,7 @@ export function rollPackCards(profile, packType = 'mega300') {
       else card = pickSmart(rares);
     } else {
       const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
-        : (packType === 'eternity1000' || packType === 'pantheon1000' || packType === 'shadows60' || packType === 'grimoire100' || packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.35)
+        : (packType === 'cataclysm60' || packType === 'eternity1000' || packType === 'pantheon1000' || packType === 'shadows60' || packType === 'grimoire100' || packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.35)
           : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
             : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
       if (r < legChance) card = pickSmart(legs);

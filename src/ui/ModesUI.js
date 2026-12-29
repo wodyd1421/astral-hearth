@@ -10,6 +10,7 @@ import { WORLD_RAID_BOSSES, ensureRaidProfile } from '../data/raidSystem.js';
 import { TWIST_FORMATS, ensureTwistProfile, buildTwistDeck } from '../data/twistSystem.js';
 import { DUNGEON_RELICS, DUNGEON_BUCKETS } from '../data/dungeonSystem.js';
 import { customArt } from '../data/customArtStore.js';
+import { getTalentBonuses } from '../data/cataclysmSystem.js';
 
 export function renderBrawlScreen(hub) {
   const bp = ensureBrawlProfile(hub.profile);
@@ -65,6 +66,7 @@ export function renderBrawlScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-brawl-cls]').forEach(btn => {
     btn.addEventListener('click', () => {
       hub.selectedClass = btn.dataset.brawlCls;
@@ -161,6 +163,7 @@ export function renderPuzzleScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-puz-cat]').forEach(btn => {
     btn.addEventListener('click', () => {
       hub.puzzleCategory = btn.dataset.puzCat;
@@ -261,6 +264,7 @@ export function renderLocal2PScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-l2p-p1]').forEach(b => b.addEventListener('click', () => {
     hub.p1LocalClass = b.dataset.l2pP1;
     hub.p1LocalDeck = hub.getActiveDeckSlotIndex(hub.p1LocalClass);
@@ -430,6 +434,7 @@ export function renderSpireScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-spire-cls]').forEach(b => b.addEventListener('click', () => {
     hub.spireClass = b.dataset.spireCls;
     hub.profile.lastSpireClass = hub.spireClass;
@@ -511,12 +516,13 @@ export function renderRaidScreen(hub) {
   const myCls = CLASSES[hub.selectedClass] || CLASSES.mage;
   const activeDeck = hub.getActiveDeckSlot(hub.selectedClass);
 
-  hub.root.innerHTML = `
+      hub.root.innerHTML = `
     <div class="tavern-subscreen">
       <div class="sub-header">
         <button class="tavern-chip" id="btn-back-lobby">← 여관으로</button>
         <h2>🐉 성계 3대 고대신 레이드 (3-PHASE WORLD BOSS)</h2>
         <div class="sub-stats">
+          <button class="tavern-chip sm gold" id="btn-raid-to-cat">🌋 4페이즈 대격변 보스 도전 →</button>
           <span class="gold-pill">🏆 격파 ${rp.cleared.length}/3</span>
           <span class="gold-pill">🪙 ${hub.profile.gold}G</span>
         </div>
@@ -562,6 +568,7 @@ export function renderRaidScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-raid-cls]').forEach(b => b.addEventListener('click', () => {
     hub.selectedClass = b.dataset.raidCls;
     hub.profile.lastSelectedClass = hub.selectedClass;
@@ -596,6 +603,8 @@ export function renderRaidScreen(hub) {
         playerDeckIds: [...curDeck.cards],
         enemyClass: boss.classId,
         aiDifficulty: boss.aiDiff,
+        anomalyId: hub.profile.cataclysm?.activeAnomaly || null,
+        playerTalents: getTalentBonuses(hub.profile),
         bossOverride: {
           heroName: boss.name,
           portrait: boss.portrait,
@@ -663,6 +672,7 @@ export function renderTwistScreen(hub) {
   `;
 
   hub.root.querySelector('#btn-back-lobby')?.addEventListener('click', () => hub.open('lobby'));
+  hub.root.querySelector('#btn-raid-to-cat')?.addEventListener('click', () => { hub.cataclysmTab = 'bosses'; hub.audio.play('legendary'); hub.open('cataclysm'); });
   hub.root.querySelectorAll('[data-twist-cls]').forEach(btn => {
     btn.addEventListener('click', () => {
       hub.selectedClass = btn.dataset.twistCls;

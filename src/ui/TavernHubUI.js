@@ -39,6 +39,12 @@ import {
 } from './ModesUI.js';
 import { ensureTwistProfile, recordTwistResult } from '../data/twistSystem.js';
 import {
+  ensureCataclysmProfile, getAnomalyById, getTalentBonuses,
+  recordCataclysmBossResult, recordSurvivalWaveResult, applyMatchToCataclysm,
+  canFreeSpinWheel, BOUNTY_POOL
+} from '../data/cataclysmSystem.js';
+import { renderCataclysmScreen } from './CataclysmUI.js';
+import {
   ensureSeasonPassProfile, getSeasonPassLevel, grantSeasonXp, countUnclaimedPassRewards
 } from '../data/seasonPassSystem.js';
 import {
@@ -88,6 +94,8 @@ export class TavernHubUI {
     this.dungeonDeckMode = 'starter';
     this.spireClass = validClass(this.profile.lastSpireClass || this.selectedClass);
     this.spireDeckMode = 'starter';
+    this.cataclysmTab = 'bosses';
+    this.survivalClass = validClass(this.selectedClass);
     this.p1LocalDeck = null;
     this.p2LocalDeck = null;
   }
@@ -124,6 +132,7 @@ export class TavernHubUI {
     ensureSeasonPassProfile(prof);
     ensureReplayProfile(prof);
     ensureTwistProfile(prof);
+    ensureCataclysmProfile(prof);
     if (prof.cosmetics?.bgmTrack && this.audio?.setTrack) {
       this.audio.setTrack(prof.cosmetics.bgmTrack);
     }
@@ -144,6 +153,7 @@ export class TavernHubUI {
     ensureSeasonPassProfile(newProf);
     ensureReplayProfile(newProf);
     ensureTwistProfile(newProf);
+    ensureCataclysmProfile(newProf);
     this.profile = newProf;
     if (newProf.lastSelectedClass && CLASSES[newProf.lastSelectedClass] && !CLASSES[newProf.lastSelectedClass].isBossOnly) {
       this.selectedClass = newProf.lastSelectedClass;
@@ -301,14 +311,15 @@ export class TavernHubUI {
     const didWin = winner === 'player';
     const mode = meta.matchMode || 'ranked';
     const pCls = meta.playerClass || this.selectedClass;
-    if (['ranked', 'brawl', 'raid', 'twist'].includes(mode) && pCls && CLASSES[pCls] && !CLASSES[pCls].isBossOnly) {
+    if (['ranked', 'brawl', 'raid', 'twist', 'cataclysm_boss'].includes(mode) && pCls && CLASSES[pCls] && !CLASSES[pCls].isBossOnly) {
       this.selectedClass = pCls;
       this.profile.lastSelectedClass = pCls;
     }
 
-    // Always track Quests, Achievements, Season Pass XP, Match Replay & Combat Stats across ALL modes!
+    // Always track Quests, Achievements, Season Pass XP, Cataclysm Shards/Bounties, Match Replay & Combat Stats across ALL modes!
     applyMatchStatsToQuests(this.profile, meta.matchStats || {}, didWin, mode, pCls);
-    grantSeasonXp(this.profile, didWin ? (mode === 'raid' ? 120 : 60) : 25);
+    applyMatchToCataclysm(this.profile, didWin, meta);
+    grantSeasonXp(this.profile, didWin ? ((mode === 'raid' || mode === 'cataclysm_boss') ? 140 : 60) : 25);
     if (Array.isArray(meta.replayFrames) && meta.replayFrames.length > 0 && mode !== 'puzzle') {
       saveMatchReplay(this.profile, {
         ts: Date.now(),
@@ -364,6 +375,16 @@ export class TavernHubUI {
       this.saveProfile();
       return res;
     }
+    if (mode === 'cataclysm_boss') {
+      const res = recordCataclysmBossResult(this.profile, meta.catBossId, didWin);
+      this.saveProfile();
+      return res;
+    }
+    if (mode === 'survival') {
+      const res = recordSurvivalWaveResult(this.profile, didWin, meta.endPlayerHp, meta.endPlayerArmor);
+      this.saveProfile();
+      return res;
+    }
 
     const oppElo = typeof meta.enemyElo === 'number' ? meta.enemyElo : DEFAULT_ELO;
     const totalGames = this.profile.wins + this.profile.losses;
@@ -409,12 +430,18 @@ export class TavernHubUI {
 
   createMatchOptions() {
     const playerDeckIds = this.profile.customDecks[this.selectedClass];
+    const cat = ensureCataclysmProfile(this.profile);
+    const catExtras = {
+      anomalyId: cat.activeAnomaly || null,
+      playerTalents: getTalentBonuses(this.profile)
+    };
     if (this.selectedOpponent === 'ranked_auto') {
       const rolled = rollRankedOpponent(this.profile.elo);
       return {
         playerClass: this.selectedClass,
         playerDeckIds,
         playerElo: this.profile.elo,
+        ...catExtras,
         ...rolled
       };
     }
@@ -427,7 +454,8 @@ export class TavernHubUI {
       aiDifficulty: fixed.diff,
       playerElo: this.profile.elo,
       enemyElo: fixed.elo,
-      isRankedAuto: false
+      isRankedAuto: false,
+      ...catExtras
     };
   }
 
@@ -505,6 +533,7 @@ export class TavernHubUI {
     else if (this.screen === 'spire') renderSpireScreen(this);
     else if (this.screen === 'raid') renderRaidScreen(this);
     else if (this.screen === 'twist') renderTwistScreen(this);
+    else if (this.screen === 'cataclysm') renderCataclysmScreen(this);
     else if (this.screen === 'battlegrounds') renderBattlegroundsScreen(this);
     else if (this.screen === 'tournament') renderTournamentScreen(this);
     else if (this.screen === 'replay') renderReplayScreen(this);
@@ -554,6 +583,12 @@ export class TavernHubUI {
     const bgp = ensureBgProfile(this.profile);
     const tp = ensureTournamentProfile(this.profile);
     const twistProf = ensureTwistProfile(this.profile);
+    const catProf = ensureCataclysmProfile(this.profile);
+    const activeAnom = getAnomalyById(catProf.activeAnomaly);
+    const catNotify = canFreeSpinWheel(this.profile) || (catProf.bounties || []).some(b => {
+      const d = BOUNTY_POOL.find(x => x.id === b.id);
+      return d && !b.claimed && b.progress >= d.target;
+    });
     const passInfo = getSeasonPassLevel(this.profile);
     const passUnclaimed = countUnclaimedPassRewards(this.profile);
     const replayCnt = ensureReplayProfile(this.profile).length;
@@ -572,7 +607,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v12.1.0 MYTHIC PANTHEON 100 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v13.0.0 CATACLYSM: SHATTERED COSMOS · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -606,6 +641,7 @@ export class TavernHubUI {
         <div class="modes-strip-wrap">
           <button type="button" class="strip-nav-btn left" id="btn-modes-left" title="왼쪽으로 스크롤">‹</button>
           <div class="modes-strip">
+            <button class="tavern-chip mode-cataclysm gold ${catNotify ? 'pulse-glow' : ''}" id="btn-go-cataclysm">🌋 대격변 허브 (${catProf.clearedBosses.length}/3 · W${catProf.survivalBestWave}${activeAnom ? ` · ${activeAnom.icon}이상현상` : ''}${catNotify ? ' !' : ''})</button>
             <button class="tavern-chip mode-twist gold" id="btn-go-twist">🌌 아스트랄 트위스트 (${twistProf.clearedFormats.length}/4)</button>
             <button class="tavern-chip mode-bg gold" id="btn-go-bg">♟️ 선술집 전장 (MMR ${bgp.mmr})</button>
             <button class="tavern-chip mode-tourney gold" id="btn-go-tourney">🏆 그랑프리 토너먼트 (🏆${tp.totalWins || 0})</button>
@@ -739,6 +775,7 @@ export class TavernHubUI {
       const next = unlocked[(curIdx + 1) % unlocked.length] || unlocked[0];
       if (next) { this.profile.equippedTitle = next.id; this.saveProfile(); this.audio.play('coin'); this.render(); }
     });
+    this.root.querySelector('#btn-go-cataclysm')?.addEventListener('click', () => { this.audio.play('legendary'); this.open('cataclysm'); });
     this.root.querySelector('#btn-go-twist')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('twist'); });
     this.root.querySelector('#btn-go-bg')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('battlegrounds'); });
     this.root.querySelector('#btn-go-tourney')?.addEventListener('click', () => { this.audio.play('card_draw'); this.open('tournament'); });
@@ -815,6 +852,7 @@ export class TavernHubUI {
       if (!kf || kf === 'all') return true;
       const kws = c.keywords || [];
       if (kf === 'mythic') return c.rarity === 'mythic';
+      if (kf === 'cataclysm') return !!c.cataclysm;
       if (kf === 'spell') return c.type === 'spell';
       if (kf === 'minion') return c.type === 'minion';
       if (kf === 'weapon') return c.type === 'weapon';
@@ -946,7 +984,7 @@ export class TavernHubUI {
 
         <div class="deck-kw-filter-bar scrollable-strip" id="deck-kw-strip">
           ${[
-            ['all', '전체 기믹'], ['mythic', '❖ 신화'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
+            ['all', '전체 기믹'], ['mythic', '❖ 신화'], ['cataclysm', '🌋 대격변'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
             ['hero', '👑 영웅'], ['secret', '❓ 비밀'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
             ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
             ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
@@ -1515,6 +1553,8 @@ export class TavernHubUI {
     const mythicAll = COLLECTIBLE_CARDS.filter(c => c.rarity === 'mythic');
     const mythicOwned = mythicAll.filter(c => getOwnedCount(this.profile, c.id) > 0).length;
     const pityNow = this.profile.mythicPity || 0;
+    const fortuneLv = this.profile.cataclysm?.talents?.t_mythic_fortune || 0;
+    const effPityMax = Math.max(10, MYTHIC_PITY_MAX - fortuneLv);
     const fmtG = (n) => `${n.toLocaleString()}G`;
 
     this.root.innerHTML = `
@@ -1532,7 +1572,8 @@ export class TavernHubUI {
         </div>
 
         <div class="pack-selector-strip scrollable-strip" id="pack-selector-strip">
-          <button class="tavern-chip sm mythic-pack-chip ${isMythicVault ? 'gold' : ''}" data-pt="mythic_vault">❖ 신화 성좌 팩 (500G · NEW!)</button>
+          <button class="tavern-chip sm mythic-pack-chip ${isMythicVault ? 'gold' : ''}" data-pt="mythic_vault">❖ 신화 성좌 팩 (500G)</button>
+          <button class="tavern-chip sm ${this.packType === 'cataclysm60' ? 'gold' : ''}" data-pt="cataclysm60">🌋 대격변: 부서진 성좌 (60종 · NEW!)</button>
           <button class="tavern-chip sm ${this.packType === 'eternity1000' ? 'gold' : ''}" data-pt="eternity1000">🌌 영겁의 오디세이 1000</button>
           <button class="tavern-chip sm ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000</button>
           <button class="tavern-chip sm ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 (60종)</button>
@@ -1559,9 +1600,11 @@ export class TavernHubUI {
 
           ${!this.packCards ? `
             <div class="sealed-pack-box ${isMythicVault ? 'is-mythic-vault' : ''}">
-              <div class="sealed-pack-emblem">${isMythicVault ? '❖ MYTHIC VAULT · PANTHEON 100 ❖' : this.packType === 'eternity1000' ? '🌌 ETERNITY ODYSSEY 1000 MEGA PACK 🌌' : this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <div class="sealed-pack-emblem">${isMythicVault ? '❖ MYTHIC VAULT · PANTHEON 108 ❖' : this.packType === 'cataclysm60' ? '🌋 CATACLYSM: SHATTERED COSMOS 60 PACK 🌋' : this.packType === 'eternity1000' ? '🌌 ETERNITY ODYSSEY 1000 MEGA PACK 🌌' : this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
               <p>${isMythicVault
-                ? `❖ 전설을 초월한 최상위 등급 [신화 (MYTHIC) 100종] 전용 금고 팩 (500G)! 1~4번 칸 1.5% · 마지막 칸 6.0% (~11.5%/팩) · <b>${MYTHIC_PITY_MAX}팩 천장 확정</b> (현재 천장 게이지: <b>${pityNow} / ${MYTHIC_PITY_MAX}팩</b>) · 100% 미보유 신화 우선 지급 · 덱 편집 가루 제작 6,400✨! (AI·아콘은 절대 신화 카드를 쓰지 않습니다)`
+                ? `❖ 전설을 초월한 최상위 등급 [신화 (MYTHIC) ${mythicAll.length}종] 전용 금고 팩 (500G)! 1~4번 칸 ${(1.5 + fortuneLv * 0.5).toFixed(1)}% · 마지막 칸 ${(6.0 + fortuneLv * 0.5).toFixed(1)}% · <b>${effPityMax}팩 천장 확정</b> (현재 천장 게이지: <b>${pityNow} / ${effPityMax}팩</b>) · 100% 미보유 신화 우선 · 가루 제작 6,400✨! (AI·아콘 절대 미사용)`
+                : this.packType === 'cataclysm60'
+                ? '🌋 v13.0.0 [대격변: 부서진 성좌] 신규 60종! 전 11직업×4종 + 중립 16종 (신규 🌋 대격변 키워드 + 마지막 슬롯 1.5% 확률로 대격변 초월 ❖신화 8종 출현)! 전 슬롯 전설 35% · 마지막 칸 65%!'
                 : this.packType === 'eternity1000'
                 ? '🌌 v12.0.0 초대형 1,000장 확장팩! 전 11직업×75장 + 중립 175장 (주문 360 · 하수인 530 · 무기 65 · 장소 45 · 거수+2 · 휴면 각성 · 비취 · 방어관통 · 우주선·주입·압살·제련 총출동)! 전 슬롯 전설 35% · 마지막 칸 65%!'
                 : this.packType === 'pantheon1000'

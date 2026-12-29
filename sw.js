@@ -1,11 +1,16 @@
-// ASTRAL HEARTH PWA Service Worker (v12.1.0 MYTHIC PANTHEON 100 — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1210';
+// ASTRAL HEARTH PWA Service Worker (v13.0.0 CATACLYSM: SHATTERED COSMOS — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1300';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1115',
-  './src/main.js?v=1115',
+  './styles/hearth.css?v=1300',
+  './src/main.js?v=1300',
+  './src/data/cataclysmSystem.js',
+  './src/data/cataclysm60.js',
+  './src/ui/CataclysmUI.js',
+  './src/data/mythic100.js',
+  './src/data/eternity1000.js',
   './src/data/pantheon1000.js',
   './src/data/shadowsSecrets60.js',
   './src/data/grimoireSpells100.js',

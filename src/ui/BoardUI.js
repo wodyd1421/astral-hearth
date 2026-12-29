@@ -6,6 +6,7 @@ import { customArt } from '../data/customArtStore.js';
 import { getTierForElo } from '../data/eloSystem.js';
 import { BGM_TRACKS } from '../audio/TavernAudio.js';
 import { openGlossaryModal } from '../data/glossary.js';
+import { getAnomalyById } from '../data/cataclysmSystem.js';
 import { VfxEngine } from './VfxEngine.js';
 
 export const BOARD_SKINS = [
@@ -479,7 +480,15 @@ export class BoardUI {
         <div class="hs-turn-banner hidden" id="hs-turn-banner"></div>
 
         ${perkTags.length > 0 && !e.local2P && !e.puzzleConfig ? `<div class="hs-ascension-banner" style="--tier-col:${enTier.color}"><b>${enTier.icon} ${enTier.name}</b> · ${perkTags.join(' · ')}</div>` : ''}
-        ${e.raidConfig ? `<div class="hs-raid-phase-bar">🐉 <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/3</span>${e.raidPhase < 3 ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>` : ''}
+        ${(() => {
+          if (!e.raidConfig) return '';
+          const totalPh = e.raidConfig.phases?.length || 3;
+          return `<div class="hs-raid-phase-bar">${matchMode === 'cataclysm_boss' ? '🌋' : '🐉'} <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/${totalPh}</span>${e.raidPhase < totalPh ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>`;
+        })()}
+        ${(() => {
+          const anom = e.anomalyId ? getAnomalyById(e.anomalyId) : null;
+          return anom ? `<div class="hs-brawl-banner anomaly-banner" title="${anom.desc}">☄️ 이상 현상: <b>${anom.icon} ${anom.name}</b> — ${anom.desc}</div>` : '';
+        })()}
         ${e.brawlRule ? `<div class="hs-brawl-banner">🎪 난투 룰: <b>${this.currentMatchOpts?.brawlName || e.brawlRule}</b></div>` : ''}
         ${e.twistRule ? `<div class="hs-brawl-banner twist-banner">🌌 트위스트 룰: <b>${this.currentMatchOpts?.twistFormatName || e.twistRule}</b></div>` : ''}
         ${e.puzzleConfig ? `
@@ -505,7 +514,11 @@ export class BoardUI {
               : matchMode === 'spire'
                 ? `♾️ 무한 타워 ${this.currentMatchOpts?.spireFloor || 1}F`
                 : matchMode === 'raid'
-                  ? `🐉 월드 레이드 P${e.raidPhase}/3`
+                  ? `🐉 월드 레이드 P${e.raidPhase}/${e.raidConfig?.phases?.length || 3}`
+                  : matchMode === 'cataclysm_boss'
+                    ? `🌋 대격변 보스 P${e.raidPhase}/${e.raidConfig?.phases?.length || 4}`
+                    : matchMode === 'survival'
+                      ? `⚔️ 생존 건틀렛 W${this.currentMatchOpts?.survivalWave || 1}/10`
                   : matchMode === 'tournament'
                     ? `🏆 ${this.currentMatchOpts?.tournamentRoundName || '그랑프리 토너먼트'}`
                     : matchMode === 'brawl'
@@ -943,6 +956,23 @@ export class BoardUI {
                 <div class="hr-actions">
                   <button class="tavern-gold-btn" id="btn-hs-rematch">⚔ 재도전</button>
                   <button class="tavern-chip lg" id="btn-hs-return">🐉 레이드 목록으로</button>
+                </div>
+              ` : matchMode === 'cataclysm_boss' ? `
+                <p>🌋 ${e.raidConfig?.name} — ${e.winner === 'player'
+                  ? `초월 보스 격파 대성공!! (🪙 +${eloRes?.goldEarned || 0}G · ✨ +${eloRes?.dustEarned || 0} 가루 · ⭐ +${eloRes?.shardsEarned || 0} 파편${eloRes?.guaranteedMythicCard ? ` · ❖ 신화 [${eloRes.guaranteedMythicCard.name}] 확정 획득!!` : eloRes?.bonusPack ? ' · ❖ 신화 성좌 팩 즉시 지급!!' : ''})`
+                  : `아쉽게 패배했습니다. (참가 보상 🪙 +${eloRes?.goldEarned || 80}G · ⭐ +${eloRes?.shardsEarned || 15} 파편)`}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-rematch">🌋 재도전</button>
+                  <button class="tavern-chip lg" id="btn-hs-return">🌋 대격변 허브로</button>
+                </div>
+              ` : matchMode === 'survival' ? `
+                <p>⚔️ 대격변 생존 건틀렛 WAVE ${this.currentMatchOpts?.survivalWave || 1}/10 — ${e.winner === 'player'
+                  ? (eloRes?.completedAll
+                    ? `🏆 10웨이브 완전 정복!! (🪙+${eloRes.goldEarned}G · ✨+${eloRes.dustEarned} · ⭐+${eloRes.shardsEarned} + ❖ 신화 성좌 팩 무료 지급!!)`
+                    : `웨이브 돌파! (🪙+${eloRes?.goldEarned || 0}G · ✨+${eloRes?.dustEarned || 0} · ⭐+${eloRes?.shardsEarned || 0} · 잔여 HP ${pl.hp}/${pl.maxHp})`)
+                  : `생존 종료 (최종 돌파 ${eloRes?.waveReached || 0}/10 · 보상 🪙+${eloRes?.goldEarned || 50}G)`}</p>
+                <div class="hr-actions">
+                  <button class="tavern-gold-btn" id="btn-hs-return">${e.winner === 'player' && !eloRes?.completedAll ? '🎁 보급 선택 & 다음 웨이브' : '⚔️ 생존 건틀렛으로'}</button>
                 </div>
               ` : matchMode === 'brawl' ? `
                 <p>🎪 ${this.currentMatchOpts?.brawlName} — ${e.winner === 'player' ? `난투 승리!! (🪙 +${eloRes?.goldEarned || 60}G${eloRes?.dustEarned ? ` · ✨ +${eloRes.dustEarned} 가루` : ''})` : '난투 패배 (+30G)'}</p>
@@ -1699,6 +1729,11 @@ export class BoardUI {
           twistFormatId: this.currentMatchOpts?.twistFormatId,
           puzzleId: this.currentMatchOpts?.puzzleId,
           raidId: this.currentMatchOpts?.raidId,
+          catBossId: this.currentMatchOpts?.catBossId,
+          survivalWave: this.currentMatchOpts?.survivalWave,
+          anomalyId: this.engine.anomalyId || null,
+          endPlayerHp: this.engine.players.player?.hp,
+          endPlayerArmor: this.engine.players.player?.armor,
           spireFloor: this.currentMatchOpts?.spireFloor,
           playerClass: this.engine.players.player?.classId,
           enemyClass: en?.classId,
