@@ -217,7 +217,7 @@ const LIST = [
     '기계. <b>🧲 합체</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>.',
     { tribe: 'mech', magnetic: true, keywords: ['lifesteal', 'critical'] }),
   M('c300_n32', '성계 차원 악마', 'rare', 3, 3, 4, 'felThrusters',
-    '악마. <b>도발</b>. <b>죽메:</b> 3/2 지옥 임프 소환.',
+    '악마. <b>도발</b>. <b>죽메:</b> 1/1 공허 임프 소환.',
     { tribe: 'demon', keywords: ['taunt'], deathrattle: { type: 'summon', tokenId: 'tok_imp' } }),
   M('c300_n33', '별빛 빙결 정령', 'rare', 3, 3, 4, 'frozenOath',
     '정령. 피해를 입힌 대상을 <b>빙결</b>. <b>함성:</b> 적 하수인에게 피해 1 & <b>빙결</b>.',

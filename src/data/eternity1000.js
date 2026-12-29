@@ -397,7 +397,7 @@ function makeSpell(clsId, idx, theme, clsIdx) {
     cost = tok === 'tok_fel_demon' ? 6 + (idx % 2) : 5 + (idx % 2);
     const dmg = 2 + powerBonus;
     effect = { type: 'aoe_and_summon', amount: dmg, tokenId: tok };
-    desc = `모든 적 하수인 피해 $${dmg} & ${tok === 'tok_fel_demon' ? '6/6 지옥 악마' : '2/2 도발·환생 해골 기사'} 소환!`;
+    desc = `모든 적 하수인 피해 $${dmg} & ${tok === 'tok_fel_demon' ? '4/4 지옥불 수호악마' : '2/2 도발·환생 해골 기사'} 소환!`;
   } else if (variant === 19) {
     cost = isLeg ? 7 : 6;
     const dmg = 5 + powerBonus;

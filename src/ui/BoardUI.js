@@ -5,7 +5,7 @@ import { DUNGEON_RELICS } from '../data/dungeonSystem.js';
 import { customArt } from '../data/customArtStore.js';
 import { getTierForElo } from '../data/eloSystem.js';
 import { BGM_TRACKS } from '../audio/TavernAudio.js';
-import { openGlossaryModal } from '../data/glossary.js';
+import { openGlossaryModal, GLOSSARY_BY_ID, GLOSSARY_ENTRIES, hideKeywordTooltip } from '../data/glossary.js';
 import { getAnomalyById } from '../data/cataclysmSystem.js';
 import { VfxEngine } from './VfxEngine.js';
 
@@ -112,6 +112,7 @@ export class BoardUI {
     this.confirmColossalCardUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
+    this.historyMobileOpen = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
     this._toastTimer = null;
     this.vfx = new VfxEngine();
@@ -341,6 +342,7 @@ export class BoardUI {
     this.confirmColossalCardUid = null;
     this.showWinMeter = true;
     this.historyExpanded = false;
+    this.historyMobileOpen = false;
     this.fastAiSpeed = (() => { try { return localStorage.getItem('astral_hearth_fast_ai') === '1'; } catch (_) { return false; } })();
     this._toastTimer = null;
     this.vfx = new VfxEngine();
@@ -410,6 +412,8 @@ export class BoardUI {
 
   render() {
     if (!this._lockPrePos) this.captureBoardPositions();
+    // Always clear floating hover/keyword tooltips on re-render so destroyed DOM nodes never leave frozen popups on screen!
+    this.hideHoverInspector();
     const e = this.engine;
     const viewSide = this.getActiveViewSide();
     const oppViewSide = e.otherSide(viewSide);
@@ -565,6 +569,7 @@ export class BoardUI {
           ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
           ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
           ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" id="btn-hs-speed" title="상대 AI 턴 진행 속도 전환 (1x 기본 / 2x 고속)">${this.fastAiSpeed ? '⏩ 2x' : '▶ 1x'}</button>` : ''}
+          <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" id="btn-hs-log-toggle" title="전투 로그 피드 열기/닫기">📜 로그</button>
           <button class="tavern-chip" id="btn-hs-glossary" title="마법폭주·반사·환생·대출혈 등 모든 용어·기믹 사전 열기">📖 사전</button>
           ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" id="btn-hs-emote" title="단축키 E">💬 대사</button>` : ''}
           <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
@@ -576,6 +581,7 @@ export class BoardUI {
             <div class="hs-mobile-tools-pop" id="hs-mobile-tools-pop">
               ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" data-mt-action="winmeter">📊 승률 게이지 (${this.showWinMeter ? 'ON' : 'OFF'})</button>` : ''}
               ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" data-mt-action="speed">${this.fastAiSpeed ? '⏩ 상대 턴 속도: 2x 고속' : '▶ 상대 턴 속도: 1x 기본'}</button>` : ''}
+              <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" data-mt-action="log">📜 전투 로그 (${this.historyMobileOpen ? '닫기' : '열기'})</button>
               <button class="tavern-chip" data-mt-action="glossary">📖 용어·기믹 사전</button>
               ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" data-mt-action="emote">💬 영웅 대사</button>` : ''}
               <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" data-mt-action="settings">🎨 테마·BGM 설정</button>
@@ -641,20 +647,29 @@ export class BoardUI {
         <canvas id="hs-vfx-canvas" class="hs-vfx-canvas"></canvas>
 
         <!-- Visual Interactive Action History Rail -->
-        <div class="hs-history-rail ${this.historyExpanded ? 'expanded' : ''}">
+        <div class="hs-history-rail ${this.historyExpanded ? 'expanded' : ''} ${this.historyMobileOpen ? 'mobile-open' : ''}">
           <div class="hr-head">
             <span class="hr-title">⚡ 전투 피드 <small>(${e.history.length})</small></span>
             <button type="button" class="hr-toggle-btn" id="btn-hs-feed-toggle" title="${this.historyExpanded ? '피드 접기' : '피드 넓혀서 자세히 보기'}">${this.historyExpanded ? '▴' : '▾'}</button>
           </div>
           <div class="hr-list">
-            ${e.history.slice(0, this.historyExpanded ? 36 : 9).map(h => {
-              const ic = h.msg.startsWith('📊') ? '📊' : h.msg.startsWith('💢') ? '💢' : h.msg.includes('비밀') ? '❓' : h.msg.includes('영웅 능력') ? '⚡' : h.msg.includes('⚜️') ? '⚜️' : h.msg.includes('🧲') ? '🧲' : h.msg.includes('⚒️') ? '⚒️' : h.msg.includes('🟣') ? '🟣' : h.msg.includes('🩸') ? '🩸' : h.msg.includes('치명') ? '💥' : h.msg.includes('⚔') ? '⚔️' : h.msg.includes('🏛️') ? '🏛️' : '🃏';
-              const isEnemyAct = h.msg.startsWith(en.heroName) || h.msg.includes(`→ ${pl.heroName}`);
-              const isHpAct = h.msg.includes('영웅 능력');
-              const isDmgAct = h.msg.startsWith('💢');
-              const isSummaryAct = h.msg.startsWith('📊');
-              return `<div class="hr-item ${isEnemyAct ? 'is-enemy' : 'is-player'} ${isHpAct ? 'is-hp' : ''} ${isDmgAct ? 'is-dmg' : ''} ${isSummaryAct ? 'is-summary' : ''}" title="[턴 ${h.turn}] ${h.msg}"><span class="hr-ic">${ic}</span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${h.msg}</span></div>`;
-            }).join('') || '<div class="hr-empty">전투 기록이 여기에 표시됩니다</div>'}
+            ${(() => {
+              const escAttr = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const limit = (this.historyExpanded || this.historyMobileOpen) ? 80 : 10;
+              return e.history.slice(0, limit).map(h => {
+                const rawMsg = String(h.msg || '');
+                const hSide = h.side || (rawMsg.startsWith(en.heroName) ? oppViewSide : viewSide);
+                const isSystemAct = hSide === 'system';
+                const isEnemyAct = !isSystemAct && hSide === oppViewSide;
+                const isHpAct = rawMsg.includes('영웅 능력');
+                const isDmgAct = rawMsg.startsWith('💢');
+                const isSummaryAct = rawMsg.startsWith('📊');
+                const sideClass = isSystemAct ? 'is-system' : (isEnemyAct ? 'is-enemy' : 'is-player');
+                const dotCls = isSystemAct ? 'system' : (isEnemyAct ? 'enemy' : 'player');
+                const sideLabel = isSystemAct ? '시스템' : (isEnemyAct ? '상대' : '나');
+                return `<div class="hr-item ${sideClass} ${isHpAct ? 'is-hp' : ''} ${isDmgAct ? 'is-dmg' : ''} ${isSummaryAct ? 'is-summary' : ''}" title="[턴 ${h.turn} · ${sideLabel}] ${escAttr(rawMsg)}"><span class="hr-side-badge ${dotCls}"></span><span class="hr-turn">T${h.turn}</span> <span class="hr-txt">${escAttr(rawMsg)}</span></div>`;
+              }).join('') || '<div class="hr-empty">전투 기록이 여기에 표시됩니다</div>';
+            })()}
           </div>
         </div>
 
@@ -693,7 +708,7 @@ export class BoardUI {
               ${en.armor > 0 ? `<div class="hero-armor-shield">${en.armor}</div>` : ''}
             </div>
 
-            <div class="hs-hero-power enemy ${en.heroPowerUsed ? 'used' : ''} ${en.transformedHeroPower ? 'dk-power' : ''}" data-hp-side="${oppViewSide}" title="${enHpDef.name}: ${enHpDef.desc}">
+            <div class="hs-hero-power enemy ${en.heroPowerUsed ? 'used' : ''} ${en.transformedHeroPower ? 'dk-power' : ''}" data-hp-side="${oppViewSide}">
               <span class="hp-cost">${enHpDef.cost}</span>
               <span class="hp-name">${enHpDef.name}</span>
             </div>
@@ -804,7 +819,7 @@ export class BoardUI {
               ${pl.armor > 0 ? `<div class="hero-armor-shield">${pl.armor}</div>` : ''}
             </div>
 
-            <button class="hs-hero-power player ${pl.heroPowerUsed ? 'used' : ''} ${pl.transformedHeroPower ? 'dk-power' : ''} ${isPlayerTurn && !pl.heroPowerUsed && pl.mana >= plHpDef.cost ? 'ready' : ''}" id="btn-hero-power" data-hp-side="${viewSide}" title="${plHpDef.name}: ${plHpDef.desc}">
+            <button class="hs-hero-power player ${pl.heroPowerUsed ? 'used' : ''} ${pl.transformedHeroPower ? 'dk-power' : ''} ${isPlayerTurn && !pl.heroPowerUsed && pl.mana >= plHpDef.cost ? 'ready' : ''}" id="btn-hero-power" data-hp-side="${viewSide}">
               <span class="hp-cost">${plHpDef.cost}</span>
               <span class="hp-name">${plHpDef.name}</span>
             </button>
@@ -1169,6 +1184,11 @@ export class BoardUI {
           this.toggleAiSpeed();
           this.mobileToolsOpen = false;
           this.render();
+        } else if (act === 'log') {
+          this.historyMobileOpen = !this.historyMobileOpen;
+          if (this.historyMobileOpen) this.historyExpanded = true;
+          this.mobileToolsOpen = false;
+          this.render();
         } else if (act === 'glossary') {
           this.mobileToolsOpen = false;
           this.audio.play('card_draw');
@@ -1262,8 +1282,22 @@ export class BoardUI {
       this.toggleAiSpeed();
       this.render();
     });
+    this.root.querySelector('#btn-hs-log-toggle')?.addEventListener('click', () => {
+      if (window.innerWidth <= 1060) {
+        this.historyMobileOpen = !this.historyMobileOpen;
+        if (this.historyMobileOpen) this.historyExpanded = true;
+      } else {
+        this.historyExpanded = !this.historyExpanded;
+      }
+      this.audio.play('card_draw');
+      this.render();
+    });
     this.root.querySelector('#btn-hs-feed-toggle')?.addEventListener('click', () => {
-      this.historyExpanded = !this.historyExpanded;
+      if (this.historyMobileOpen && window.innerWidth <= 1060) {
+        this.historyMobileOpen = false;
+      } else {
+        this.historyExpanded = !this.historyExpanded;
+      }
       this.audio.play('card_draw');
       this.render();
     });
@@ -2327,7 +2361,7 @@ export class BoardUI {
           this._hoverTimer = setTimeout(() => {
             if (this.targeting) return;
             const model = getModel();
-            if (model) this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null);
+            if (model) this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null, false, model.extraHTML || '');
           }, 160);
         });
         el.addEventListener('mouseleave', () => this.hideHoverInspector());
@@ -2383,7 +2417,12 @@ export class BoardUI {
       if (isJadeRelated) kws.push('jade');
       const mNotes = [];
       if (m.isLocation) {
-        mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${m.cooldown > 0 ? '다음 턴 재사용 가능' : '지금 클릭해서 발동 가능!'})`);
+        const cdTxt = m.cooldown >= 2
+          ? '2턴 후(격턴) 재사용 가능'
+          : m.cooldown === 1
+            ? '다음 턴 재사용 가능'
+            : '지금 클릭해서 발동 가능!';
+        mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${cdTxt})`);
         const locWarn = this.getLocationSummonWarning(m, this.engine.players[side]?.board?.length || 0);
         if (locWarn && side === this.getActiveViewSide()) {
           mNotes.push(`⚠️ 전장 가득 (${this.engine.players[side].board.length}/7)! 지금 발동 시 [${locWarn}]이(가) 소환되지 않습니다!`);
@@ -2406,8 +2445,9 @@ export class BoardUI {
       if ((def.overkill || m.overkill) && !m.silenced) {
         mNotes.push('💥⚔️ 압살: 내 턴 초과 피해 처치 시 보너스 발동');
       }
+      const extraHTML = this.buildSpecialCardInspectorHTML(def, m);
       const note = mNotes.join(' · ');
-      return { card, keywords: kws, extraNote: note };
+      return { card, keywords: kws, extraNote: note, extraHTML };
     };
 
     const getHandCardModel = (el) => {
@@ -2460,8 +2500,18 @@ export class BoardUI {
       }
       if (def.overkill) notes.push('💥⚔️ 압살: 내 턴 초과 피해 처치 시 보너스 발동');
       if (this.engine.canTriggerFinale?.(viewSide, card)) notes.push('🎵 지금 내면 마나 0 — 피날레 즉시 발동!');
+      if (def.type === 'location') kws.push('location');
+      if (def.type === 'hero') kws.push('hero_card');
+      if (def.isQuest) kws.push('quest');
+      if (def.isSecret || def.effect?.type === 'secret') kws.push('secret');
+      if (def.cataclysm) kws.push('cataclysm');
+      if (def.rarity === 'mythic') kws.push('mythic');
+      if (def.elementalChain) kws.push('elementalChain');
+      if (def.deathrattle) kws.push('deathrattle');
+      if (def.spellDamage > 0) kws.push('spellDamage');
       if (card.isMini || def.isMini) notes.push('🧩 미니미 복사본 (1마나 1/1)');
-      return { card: inspCard, keywords: kws, extraNote: notes.join(' · '), descHTML };
+      const extraHTML = this.buildSpecialCardInspectorHTML(def, card);
+      return { card: inspCard, keywords: kws, extraNote: notes.join(' · '), descHTML, extraHTML };
     };
 
     this.root.querySelectorAll('.hs-minion').forEach(el => {
@@ -2474,10 +2524,10 @@ export class BoardUI {
         this._hoverTimer = setTimeout(() => {
           if (this.targeting || this.dragState) return;
           const model = getHandCardModel(el);
-          if (model && (model.keywords.length > 0 || model.extraNote || (model.card.desc || '').length > 38)) {
-            this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null, true);
+          if (model) {
+            this.showHoverInspector(el, model.card, model.keywords, model.extraNote, model.descHTML ?? null, true, model.extraHTML || '');
           }
-        }, 320);
+        }, 260);
       });
       el.addEventListener('mouseleave', () => this.hideHoverInspector());
       bindTarget(el, () => getHandCardModel(el), false);
@@ -2696,30 +2746,118 @@ export class BoardUI {
     setTimeout(() => toast.remove(), hold + 340);
   }
 
-  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null, isHandAnchor = false) {
+  buildSpecialCardInspectorHTML(def, inst = null) {
+    if (!def) return '';
+    const blocks = [];
+    // 1. Titan 3 abilities breakdown (shows used vs ready on board!)
+    if (def.isTitan && Array.isArray(def.titanAbilities) && def.titanAbilities.length > 0) {
+      const used = new Set(inst?.titanUsed || []);
+      blocks.push(`
+        <div class="hhi-sub-block">
+          <b>⚜️ 티탄 3대 권능 (${3 - used.size}/3 남음)</b>
+          ${def.titanAbilities.map(ab => `<div class="hhi-sub-item ${used.has(ab.id) ? 'used' : ''}">${used.has(ab.id) ? '✓' : '●'} ${ab.icon || '⚡'} <strong>${ab.name}</strong>: ${ab.desc}</div>`).join('')}
+        </div>
+      `);
+    }
+    // 2. Colossal parts breakdown
+    if (Array.isArray(def.colossalTokens) && def.colossalTokens.length > 0) {
+      const parts = def.colossalTokens.map(tid => CARDS[tid]).filter(Boolean);
+      if (parts.length > 0) {
+        blocks.push(`
+          <div class="hhi-sub-block">
+            <b>⚡ 거수 부속 파츠 (+${parts.length})</b>
+            ${parts.map(pt => `<div class="hhi-sub-item">• <strong>${pt.name}</strong> (${pt.atk}/${pt.hp}) — ${String(pt.desc || '').replace(/<[^>]+>/g, '').replace(/\$(\d+)/g, '$1')}</div>`).join('')}
+          </div>
+        `);
+      }
+    }
+    // 3. Forge upgraded preview
+    if (def.forge && !inst?.forged && def.forge.desc) {
+      blocks.push(`<div class="hhi-sub-block"><b>⚒️ 2코 제련 강화 후</b><div>${String(def.forge.desc).replace(/\$(\d+)/g, '$1')}</div></div>`);
+    }
+    // 4. Infuse upgraded preview
+    if (def.infuse && !inst?.infused && def.infuse.desc) {
+      blocks.push(`<div class="hhi-sub-block"><b>✨ 주입(${def.infuse.need}) 완료 후</b><div>${String(def.infuse.desc).replace(/\$(\d+)/g, '$1')}</div></div>`);
+    }
+    // 5. Starship launch bonus breakdown
+    if (def.starshipBonus && typeof def.starshipBonus === 'object') {
+      const b = def.starshipBonus;
+      const tags = [];
+      if (b.armor) tags.push(`방어도 +${b.armor}`);
+      if (b.aoe) tags.push(`적 하수인 전체 피해 ${b.aoe}`);
+      if (b.dmgHero) tags.push(`적 영웅 피해 ${b.dmgHero}`);
+      if (b.draw) tags.push(`드로우 ${b.draw}장`);
+      if (b.heal) tags.push(`영웅 회복 ${b.heal}`);
+      if (b.atkBuff || b.hpBuff) tags.push(`발사 스탯 +${b.atkBuff || 0}/+${b.hpBuff || 0}`);
+      if (Array.isArray(b.keywords) && b.keywords.length) tags.push(b.keywords.map(k => GLOSSARY_BY_ID[k]?.name || k).join('·'));
+      if (tags.length > 0) {
+        blocks.push(`<div class="hhi-sub-block"><b>🚀 우주선 발사 보너스</b><div>${tags.join(' · ')}</div></div>`);
+      }
+    }
+    return blocks.join('');
+  }
+
+  showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null, isHandAnchor = false, extraHTML = '') {
     this.hideHoverInspector();
+    hideKeywordTooltip();
     const rect = anchorEl.getBoundingClientRect();
     const showRight = rect.left < window.innerWidth * 0.54;
     const panel = document.createElement('div');
     panel.className = 'hs-hover-inspector';
-    const maxTop = Math.max(8, window.innerHeight - (window.innerHeight <= 540 ? 250 : 290));
-    const desiredTop = isHandAnchor ? Math.max(18, rect.top - 290) : (rect.top - 40);
-    panel.style.top = `${Math.max(8, Math.min(maxTop, desiredTop))}px`;
-    if (showRight) panel.style.left = `${Math.min(window.innerWidth - 385, rect.right + 16)}px`;
-    else panel.style.left = `${Math.max(12, rect.left - 365)}px`;
+    panel.style.visibility = 'hidden';
 
-    const uniqueKws = [...new Set(kwKeys)].filter(k => KEYWORD_GLOSSARY[k]).slice(0, 5);
+    // Auto-extract ALL glossary keywords mentioned in card description + explicit kwKeys!
+    const mergedKws = [...kwKeys];
+    const plainDesc = String(descHTML !== null ? descHTML : (card.desc || '')).replace(/<[^>]+>/g, '');
+    for (const entry of GLOSSARY_ENTRIES) {
+      if (entry.tokens.some(tk => plainDesc.includes(tk))) {
+        mergedKws.push(entry.id);
+      }
+    }
+    const resolveKw = (k) => {
+      if (k === 'isMini') return KEYWORD_GLOSSARY.isMini;
+      if (GLOSSARY_BY_ID[k]) return { name: `${GLOSSARY_BY_ID[k].icon} ${GLOSSARY_BY_ID[k].name}`, desc: GLOSSARY_BY_ID[k].short };
+      return KEYWORD_GLOSSARY[k] || null;
+    };
+    const seenNames = new Set();
+    const uniqueKws = [];
+    for (const k of mergedKws) {
+      const info = resolveKw(k);
+      if (!info || seenNames.has(info.name)) continue;
+      seenNames.add(info.name);
+      uniqueKws.push(info);
+      if (uniqueKws.length >= 6) break;
+    }
+
     panel.innerHTML = `
       <div class="hhi-card-wrap">${renderFullCardHTML(card, { playable: false, descHTML })}</div>
-      ${(uniqueKws.length || extraNote) ? `
+      ${(uniqueKws.length || extraNote || extraHTML) ? `
         <div class="hhi-glossary">
           ${extraNote ? `<div class="hhi-note">${extraNote}</div>` : ''}
-          ${uniqueKws.map(k => `<div class="hhi-kw"><b>${KEYWORD_GLOSSARY[k].name}</b><span>${KEYWORD_GLOSSARY[k].desc}</span></div>`).join('')}
+          ${extraHTML || ''}
+          ${uniqueKws.map(info => `<div class="hhi-kw"><b>${info.name}</b><span>${info.desc}</span></div>`).join('')}
         </div>
       ` : ''}
     `;
     document.body.appendChild(panel);
     this._hoverEl = panel;
+
+    // Measure actual rendered size so inspector NEVER clips outside viewport or covers the card!
+    const pad = 8;
+    const pw = panel.offsetWidth || 380;
+    const ph = panel.offsetHeight || 280;
+    let left = showRight ? (rect.right + 14) : (rect.left - pw - 14);
+    if (left + pw + pad > window.innerWidth) left = Math.max(pad, rect.left - pw - 14);
+    if (left < pad) left = Math.min(window.innerWidth - pw - pad, rect.right + 14);
+    left = Math.max(pad, Math.min(window.innerWidth - pw - pad, left));
+
+    let top = isHandAnchor ? (rect.top - ph - 10) : (rect.top - 24);
+    if (top < pad) top = pad;
+    if (top + ph + pad > window.innerHeight) top = Math.max(pad, window.innerHeight - ph - pad);
+
+    panel.style.left = `${Math.round(left)}px`;
+    panel.style.top = `${Math.round(top)}px`;
+    panel.style.visibility = 'visible';
   }
 
   hideHoverInspector() {
@@ -2728,6 +2866,7 @@ export class BoardUI {
       this._hoverEl.remove();
       this._hoverEl = null;
     }
+    hideKeywordTooltip();
   }
 
   runAiCoach() {

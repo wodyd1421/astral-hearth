@@ -268,13 +268,13 @@ const LIST = [
     { type: 'destroy_all_minions' },
     { finale: { gainArmor: 6, draw: 1 } }),
   SP('g100_wl08', '살게라스의 지옥 특이점 Ω', 'warlock', 'legendary', 6, 'titanSarg',
-    '<b class="kw-crit">치명</b>. 모든 적 하수인에게 피해 $5 & 6/6 지옥 악마 소환! 🩸 <b>주입 (3):</b> 적 전체 피해 $7 & 지옥 악마 소환!',
+    '<b class="kw-crit">치명</b>. 모든 적 하수인에게 피해 $5 & 4/4 지옥불 수호악마 소환! 🩸 <b>주입 (3):</b> 적 전체 피해 $7 & 4/4 지옥불 수호악마 소환!',
     { type: 'aoe_and_summon', amount: 5, tokenId: 'tok_fel_demon' },
     {
       keywords: ['critical'],
       infuse: {
         need: 3, name: '살게라스의 지옥 특이점 (주입)',
-        desc: '✨ <b>주입 완료!</b> <b class="kw-crit">치명</b>. 모든 적 하수인 피해 $7 & 6/6 지옥 악마 소환!',
+        desc: '✨ <b>주입 완료!</b> <b class="kw-crit">치명</b>. 모든 적 하수인 피해 $7 & 4/4 지옥불 수호악마 소환!',
         effect: { type: 'aoe_and_summon', amount: 7, tokenId: 'tok_fel_demon' }
       }
     }),
@@ -399,7 +399,7 @@ const LIST = [
     { type: 'transform', tokenId: 'tok_frog' },
     { needsTarget: true, targetFilter: 'enemy_minion', tradeable: true }),
   SP('g100_s05', '토템 성좌 결집', 'shaman', 'rare', 4, 'shattershard',
-    '주문 공격력 +1 토템 2기를 필드에 소환합니다! 🎵 <b>피날레:</b> 모든 아군 +1/+1!',
+    '0/3 <b>주문 공격력 +1</b> 천벌의 토템 2기를 필드에 소환합니다! 🎵 <b>피날레:</b> 모든 아군 +1/+1!',
     { type: 'summon_multiple', tokenId: 'tok_totem_spell', count: 2 },
     { finale: { buffAll: { atk: 1, hp: 1 } } }),
   SP('g100_s06', '폭풍의 피의 욕망', 'shaman', 'epic', 5, 'saruun',
@@ -478,7 +478,7 @@ const LIST = [
     { type: 'damage', amount: 5 },
     { needsTarget: true, targetFilter: 'any', bleed: 2, keywords: ['bleed'], overkill: { type: 'draw', amount: 2 } }),
   SP('g100_dh07', '검은 사원의 지옥폭풍', 'demonhunter', 'epic', 5, 'blackTemple',
-    '모든 적 하수인에게 피해 $4 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소!',
+    '모든 적 하수인에게 피해 $4 & 4/4 지옥불 수호악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소!',
     { type: 'aoe_and_summon', amount: 4, tokenId: 'tok_fel_demon' },
     { outcast: { costReduce: 1 } }),
   SP('g100_dh08', '아지노스 탈태 일식 Ω', 'demonhunter', 'legendary', 4, 'glaive',

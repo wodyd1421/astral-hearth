@@ -693,7 +693,7 @@ export class HearthEngine {
       if (ph.phase > this.raidPhase && ph.threshold && boss.hp <= ph.threshold) {
         this.raidPhase = ph.phase;
         this.emit({ type: 'banner', text: ph.title, subtext: ph.desc });
-        this.addHistory(`🐉 레이드 페이즈 전환! ${ph.title}`);
+        this.addHistory(`🐉 레이드 페이즈 전환! ${ph.title}`, 'enemy');
         if (this.raidConfig.id === 'raid_helios') {
           if (ph.phase === 2) {
             for (const m of [...pl.board]) { if (!m.isLocation) this.damageMinion('player', m, 3, 'enemy', false); }
@@ -879,7 +879,7 @@ export class HearthEngine {
       const rew = this.makeCardInstance(q.rewardId);
       if (rew && p.hand.length < 10) p.hand.push(rew);
       this.emit({ type: 'banner', text: `📜 퀘스트 완료: ${q.name}!`, subtext: `전설 보상 [${rew?.name || '보상'}]이(가) 손에 추가되었습니다!` });
-      this.addHistory(`📜 퀘스트 완료! [${q.name}] → [${rew?.name}] 획득!`);
+      this.addHistory(`📜 퀘스트 완료! [${q.name}] → [${rew?.name}] 획득!`, side);
     }
   }
 
@@ -922,7 +922,7 @@ export class HearthEngine {
       ...(f.effect ? { effect: f.effect } : {})
     };
     this.emit({ type: 'forge_card', side, card });
-    this.addHistory(`⚒️ 제련 완료! [${card.name}] (${fCost}마나)`);
+    this.addHistory(`⚒️ 제련 완료! [${card.name}] (${fCost}마나)`, side);
     this.recordReplayFrame(`⚒️ 제련: [${card.name}]`);
     return this.flushEvents();
   }
@@ -944,7 +944,7 @@ export class HearthEngine {
       p._deckLeft += 1;
     }
     this.emit({ type: 'trade_card', side, card, drawn });
-    this.addHistory(`🔄 교환성: [${card.name}] 덱에 섞고 1장 드로우 (1마나)`);
+    this.addHistory(`🔄 교환성: [${card.name}] 덱에 섞고 1장 드로우 (1마나)`, side);
     this.checkGameOver();
     return this.flushEvents();
   }
@@ -983,7 +983,7 @@ export class HearthEngine {
 
     this.emit({ type: 'titan_ability', side, uid: m.uid, titanName: m.name, abilityName: ab.name, icon: ab.icon });
     this.emit({ type: 'banner', text: `⚜️ 티탄 권능: ${ab.name}!`, subtext: `[${m.name}] ${ab.desc}` });
-    this.addHistory(`⚜️ 티탄 [${m.name}] 권능 발동 → [${ab.name}] (${m.titanUsed.length}/3)`);
+    this.addHistory(`⚜️ 티탄 [${m.name}] 권능 발동 → [${ab.name}] (${m.titanUsed.length}/3)`, side);
 
     const prevDmgCtx = this._activeDmgContext;
     this._activeDmgContext = { source: `${m.name}: ${ab.name}`, kind: 'titan' };
@@ -1199,7 +1199,7 @@ export class HearthEngine {
     }
 
     if (m.titanUsed.length >= (m.titanAbilities?.length || 3)) {
-      this.addHistory(`⚜️ [${m.name}] 모든 권능 개방 완료 — 각성(Awakened)! 다음 턴부터 직접 공격 가능!`);
+      this.addHistory(`⚜️ [${m.name}] 모든 권능 개방 완료 — 각성! 다음 턴부터 직접 공격 가능!`, side);
     }
     this.resolveDeaths();
     this.recordReplayFrame(`⚜️ 티탄 [${m.name}]: ${ab.name}`);
@@ -1222,7 +1222,7 @@ export class HearthEngine {
     loc.dur -= 1;
     loc.cooldown = 2; // Authentic Hearthstone Location rule: alternate-turn (2-turn) cooldown!
     this.emit({ type: 'buff', side, uid: loc.uid, text: `🏛️ 발동 (${loc.dur}/${loc.maxDur})` });
-    this.addHistory(`🏛️ 장소 발동: [${loc.name}] (남은 내구도 ${loc.dur})`);
+    this.addHistory(`🏛️ 장소 발동: [${loc.name}] (남은 내구도 ${loc.dur})`, side);
 
     const prevDmgCtx = this._activeDmgContext;
     this._activeDmgContext = { source: loc.name, kind: 'location' };
@@ -1325,7 +1325,7 @@ export class HearthEngine {
     if (loc.dur <= 0) {
       const remIdx = p.board.findIndex(m => m.uid === loc.uid);
       if (remIdx >= 0) p.board.splice(remIdx, 1);
-      this.addHistory(`🏛️ [${loc.name}] 내구도 소진으로 붕괴!`);
+      this.addHistory(`🏛️ [${loc.name}] 내구도 소진으로 붕괴!`, side);
     }
 
     this.resolveDeaths();
@@ -1459,13 +1459,13 @@ export class HearthEngine {
       p.hand.push(card);
     } else {
       this.emit({ type: 'burn_card', side, card });
-      this.addHistory(`${p.heroName}: 손패 초과로 발굴 보물 [${card.name}] 소실!`);
+      this.addHistory(`🔥 ${p.heroName}: 손패 초과로 발굴 보물 [${card.name}] 소실!`, side);
     }
     if (!this.isSearchSim && side === 'player') {
       this.matchStats.excavates += 1;
     }
     this.emit({ type: 'excavate', side, tier: nextTier, card });
-    this.addHistory(`⛏️ 발굴 ${nextTier}단계! ${p.heroName} → [${card.name}] 획득!`);
+    this.addHistory(`⛏️ 발굴 ${nextTier}단계! ${p.heroName} → [${card.name}] 획득!`, side);
     if (nextTier === 4) {
       this.emit({ type: 'banner', text: '⛏️ 4단계 전설 보물 발굴!', subtext: `[${card.name}]을(를) 손에 얻었습니다!` });
     }
@@ -1509,7 +1509,7 @@ export class HearthEngine {
     if (p.hand.length < 10) {
       p.hand.push(miniCard);
       this.emit({ type: 'miniaturize', side, card: miniCard });
-      this.addHistory(`🧩 미니미! ${p.heroName} → [${miniCard.name}] (1코 1/1) 획득!`);
+      this.addHistory(`🧩 미니미! ${p.heroName} → [${miniCard.name}] (1코 1/1) 획득!`, side);
       return miniCard;
     }
     this.emit({ type: 'burn_card', side, card: miniCard });
@@ -1568,7 +1568,7 @@ export class HearthEngine {
       this.matchStats.finales += 1;
     }
     this.emit({ type: 'finale_trigger', side, cardName: card.name });
-    this.addHistory(`🎵 피날레 발동! [${card.name}]`);
+    this.addHistory(`🎵 피날레 발동! [${card.name}]`, side);
   }
 
   // ==================== 🚀 STARSHIP (우주선) ====================
@@ -1610,7 +1610,7 @@ export class HearthEngine {
       totalHp: ss.hp,
       pieceCount: ss.pieces.length
     });
-    this.addHistory(`🚀 우주선 부품 적재: [${name}] (+${atk}/+${hp}) → 누적 ${ss.atk}/${ss.hp}`);
+    this.addHistory(`🚀 우주선 부품 적재: [${name}] (+${atk}/+${hp}) → 누적 ${ss.atk}/${ss.hp}`, side);
   }
 
   getStarshipLaunchCost(side) {
@@ -1763,7 +1763,7 @@ export class HearthEngine {
     }
 
     this.emit({ type: 'starship_launch', side, minion: m, pieceCount });
-    this.addHistory(`🚀 성계 우주선 발사! [${m.name}] (${m.atk}/${m.hp}, 부품 ${pieceCount}개)`);
+    this.addHistory(`🚀 성계 우주선 발사! [${m.name}] (${m.atk}/${m.hp}, 부품 ${pieceCount}개)`, side);
     if (!isNested) {
       this.resolveDeaths();
       this.recordReplayFrame(`🚀 우주선 발사: [${m.name}] (${m.atk}/${m.hp})`);
@@ -1807,7 +1807,7 @@ export class HearthEngine {
       this.matchStats.infusedTriggered += 1;
     }
     this.emit({ type: 'infuse_complete', side, card });
-    this.addHistory(`🩸✨ 주입 완료! [${card.name}]`);
+    this.addHistory(`🩸✨ 주입 완료! [${card.name}]`, side);
   }
 
   // ==================== 💥⚔️ OVERKILL (압살) ====================
@@ -1894,7 +1894,7 @@ export class HearthEngine {
         this.matchStats.overkillsTriggered += 1;
       }
       this.emit({ type: 'overkill', side: sourceSide, sourceName, targetName: minion?.name || '', excess });
-      this.addHistory(`💥⚔️ 압살 발동! [${sourceName}] → [${minion?.name || '적'}] (초과 피해 ${excess})`);
+      this.addHistory(`💥⚔️ 압살 발동! [${sourceName}] → [${minion?.name || '적'}] (초과 피해 ${excess})`, sourceSide);
     } finally {
       this._inOverkill = prevOverkill;
     }
@@ -1910,7 +1910,7 @@ export class HearthEngine {
     const secretName = SECRET_NAMES[secretId] || secretId;
     if (!this.isSearchSim) {
       this.matchStats.secretsTriggered += 1;
-      this.addHistory(`❓ 비밀 발동! [${secretName}]${bannerSubtext ? ` — ${bannerSubtext}` : ''}`);
+      this.addHistory(`❓ 비밀 발동! [${secretName}]${bannerSubtext ? ` — ${bannerSubtext}` : ''}`, ownerSide);
     }
     this.emit({ type: 'secret_trigger', side: ownerSide, secretId, secretName });
     if (bannerSubtext !== null) {
@@ -2054,7 +2054,7 @@ export class HearthEngine {
       const eotMul = (n) => this.critScale(n, eotCrit);
       if (eotCrit) {
         this.emit({ type: 'crit_cast', side, cardName: m.name });
-        this.addHistory(`💥 치명타 발동! [${m.name}] 턴 종료 효과 1.5배!`);
+        this.addHistory(`💥 치명타 발동! [${m.name}] 턴 종료 효과 1.5배!`, side);
       }
       if (m.endOfTurnDmg > 0) {
         m.stealth = false;
@@ -2143,7 +2143,7 @@ export class HearthEngine {
         p.bleedTurns -= 1;
         if (p.bleedTurns <= 0) p.bleedDmg = 0;
         this.damageHero(side, bd, opp.side, '🩸 출혈', false, 0, { source: '출혈', skipHistory: true });
-        this.addHistory(`🩸 ${p.heroName} 출혈 피해 -${bd} (${p.bleedTurns > 0 ? `남은 ${p.bleedTurns}턴` : '종료'})`);
+        this.addHistory(`🩸 ${p.heroName} 출혈 피해 -${bd} (${p.bleedTurns > 0 ? `남은 ${p.bleedTurns}턴` : '종료'})`, opp.side);
         anyBleedTick = true;
       }
       for (const m of [...p.board]) {
@@ -2190,7 +2190,7 @@ export class HearthEngine {
         tickDrained
       });
       if (tickDrained > 0) {
-        this.addHistory(`🌌 공허 흡수: 하수인 ${tickDrained}체 HP -1 (누적 공허 공격력 ${this.voidField.absorbedHp}, 남은 ${this.voidField.turnsLeft}턴)`);
+        this.addHistory(`🌌 공허 흡수: 하수인 ${tickDrained}체 HP -1 (누적 공허 공격력 ${this.voidField.absorbedHp}, 남은 ${this.voidField.turnsLeft}턴)`, 'system');
       }
 
       this.checkGameOver();
@@ -2225,7 +2225,7 @@ export class HearthEngine {
             poolSize: pool.length
           });
           if (!this.isSearchSim && casterSide === 'player') this.matchStats.voidSummons += 1;
-          this.addHistory(`🌌 공허의 생물 현현! (1/${pool.length}) → [${pick.name}]에게 방어관통 -${voidDmg}!`);
+          this.addHistory(`🌌 공허의 생물 현현! (1/${pool.length}) → [${pick.name}]에게 방어관통 -${voidDmg}!`, 'system');
           this.resolveDeaths();
         }
         if (this.brawlRule === 'eternal_void' && this.phase !== 'ended') {
@@ -2256,7 +2256,7 @@ export class HearthEngine {
         const totHp = oppHits.reduce((s, h) => s + h.hpDmg, 0);
         const parts = oppHits.map(h => `${h.source} -${h.amount}`).join(' + ');
         const splitTxt = totAbs > 0 ? ` (🛡-${totAbs} · HP -${totHp})` : '';
-        this.addHistory(`📊 ${p.heroName} 턴 피해 합계 → ${opp.heroName} 총 -${totDmg}${splitTxt} [${parts}]`);
+        this.addHistory(`📊 ${p.heroName} 턴 피해 합계 → ${opp.heroName} 총 -${totDmg}${splitTxt} [${parts}]`, side);
       }
       this._turnHeroDmgLog = [];
     }
@@ -2285,20 +2285,20 @@ export class HearthEngine {
       p.fatigue += 1;
       this.damageHero(side, p.fatigue, this.otherSide(side), '탈진', false, 0, { source: '탈진', skipHistory: true });
       this.emit({ type: 'fatigue', side, amount: p.fatigue });
-      this.addHistory(`${p.heroName}: 탈진 피해 -${p.fatigue}!`);
+      this.addHistory(`💀 ${p.heroName}: 탈진 피해 -${p.fatigue}!`, 'system');
       return null;
     }
     const card = p.deck.pop();
     if (card?.def?.castOnDrawBomb) {
       this.emit({ type: 'banner', text: '폭탄 폭발!!', subtext: `${p.heroName}이(가) 폭탄을 뽑아 피해 5를 입었습니다!` });
       this.damageHero(side, card.def.bombDmg || 5, this.otherSide(side), '폭탄', false, 0, { source: '폭탄', skipHistory: true });
-      this.addHistory(`${p.heroName}: 폭탄 폭발 -${card.def.bombDmg || 5}!`);
+      this.addHistory(`💣 ${p.heroName}: 폭탄 폭발 -${card.def.bombDmg || 5}!`, this.otherSide(side));
       if (p.deck.length > 0 && p.hp > 0) return this.drawCard(side, silent);
       return null;
     }
     if (p.hand.length >= 10) {
       this.emit({ type: 'burn_card', side, card });
-      this.addHistory(`${p.heroName}: 손패 초과로 [${card.name}] 소실!`);
+      this.addHistory(`🔥 ${p.heroName}: 손패 초과로 [${card.name}] 소실!`, side);
       return null;
     }
     p.hand.push(card);
@@ -2402,7 +2402,7 @@ export class HearthEngine {
     if (p.board.length >= 7) {
       if (!this.isSearchSim) {
         this.emit({ type: 'board_full_summon', side, name: '비취 골렘' });
-        this.addHistory(`⚠️ 전장이 가득 차서 [비취 골렘] 소환 실패! (7/7)`);
+        this.addHistory(`⚠️ 전장이 가득 차서 [비취 골렘] 소환 실패! (7/7)`, side);
       }
       return null;
     }
@@ -2442,7 +2442,7 @@ export class HearthEngine {
     if (isOutcast) {
       this.advanceQuest(side, 'outcast', 1);
       this.emit({ type: 'outcast_trigger', side, cardName: card.name });
-      this.addHistory(`🟣 추방자 발동! [${card.name}]`);
+      this.addHistory(`🟣 추방자 발동! [${card.name}]`, side);
     }
     if (card.type === 'spell') {
       p.nextSpellDiscount = 0;
@@ -2463,7 +2463,13 @@ export class HearthEngine {
     }
 
     this.emit({ type: 'play_card', side, card, target });
-    this.addHistory(`${p.heroName} → [${card.name}] (${effCost} 마나)`);
+    const playTgtTxt = (() => {
+      if (!target) return '';
+      if (target.kind === 'hero') return ` → ${this.players[target.side]?.heroName || '영웅'}`;
+      const tm = this.players[target.side]?.board.find(x => x.uid === target.uid);
+      return tm ? ` → [${tm.name}]` : '';
+    })();
+    this.addHistory(`🃏 ${p.heroName}: [${card.name}] (${effCost}코)${playTgtTxt}`, side);
     const prevDmgCtx = this._activeDmgContext;
     this._activeDmgContext = { source: card.name, kind: card.type };
     try {
@@ -2491,7 +2497,7 @@ export class HearthEngine {
           if (m.rush && host.summoningSick) { host.summoningSick = false; host.rushTurnOnly = true; host.attacksLeft = Math.max(host.attacksLeft, 1); }
           this.emit({ type: 'magnetic_fuse', side, uid: host.uid, sourceName: m.name, hostName: host.name });
           this.emit({ type: 'buff', side, uid: host.uid, text: `🧲 +${m.atk}/+${m.hp} 합체!` });
-          this.addHistory(`🧲 합체! [${m.name}] → [${host.name}] (${host.atk}/${host.hp})`);
+          this.addHistory(`🧲 합체! [${m.name}] → [${host.name}] (${host.atk}/${host.hp})`, side);
           if (card.def?.miniaturize) this.createMiniCopy(side, card);
           if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, host, card.def.finale, target);
           if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
@@ -2540,7 +2546,7 @@ export class HearthEngine {
         }
         if (skippedParts > 0 && !this.isSearchSim) {
           this.emit({ type: 'board_full_summon', side, name: `거수 파츠 ${skippedParts}기` });
-          this.addHistory(`⚠️ 전장 빈칸 부족으로 [${card.name}]의 거수 파츠 ${skippedParts}/${totalParts}기 소환 스킵!`);
+          this.addHistory(`⚠️ 전장 빈칸 부족으로 [${card.name}]의 거수 파츠 ${skippedParts}/${totalParts}기 소환 스킵!`, side);
         }
         const sub = spawnedParts === 0
           ? `⚠️ 전장이 가득 차서 거수 부속 파츠 ${skippedParts}기가 모두 스킵되었습니다!`
@@ -2584,7 +2590,7 @@ export class HearthEngine {
       if (card.def?.elementalChain && p.playedElementalLastTurn) {
         const ec = card.def.elementalChain;
         this.emit({ type: 'buff', side, uid: m.uid, text: '🔥 정령 연쇄!' });
-        this.addHistory(`🔥 정령 연쇄 발동! [${m.name}]`);
+        this.addHistory(`🔥 정령 연쇄 발동! [${m.name}]`, side);
         if (ec.bonusAtk || ec.bonusHp) { m.atk += ec.bonusAtk || 0; m.hp += ec.bonusHp || 0; m.maxHp += ec.bonusHp || 0; }
         if (ec.draw) { for (let d = 0; d < ec.draw; d++) this.drawCard(side, false); }
         if (ec.armor) this.gainArmor(side, ec.armor);
@@ -2676,7 +2682,7 @@ export class HearthEngine {
       const loc = this.makeLocationInstance(card);
       p.board.push(loc);
       this.emit({ type: 'summon', side, minion: loc });
-      this.addHistory(`🏛️ 장소 배치: [${loc.name}] (내구도 ${loc.dur})`);
+      this.addHistory(`🏛️ 장소 배치: [${loc.name}] (내구도 ${loc.dur})`, side);
       if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
       if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
@@ -2733,7 +2739,7 @@ export class HearthEngine {
       }
       this.emit({ type: 'hero_transform', side, card, armorGain: armGain });
       if (!this.isSearchSim && side === 'player') this.matchStats.heroTransforms += 1;
-      this.addHistory(`👑 영웅 각성 변신! [${card.name}] (+방어도 ${armGain})`);
+      this.addHistory(`👑 영웅 각성 변신! [${card.name}] (+방어도 ${armGain})`, side);
       if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, false, card.name, target);
       if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
       if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
@@ -2875,7 +2881,7 @@ export class HearthEngine {
     if (card.def?.cataclysm) {
       const cat = card.def.cataclysm;
       this.emit({ type: 'banner', text: `🌋 대격변 발동: ${card.name}!`, subtext: '부서진 성좌의 충격파가 전장을 뒤흔듭니다!' });
-      this.addHistory(`🌋 대격변 발동! [${card.name}]`);
+      this.addHistory(`🌋 대격변 발동! [${card.name}]`, side);
       if (cat.aoeEnemy) {
         for (const em of [...opp.board]) {
           if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, cat.aoeEnemy, side, false);
@@ -2911,7 +2917,7 @@ export class HearthEngine {
           echoC.isEchoCopy = true;
           echoC.name = `${echoC.name} (메아리)`;
           p.hand.push(echoC);
-          this.addHistory(`🔮 이상 현상 [비전 메아리]: 0코 [${card.name}] 복사본 획득!`);
+          this.addHistory(`🔮 이상 현상 [비전 메아리]: 0코 [${card.name}] 복사본 획득!`, side);
         }
       }
     }
@@ -2941,7 +2947,13 @@ export class HearthEngine {
     p.mana -= hp.cost;
     p.heroPowerUsed = true;
     this.emit({ type: 'hero_power', side, hp, target });
-    this.addHistory(`${p.heroName} → 영웅 능력 [${hp.name}]`);
+    const hpTgtTxt = (() => {
+      if (!target) return '';
+      if (target.kind === 'hero') return ` → ${this.players[target.side]?.heroName || '영웅'}`;
+      const tm = this.players[target.side]?.board.find(x => x.uid === target.uid);
+      return tm ? ` → [${tm.name}]` : '';
+    })();
+    this.addHistory(`⚡ ${p.heroName} → 영웅 능력 [${hp.name}]${hpTgtTxt}`, side);
 
     const prevDmgCtx = this._activeDmgContext;
     this._activeDmgContext = { source: hp.name, kind: 'hero_power' };
@@ -3146,7 +3158,7 @@ export class HearthEngine {
     const spellOverkill = card?.def?.overkill ? { ...card.def.overkill } : null;
     if (isCrit) {
       this.emit({ type: 'crit_cast', side, cardName: card.name });
-      this.addHistory(`💥 치명타 발동! [${card.name}] 효과 1.5배!`);
+      this.addHistory(`💥 치명타 발동! [${card.name}] 효과 1.5배!`, side);
     }
 
     switch (ef.type) {
@@ -3847,7 +3859,7 @@ export class HearthEngine {
           text: `${isCrit ? '💥 ' : '⚔ '}${p.weapon.name} 현현!`,
           subtext: `${p.heroName}에게 공격력 ${p.weapon.atk} (${p.weapon.dur}회) & 방어도 +${armorAmt}!`
         });
-        this.addHistory(`${p.heroName}: [${p.weapon.name}] 장착 (${p.weapon.atk}/${p.weapon.dur}) + 방어도 +${armorAmt}!`);
+        this.addHistory(`⚔️ ${p.heroName}: [${p.weapon.name}] 장착 (${p.weapon.atk}/${p.weapon.dur}) + 방어도 +${armorAmt}!`, side);
         break;
       }
       case 'human_sacrifice': {
@@ -3881,7 +3893,7 @@ export class HearthEngine {
             subtext: `제물 [${sacName}](HP ${sacHp}) 흡수 · ${turns}턴간 모든 하수인의 체력을 1씩 흡수합니다!`
           });
         }
-        this.addHistory(`${p.heroName}: [${sacName}](HP ${sacHp}) 제물 → 공허 개방 (누적 ${this.voidField.absorbedHp}, ${this.voidField.turnsLeft}턴)`);
+        this.addHistory(`🌌 ${p.heroName}: [${sacName}](HP ${sacHp}) 제물 → 공허 개방 (누적 ${this.voidField.absorbedHp}, ${this.voidField.turnsLeft}턴)`, side);
         break;
       }
       case 'summon_random_cost': {
@@ -4062,7 +4074,7 @@ export class HearthEngine {
     if (isCrit) {
       const nm = minion?.name || sourceName || '전투의 함성';
       this.emit({ type: 'crit_cast', side, cardName: nm });
-      this.addHistory(`💥 치명타 발동! [${nm}] 함성 효과 1.5배!`);
+      this.addHistory(`💥 치명타 발동! [${nm}] 함성 효과 1.5배!`, side);
     }
     switch (bc.type) {
       case 'draw':
@@ -4428,14 +4440,14 @@ export class HearthEngine {
           const prevHp = opp.hp;
           opp.hp = 15;
           this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '적 영웅의 생명력을 15로 설정했습니다!' });
-          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${opp.heroName} 생명력 ${prevHp} → 15 설정!`);
+          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${opp.heroName} 생명력 ${prevHp} → 15 설정!`, side);
         } else if (opp.hp > 15 && opp.immuneThisTurn) {
           this.emit({ type: 'shield_pop', side: opp.side, uid: null });
-          this.addHistory(`✨ ${opp.heroName} 면역 상태로 [생명의 어머니 알렉스트라자] 효과 무효!`);
+          this.addHistory(`✨ ${opp.heroName} 면역 상태로 [생명의 어머니 알렉스트라자] 효과 무효!`, side);
         } else if (p.hp < 15) {
           p.hp = 15;
           this.emit({ type: 'banner', text: '생명의 어머니!', subtext: '내 영웅의 생명력을 15로 회복했습니다!' });
-          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${p.heroName} 생명력 15 회복!`);
+          this.addHistory(`🐉 [생명의 어머니 알렉스트라자] → ${p.heroName} 생명력 15 회복!`, side);
         }
         break;
       case 'shuffle_bombs':
@@ -4683,7 +4695,7 @@ export class HearthEngine {
     const opp = this.players[this.otherSide(side)];
     const oppMins = () => opp.board.filter(x => !x.isLocation && !x.dormantTurns && x.hp > 0);
     this.emit({ type: 'buff', side, uid: minion.uid, text: '🔥 광폭 발동!' });
-    this.addHistory(`🔥 광폭 발동! [${minion.name}]`);
+    this.addHistory(`🔥 광폭 발동! [${minion.name}]`, side);
     switch (frz.type) {
       case 'armor_and_buff':
         this.gainArmor(side, frz.armor || 5);
@@ -4740,7 +4752,7 @@ export class HearthEngine {
     const opp = this.players[this.otherSide(side)];
     const oppMins = () => opp.board.filter(x => !x.isLocation && !x.dormantTurns && x.hp > 0);
     this.emit({ type: 'banner', text: `🌑 휴면 각성: ${minion.name}!`, subtext: '잠에서 깨어나 각성 효과를 발동했습니다!' });
-    this.addHistory(`🌑 휴면 각성! [${minion.name}] 전장 진입!`);
+    this.addHistory(`🌑 휴면 각성! [${minion.name}] 전장 진입!`, side);
     const aw = minion.dormantAwaken;
     if (!aw) return;
     switch (aw.type) {
@@ -4834,7 +4846,7 @@ export class HearthEngine {
     const p = this.players[this.discoverState.side];
     if (pick && p.hand.length < 10) {
       p.hand.push(pick);
-      this.addHistory(`${p.heroName}: [${pick.name}] 발견!`);
+      this.addHistory(`🔍 ${p.heroName}: [${pick.name}] 발견!`, p.side);
     }
     this.discoverState = null;
     this.phase = 'playing';
@@ -4976,7 +4988,7 @@ export class HearthEngine {
         const abs = Math.max(0, preArm - opp.armor);
         const hpLost = Math.max(0, preHp - opp.hp);
         const dmgStr = (abs === 0 && hpLost === 0) ? '✨면역 무효' : abs > 0 ? (hpLost > 0 ? `🛡-${abs} · HP -${hpLost}` : `🛡-${abs} 방어`) : `-${hpLost}`;
-        this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}${dmgStr})`);
+        this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}${dmgStr})`, attackerSide);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
@@ -4989,7 +5001,7 @@ export class HearthEngine {
             if (defCrit) this.emit({ type: 'crit_cast', side: opp.side, cardName: defM.name });
             this.damageHero(attackerSide, defDmg, opp.side, defCrit ? '💥 치명타' : null, false, defBleed, { source: defM.name, isAttack: true, skipHistory: true });
           }
-          this.addHistory(`${p.heroName} (${w ? w.name : '변신'}) ⚔ ${defM.name}${wCrit ? ' (💥치명!)' : ''}`);
+          this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) ⚔ ${defM.name} (-${wDealt}딜${defM.atk > 0 ? ` / 반격 -${defM.atk}` : ''}${wCrit ? ' · 💥치명' : ''})`, attackerSide);
         }
       }
       this.advanceQuest(attackerSide, 'outcast', 1);
@@ -5023,7 +5035,7 @@ export class HearthEngine {
         const abs = Math.max(0, preArm - opp.armor);
         const hpLost = Math.max(0, preHp - opp.hp);
         const dmgStr = (abs === 0 && hpLost === 0) ? '✨면역 무효' : abs > 0 ? (hpLost > 0 ? `🛡-${abs} · HP -${hpLost}` : `🛡-${abs} 방어`) : `-${hpLost}`;
-        this.addHistory(`${attackerMinion.name} → ${opp.heroName} (${atkCrit ? '💥치명 ' : ''}${dmgStr})`);
+        this.addHistory(`⚔️ ${attackerMinion.name} → ${opp.heroName} (${atkCrit ? '💥치명 ' : ''}${dmgStr})`, attackerSide);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
@@ -5038,7 +5050,7 @@ export class HearthEngine {
           const rec = this.damageMinion(attackerSide, attackerMinion, defDmg, opp.side, defM.poisonous, defCrit ? '💥 치명타' : null, defBleed, false);
           if (defM.lifesteal && rec > 0) this.healHero(opp.side, rec);
           if (defM.freezeOnDamage && rec > 0) { attackerMinion.frozen = true; attackerMinion.attacksLeft = 0; }
-          this.addHistory(`${attackerMinion.name} ⚔ ${defM.name}${atkCrit || defCrit ? ' (💥치명!)' : ''}`);
+          this.addHistory(`⚔️ ${attackerMinion.name} ⚔ ${defM.name} (-${dealt}딜 ↔ -${rec}딜${atkCrit || defCrit ? ' · 💥치명' : ''})`, attackerSide);
         }
       }
     }
@@ -5058,7 +5070,7 @@ export class HearthEngine {
     if (!this.isSearchSim && side === 'enemy') this.matchStats.bleeds += 1;
     this.advanceQuest(this.otherSide(side), 'bleed', 1);
     this.emit({ type: 'bleed_apply', targetKind: 'hero', side, bleedDmg: p.bleedDmg, turns: p.bleedTurns, added: bleedAmt });
-    this.addHistory(`🩸 ${p.heroName} 출혈! (턴당 -${p.bleedDmg} · ${p.bleedTurns}턴 · 치유 -50%)`);
+    this.addHistory(`🩸 ${p.heroName} 출혈! (턴당 -${p.bleedDmg} · ${p.bleedTurns}턴 · 치유 -50%)`, this.otherSide(side));
   }
 
   applyBleedMinion(side, minion, bleedAmt, turns = 3) {
@@ -5110,9 +5122,9 @@ export class HearthEngine {
     });
 
     if (executed) {
-      this.addHistory(`🩸☠ 대출혈 즉사!! [${targetName}] 과다출혈로 즉시 처치!`);
+      this.addHistory(`🩸☠ 대출혈 즉사!! [${targetName}] 과다출혈로 즉시 처치!`, this.otherSide(side));
     } else {
-      this.addHistory(`🩸💥 대출혈 발동! [${targetName}] (출혈 -${targetObj.bleedDmg || 0}/T)`);
+      this.addHistory(`🩸💥 대출혈 발동! [${targetName}] (출혈 -${targetObj.bleedDmg || 0}/T)`, this.otherSide(side));
     }
   }
 
@@ -5231,7 +5243,7 @@ export class HearthEngine {
           : `-${amount}`;
         const critTag = isCrit ? '💥치명 ' : '';
         const modeTag = ignoreArmor ? ' · 방어관통' : (!m?.isAttack && sourceSide && sourceSide !== side ? ' · 도발무시' : '');
-        this.addHistory(`💢 [${srcName}] → ${p.heroName} ${critTag}${dmgPart}${modeTag}`);
+        this.addHistory(`💢 [${srcName}] → ${p.heroName} ${critTag}${dmgPart}${modeTag}`, sourceSide || this.otherSide(side));
       }
     }
     this.emit({ type: 'damage', targetKind: 'hero', side, amount, absorbed, hpDmg: rem, label, crit: isCrit });
@@ -5437,7 +5449,7 @@ export class HearthEngine {
     this.players[side].hp = 0;
     this.phase = 'ended';
     this.winner = winner;
-    this.addHistory(`${this.players[side].heroName} 항복!`);
+    this.addHistory(`🏳 ${this.players[side].heroName} 항복!`, side);
     this.emit({ type: 'game_over', winner });
     return this.flushEvents();
   }
@@ -6763,9 +6775,10 @@ export class HearthEngine {
     return first;
   }
 
-  addHistory(msg) {
+  addHistory(msg, side = null) {
     if (this.isSearchSim) return;
-    this.history.unshift({ turn: this.turnNumber, msg });
-    if (this.history.length > 40) this.history.pop();
+    const resolvedSide = side || this.activeSide || 'system';
+    this.history.unshift({ turn: this.turnNumber, side: resolvedSide, msg });
+    if (this.history.length > 120) this.history.pop();
   }
 }

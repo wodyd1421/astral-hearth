@@ -4232,3 +4232,46 @@ input[type="range"]::-moz-range-thumb {
   .rrc-preview-list { max-height: 98px; }
   .rrc-preview-row { padding: 3px 6px; font-size: 0.67rem; }
 }
+
+/* ==================== v14.4.0 BATTLE LOG POLISH & RICH HOVER INSPECTOR ==================== */
+.hr-item.is-system { border-left-color: #ffd24d; background: rgba(180, 140, 30, 0.16); color: #fff0c2; }
+.hr-side-badge {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-right: 2px;
+}
+.hr-side-badge.player { background: #4ec8ff; box-shadow: 0 0 5px #4ec8ff; }
+.hr-side-badge.enemy { background: #ff5c7c; box-shadow: 0 0 5px #ff5c7c; }
+.hr-side-badge.system { background: #ffd24d; box-shadow: 0 0 5px #ffd24d; }
+.hs-history-rail.mobile-open {
+  display: flex !important;
+  position: fixed;
+  left: 10px;
+  top: 52px;
+  transform: none;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 80px);
+  z-index: 95;
+  background: rgba(14, 9, 6, 0.97);
+  border-color: var(--gold-bright);
+}
+.hs-hover-inspector {
+  max-height: calc(100vh - 16px);
+  max-width: calc(100vw - 16px);
+  align-items: flex-start;
+}
+.hhi-glossary {
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+.hhi-sub-block {
+  margin-top: 4px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: rgba(255, 214, 110, 0.1);
+  border: 1px solid rgba(255, 214, 110, 0.28);
+  font-size: 0.68rem;
+  color: #f6e7c4;
+  line-height: 1.35;
+}
+.hhi-sub-block b { color: #ffe285; display: block; margin-bottom: 2px; }
+.hhi-sub-item { margin-top: 2px; }
+.hhi-sub-item.used { opacity: 0.55; text-decoration: line-through; }

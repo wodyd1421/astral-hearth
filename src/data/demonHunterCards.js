@@ -113,7 +113,7 @@ const LIST = [
   M('dh_kayn_sunfury', '분노의 케인', 'epic', 4, 4, 5, 'dhHero', '<b>돌진</b>, <b>생명력 흡수</b>. <b>추방자:</b> 적 영웅에게 피해 3!', { keywords: ['charge', 'lifesteal'], isExpansion: true, outcast: { dmgEnemyHero: 3 } }),
   S('dh_chaos_nova', '혼돈의 회오리', 'rare', 5, 'fire', '모든 적 하수인에게 피해 $4를 줍니다. <b>추방자:</b> 비용 (1) 감소!', { type: 'aoe_enemies', amount: 4 }, { outcast: { costReduce: 1 } }),
   M('dh_raging_felscreamer', '분노한 지옥비명자', 'common', 4, 4, 4, 'ignis', '<b>도발</b>, <b>✨ 마법폭주:</b> 4/4 도발·생흡 지옥불 수호악마 소환!', { keywords: ['taunt', 'spellburst'], spellburst: { type: 'summon', tokenId: 'tok_fel_demon' } }),
-  S('dh_skull_of_guldan', '굴단의 해골', 'epic', 5, 'sac', '카드를 3장 뽑습니다. <b>추방자:</b> 방어도 +4 & 뽑은 카드 비용 감소!', { type: 'dh_skull_draw', count: 3 }, { isExpansion: true, outcast: { gainArmor: 4, discountDrawn: 2 } }),
+  S('dh_skull_of_guldan', '굴단의 해골', 'epic', 5, 'sac', '카드를 3장 뽑습니다. <b>추방자:</b> 방어도 +4 & 뽑은 카드 비용 (2) 감소!', { type: 'dh_skull_draw', count: 3 }, { isExpansion: true, outcast: { gainArmor: 4, discountDrawn: 2 } }),
   M('dh_glaivebound_adept', '전투검 숙련자', 'rare', 5, 5, 4, 'kagura', '<b>함성:</b> 무작위 적에게 피해 3! <b>추방자:</b> 적 영웅 피해 2 추가!', { battlecry: { type: 'random_enemy_dmg', amount: 3 }, outcast: { dmgEnemyHero: 2 } }),
   M('dh_metamorph_fiend', '지옥불 군주 발라즈', 'epic', 5, 5, 5, 'dkWlk', '악마. <b>속공</b>, <b>생명력 흡수</b>, <b>반사</b>, <b class="kw-bleed">출혈 2</b>.', { tribe: 'demon', keywords: ['rush', 'lifesteal', 'reflect'], bleed: 2, isExpansion: true }),
 

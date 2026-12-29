@@ -176,7 +176,7 @@ const LIST = [
     { type: 'buff_hand_all', atk: 3, hp: 3 },
     { finale: { draw: 2 } }),
   LSP('ss60_ls_p2', '태양왕의 성전 심판 Ω', 'paladin', 7, 'raidHelios',
-    '<b class="kw-crit">치명</b>. 5/3 전설 성검 장착 & 방어도 +12! 🎵 <b>피날레:</b> 모든 아군 +2/+2!',
+    '<b class="kw-crit">치명</b>. 5/3 전설 성검(공격 시 생명력 4 회복) 장착 & 방어도 +12! 🎵 <b>피날레:</b> 모든 아군 +2/+2!',
     { type: 'equip_weapon_and_armor', name: '태양왕의 성검', atk: 5, dur: 3, armor: 12, onAttackHeal: 4, critical: true },
     { keywords: ['critical'], finale: { buffAll: { atk: 2, hp: 2 } } }),
 
@@ -206,7 +206,7 @@ const LIST = [
     { type: 'draw_discount', amount: 3, discount: 1 },
     { finale: { healHero: 4 } }),
   LSP('ss60_ls_wl2', '킬제덴의 영혼 대재앙 Ω', 'warlock', 7, 'kiljaeden',
-    '<b class="kw-crit">치명</b>. 모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 6/6 지옥 악마 소환!',
+    '<b class="kw-crit">치명</b>. 모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 4/4 지옥불 수호악마 소환!',
     { type: 'aoe_lifesteal', amount: 5 },
     { keywords: ['critical'], overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }),
 
@@ -266,7 +266,7 @@ const LIST = [
     { type: 'draw_discount', amount: 2, discount: 1 },
     { outcast: { dmgEnemyHero: 2, heroAtk: 2 } }),
   LSP('ss60_ls_dh2', '아키몬드의 지옥 대멸망 Ω', 'demonhunter', 7, 'archimonde',
-    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 모든 적 하수인 피해 $6 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (2) 감소 & 영웅 생명력 6 회복!',
+    '<b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 3</b>. 모든 적 하수인 피해 $6 & 4/4 지옥불 수호악마 소환! 🟣 <b>추방자:</b> 비용 (2) 감소 & 영웅 생명력 6 회복!',
     { type: 'aoe_and_summon', amount: 6, tokenId: 'tok_fel_demon' },
     { keywords: ['critical', 'bleed'], bleed: 3, outcast: { costReduce: 2, healHero: 6 } }),
 

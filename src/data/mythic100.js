@@ -156,7 +156,7 @@ const CLASS_MYTHIC_CONFIG = {
       '창세 마신 살게라스 PRIME ❖'
     ],
     tempoSpell: { cost: 4, desc: '카드 3장 드로우 (비용 -1)! 🎵 <b>피날레:</b> 내 영웅 생명력 4 회복!', effect: { type: 'draw_discount', amount: 3, discount: 1 }, finale: { healHero: 4 } },
-    finisherSpell: { cost: 7, desc: '모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 6/6 지옥 악마 소환!', effect: { type: 'aoe_lifesteal', amount: 5 }, overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }
+    finisherSpell: { cost: 7, desc: '모든 적 하수인에게 <b>생명력 흡수</b> 피해 $5! 💥 <b>압살:</b> 4/4 지옥불 수호악마 소환!', effect: { type: 'aoe_lifesteal', amount: 5 }, overkill: { type: 'summon', tokenId: 'tok_fel_demon' } }
   },
   rogue: {
     code: 'r', isWeaponClass: true, locType: 'loc_shadow_guild', tribe: 'pirate',
@@ -258,7 +258,7 @@ const CLASS_MYTHIC_CONFIG = {
       '창세 배신자 일리아나 PRIME ❖'
     ],
     tempoSpell: { cost: 4, desc: '카드 3장 드로우! 🟣 <b>추방자:</b> 뽑은 카드 비용 (1) 감소 & 방어도 +4!', effect: { type: 'dh_skull_draw', count: 3 }, outcast: { discountDrawn: 1, gainArmor: 4 } },
-    finisherSpell: { cost: 7, desc: '모든 적 하수인 피해 $4 & 6/6 지옥 악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소 & 생명력 4 회복!', effect: { type: 'aoe_and_summon', amount: 4, tokenId: 'tok_fel_demon' }, outcast: { costReduce: 1, healHero: 4 } }
+    finisherSpell: { cost: 7, desc: '모든 적 하수인 피해 $4 & 4/4 지옥불 수호악마 소환! 🟣 <b>추방자:</b> 비용 (1) 감소 & 생명력 4 회복!', effect: { type: 'aoe_and_summon', amount: 4, tokenId: 'tok_fel_demon' }, outcast: { costReduce: 1, healHero: 4 } }
   }
 };
 

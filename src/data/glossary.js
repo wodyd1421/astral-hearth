@@ -88,12 +88,12 @@ export const GLOSSARY_ENTRIES = [
   {
     id: 'anomaly', category: 'types', icon: '☄️', name: '성좌 이상 현상', en: 'Cosmic Anomaly',
     short: '대전 전체 규칙을 뒤바꾸는 12종의 선택형 글로벌 변칙 룰! 활성화 승리 시 골드·파편 +25%!',
-    detail: '대격변 허브에서 12종 이상 현상(매 턴 2드로우, 최대 마나 15, 주문 메아리, 영능 0코, 치명 50%, 공허 맥동 등)을 켜고 랭크·레이드·대격변 보스에 도전할 수 있습니다.',
+    detail: '대격변 허브에서 12종 이상 현상(매 턴 2드로우, 최대 마나 15, 주문 메아리, 영능 0코, 치명 50%, 공허 맥동 등)을 켜고 PvE 모드(대격변 슈퍼보스·서바이벌·레이드)에 도전할 수 있습니다. (공정 랭크 대전에서는 미적용)',
     tokens: ['이상 현상']
   },
   {
     id: 'mythic', category: 'types', icon: '❖', name: '신화 (MYTHIC)', en: 'Mythic Rarity',
-    short: '전설을 초월하는 최상위 희귀 등급(100종)! 극악의 확률·6,400가루로 획득하지만 압도적 성능을 발휘합니다!',
+    short: '전설을 초월하는 최상위 희귀 등급(108종)! 극악의 확률·6,400가루로 획득하지만 강력한 고유 성능을 발휘합니다!',
     detail: '덱에 1장만 편성할 수 있는 초월 등급 카드입니다. 일반/확장팩(100G)에서는 슬롯당 0.2%(팩당 약 1%) 초극희귀 잭팟으로만 등장하며, 전용 [❖ 신화 성좌 팩(500G)]에서는 슬롯 1~4 1.5% · 마지막 슬롯 6.0%(15팩 천장 확정, 100% 미보유 우선)로 획득할 수 있습니다. 가루 제작 6,400✨ / 분해 1,600✨. 밸런스를 위해 AI와 아콘 보스 덱에는 절대 등장하지 않습니다.',
     tokens: ['신화']
   },
@@ -234,7 +234,7 @@ export const GLOSSARY_ENTRIES = [
   {
     id: 'spellDamage', category: 'core_kw', icon: '✦', name: '주문 공격력', en: 'Spell Damage +N',
     short: '내가 시전하는 피해 주문의 위력이 +N만큼 증가합니다.',
-    detail: '전장에 주문 공격력 +N 하수인이 있으면 피해 주문 카드의 숫자($표시)가 실시간으로 파랗게 증폭되어 표시됩니다.',
+    detail: '전장에 주문 공격력 +N 하수인이 있으면 피해 주문 카드의 피해 수치가 실시간으로 파랗게 증폭되어 표시됩니다.',
     tokens: ['주문 공격력']
   },
   {
@@ -266,7 +266,7 @@ export const GLOSSARY_ENTRIES = [
   {
     id: 'hero_card', category: 'types', icon: '👑', name: '영웅 교체', en: 'Hero Card',
     short: '영웅 변신 + 방어도 +5 + 강화 영웅 능력 교체 + 그 턴 영능·공격 즉시 초기화!',
-    detail: '10개 직업별 전설 변신 카드입니다. 사용하면 초상화와 영웅 능력이 강화 형태로 바뀌고 방어도를 얻으며, 이미 쓴 영웅 능력과 영웅 공격 횟수가 그 턴 즉시 리셋됩니다!',
+    detail: '11개 직업별 전설 변신 카드입니다. 사용하면 초상화와 영웅 능력이 강화 형태로 바뀌고 방어도를 얻으며, 이미 쓴 영웅 능력과 영웅 공격 횟수가 그 턴 즉시 리셋됩니다!',
     tokens: ['영웅 교체']
   },
 
@@ -286,7 +286,7 @@ export const GLOSSARY_ENTRIES = [
   {
     id: 'secret', category: 'archetype', icon: '❓', name: '비밀', en: 'Secret',
     short: '시전 후 상대가 특정 행동을 할 때 자동으로 발동하는 함정 주문!',
-    detail: '마법사(얼음 방패·마법 차단·거울상·폭발 룬), 성기사(고귀한 희생·심판의 성서), 사냥꾼(폭발의 덫·빙결의 덫), 도적(그림자 매복·구사일생) 총 10종의 비밀이 있습니다.',
+    detail: '마법사·성기사·사냥꾼·도적 등 총 25종의 비밀 카드가 있습니다. 시전 시 영웅 옆 물음표 구슬(?)이 생기며 조건 충족 시 상대 턴에 자동 발동합니다.',
     tokens: ['비밀']
   },
   {
@@ -334,6 +334,12 @@ export function decorateKeywordsHTML(html) {
 // ==================== GLOBAL FLOATING KEYWORD TOOLTIP (Works on EVERY card & badge!) ====================
 let _tooltipInitialized = false;
 let _tipEl = null;
+let _activeTarget = null;
+
+export function hideKeywordTooltip() {
+  if (_tipEl) _tipEl.classList.add('hidden');
+  _activeTarget = null;
+}
 
 function ensureTooltipEl() {
   if (_tipEl && document.body.contains(_tipEl)) return _tipEl;
@@ -346,13 +352,14 @@ function ensureTooltipEl() {
 
 function positionTooltip(clientX, clientY) {
   const el = ensureTooltipEl();
-  const pad = 14;
-  const w = el.offsetWidth || 260;
-  const h = el.offsetHeight || 90;
+  const pad = 12;
+  const w = el.offsetWidth || 280;
+  const h = el.offsetHeight || 110;
   let x = clientX + 16;
   let y = clientY - h - 14;
   if (x + w + pad > window.innerWidth) x = Math.max(pad, clientX - w - 16);
   if (y < pad) y = Math.min(window.innerHeight - h - pad, clientY + 20);
+  if (y + h + pad > window.innerHeight) y = Math.max(pad, window.innerHeight - h - pad);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
 }
@@ -360,14 +367,18 @@ function positionTooltip(clientX, clientY) {
 export function initKeywordTooltips() {
   if (_tooltipInitialized || typeof document === 'undefined') return;
   _tooltipInitialized = true;
-  let activeTarget = null;
 
   document.addEventListener('pointerover', (e) => {
     const target = e.target?.closest?.('[data-kw-id]');
     if (!target) return;
+    // Suppress duplicate floating tooltip inside battle hand/board cards where BoardUI's unified hover inspector already explains every keyword cleanly!
+    if (target.closest('.hs-tabletop #hs-player-hand .hs-card, .hs-tabletop .hs-minion, .hs-hover-inspector')) {
+      hideKeywordTooltip();
+      return;
+    }
     const entry = GLOSSARY_BY_ID[target.dataset.kwId];
     if (!entry) return;
-    activeTarget = target;
+    _activeTarget = target;
     const tip = ensureTooltipEl();
     tip.innerHTML = `
       <div class="kwt-head">
@@ -383,28 +394,26 @@ export function initKeywordTooltips() {
   });
 
   document.addEventListener('pointermove', (e) => {
-    if (!activeTarget || !_tipEl || _tipEl.classList.contains('hidden')) return;
-    if (!document.body.contains(activeTarget) || !e.target?.closest?.('[data-kw-id]')) {
-      _tipEl.classList.add('hidden');
-      activeTarget = null;
+    if (!_activeTarget || !_tipEl || _tipEl.classList.contains('hidden')) return;
+    if (!document.body.contains(_activeTarget) || !e.target?.closest?.('[data-kw-id]')) {
+      hideKeywordTooltip();
       return;
     }
     positionTooltip(e.clientX, e.clientY);
   });
 
   document.addEventListener('pointerout', (e) => {
-    if (!activeTarget) return;
+    if (!_activeTarget) return;
     const related = e.relatedTarget?.closest?.('[data-kw-id]');
-    if (related !== activeTarget && _tipEl) {
-      _tipEl.classList.add('hidden');
-      activeTarget = null;
+    if (related !== _activeTarget) {
+      hideKeywordTooltip();
     }
   });
 
-  document.addEventListener('pointerdown', () => {
-    if (_tipEl) _tipEl.classList.add('hidden');
-    activeTarget = null;
-  });
+  document.addEventListener('pointerdown', hideKeywordTooltip);
+  window.addEventListener('blur', hideKeywordTooltip);
+  window.addEventListener('resize', hideKeywordTooltip);
+  window.addEventListener('scroll', hideKeywordTooltip, true);
 }
 
 // ==================== NON-DESTRUCTIVE IN-GAME GLOSSARY MODAL (Lobby / Deck / Battle!) ====================

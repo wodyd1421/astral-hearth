@@ -29,8 +29,9 @@ export function renderFullCardHTML(card, opts = {}) {
   const gem = RARITY_GEMS[card.rarity] || RARITY_GEMS.common;
   const isMythic = card.rarity === 'mythic';
   const isLeg = card.rarity === 'legendary';
-  const desc = decorateKeywordsHTML(descHTML !== null ? descHTML : (card.desc || ''));
-  const plainDescLen = String(descHTML !== null ? descHTML : (card.desc || '')).replace(/<[^>]+>/g, '').trim().length;
+  const rawDesc = descHTML !== null ? descHTML : String(card.desc || '').replace(/\$(\d+)/g, '$1');
+  const desc = decorateKeywordsHTML(rawDesc);
+  const plainDescLen = rawDesc.replace(/<[^>]+>/g, '').trim().length;
   const descSizeCls = plainDescLen > 74 ? 'desc-xl' : plainDescLen > 50 ? 'desc-lg' : plainDescLen > 30 ? 'desc-md' : '';
   const shownCost = effectiveCost !== null ? effectiveCost : card.cost;
   const baseC = card.baseCost ?? card.cost;
@@ -119,19 +120,15 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
   if (m.isLocation) {
     const ready = canActivateLoc && m.cooldown === 0 && m.dur > 0;
     const topLabel = m.cooldown > 0
-      ? '⏳ 쿨타임'
+      ? `⏳ 쿨타임(${m.cooldown}T)`
       : (ready && locConfirming)
         ? '⚠️ 재클릭 발동'
         : (ready && locFullWarn)
           ? '⚠️ 전장 가득!'
           : '⚡ 클릭 발동';
-    const warnTip = (ready && locFullWarn)
-      ? ` · ⚠️ 전장이 가득 차서 지금 발동 시 [${locFullWarn}] 소환 불가!`
-      : '';
     return `
       <div class="hs-minion is-location ${ready ? 'loc-ready can-attack' : 'loc-cooling'} ${ready && locFullWarn ? 'loc-full-warn' : ''} ${ready && locConfirming ? 'loc-confirming' : ''}"
-           data-minion-uid="${m.uid}" data-loc-uid="${m.uid}" data-side="${side}"
-           title="🏛️ 장소 [${m.name}] (남은 내구도 ${m.dur}/${m.maxDur}) — ${m.cooldown > 0 ? '다음 턴 재사용 가능' : '클릭하여 장소 효과 발동!'}${warnTip}">
+           data-minion-uid="${m.uid}" data-loc-uid="${m.uid}" data-side="${side}">
         <div class="loc-frame-top">🏛️ ${topLabel}</div>
         <div class="hs-minion-oval loc-oval">
           <img src="${customArt.resolveCardArt(m.id, m.art)}" alt="${m.name}" draggable="false">
@@ -167,7 +164,7 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
 
   return `
     <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${m.isStarship ? 'is-starship' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'mythic' ? 'is-mythic' : (m.rarity === 'legendary' ? 'is-legendary' : '')}"
-         data-minion-uid="${m.uid}" data-side="${side}" title="${m.name} (${m.atk}/${m.hp})${m.isStarship ? ' · 🚀 성계 우주선' : (m.def?.starshipPiece && !m.silenced ? ' · 🚀 우주선 부품' : '')}${isDormant ? ` · 🌑 휴면 (${m.dormantTurns}턴 후 각성 · 무적)` : ''}${m.isTitan ? ` · ⚜️ 티탄 (남은 권능 ${titanRem}/3 — 클릭해 발동!)` : ''}${isBleeding ? ` · 🩸 출혈 -${m.bleedDmg}/턴 (${m.bleedTurns}턴, 회복 -50%)` : ''}">
+         data-minion-uid="${m.uid}" data-side="${side}">
       ${isDormant ? `<div class="dormant-badge" data-kw-id="dormant">🌑 휴면 ${m.dormantTurns}T</div>` : ''}
       ${m.isTitan && !isDormant ? `<div class="titan-pip-bar" data-kw-id="titan">⚜️ ${'●'.repeat(Math.max(0, titanRem))}${'○'.repeat(Math.max(0, 3 - titanRem))}</div>` : ''}
       ${m.taunt ? '<div class="taunt-crest"></div>' : ''}

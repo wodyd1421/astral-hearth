@@ -406,8 +406,9 @@ function makeSpell(clsId, idx, theme, clsIdx) {
     } else {
       const cnt = 2 + (cost >= 4 ? 1 : 0);
       const tok = clsId === 'warlock' ? 'tok_imp' : clsId === 'paladin' ? 'tok_recruit' : clsId === 'hunter' ? 'tok_hound' : 'tok_astral_wisp';
+      const tokLabel = tok === 'tok_imp' ? '1/1 공허 임프' : tok === 'tok_recruit' ? '1/1 은빛 성기사단 신병' : tok === 'tok_hound' ? '1/1 돌진 사냥개' : '1/1 성계 유령';
       effect = { type: 'summon_multiple', tokenId: tok, count: cnt };
-      desc = `아군 토큰 ${cnt}기를 필드에 소환합니다!`;
+      desc = `${tokLabel} ${cnt}기를 필드에 소환합니다!`;
     }
   } else {
     cost = 5 + (idx % 4);

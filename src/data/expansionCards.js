@@ -640,7 +640,7 @@ export const EXPANSION_CARDS = {
   s_maelstrom: {
     id: 's_maelstrom', name: '혼돈의 소용돌이 차원문', classId: 'shaman', type: 'spell', rarity: 'rare', cost: 2, isExpansion: true,
     art: './assets/art/boss_leviathan.jpg',
-    desc: '모든 적 하수인에게 피해를 $1 주고 1/1 토큰을 소환합니다.',
+    desc: '모든 적 하수인에게 피해를 $1 주고 1/2 불타는 토템을 소환합니다.',
     effect: { type: 'aoe_and_summon', amount: 1, tokenId: 'tok_totem_searing' }
   },
   s_hex: {
