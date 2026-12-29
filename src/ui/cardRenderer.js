@@ -8,7 +8,8 @@ const RARITY_GEMS = {
   common: { color: '#dce4f2', label: '일반' },
   rare: { color: '#389dff', label: '희귀' },
   epic: { color: '#c45cff', label: '영웅' },
-  legendary: { color: '#ffae2b', label: '전설' }
+  legendary: { color: '#ffae2b', label: '전설' },
+  mythic: { color: '#ff3b9a', label: '신화' }
 };
 
 const TRIBE_LABELS = {
@@ -26,6 +27,7 @@ export function renderFullCardHTML(card, opts = {}) {
   const cls = CLASSES[card.classId];
   const frameCol = cls ? cls.color : '#8a7b66';
   const gem = RARITY_GEMS[card.rarity] || RARITY_GEMS.common;
+  const isMythic = card.rarity === 'mythic';
   const isLeg = card.rarity === 'legendary';
   const desc = decorateKeywordsHTML(descHTML !== null ? descHTML : (card.desc || ''));
   const plainDescLen = String(descHTML !== null ? descHTML : (card.desc || '')).replace(/<[^>]+>/g, '').trim().length;
@@ -61,7 +63,7 @@ export function renderFullCardHTML(card, opts = {}) {
   return `
     <div class="hs-card type-${card.type} rarity-${card.rarity} ${isTitan ? 'is-titan-card' : ''} ${card.forged ? 'is-forged-card' : ''} ${isMini ? 'is-mini-card' : ''} ${isInfused ? 'is-infused-card' : ''} ${(isStarshipPiece || isStarshipCard) ? 'is-starship-card' : ''} ${finaleActive ? 'finale-ready' : ''} ${colossalWarn ? 'colossal-warn' : ''} ${colossalConfirming ? 'colossal-confirming' : ''} ${hasCrit ? 'has-crit' : ''} ${bleedVal > 0 ? 'has-bleed' : ''} ${isGolden ? 'is-golden' : ''} ${outcastActive ? 'outcast-active' : ''} ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''} ${extraClass}"
          data-card-uid="${card.uid || card.id}" style="--cls-col:${frameCol}; --gem-col:${gem.color}">
-      ${isTitan ? '<div class="hs-leg-dragon titan-crest">⚜️ TITAN ⚜️</div>' : (isLeg ? '<div class="hs-leg-dragon">✦ LEGENDARY ✦</div>' : '')}
+      ${isMythic ? '<div class="hs-leg-dragon mythic-crest">❖ MYTHIC ❖</div>' : (isTitan ? '<div class="hs-leg-dragon titan-crest">⚜️ TITAN ⚜️</div>' : (isLeg ? '<div class="hs-leg-dragon">✦ LEGENDARY ✦</div>' : ''))}
       ${(hasCrit || bleedVal > 0 || isColossal || isTradeable || hasOutcast || isTitan || isMagnetic || hasFrenzy || dormantN > 0 || hasForge || hasExcavate || hasMiniaturize || hasFinale || isMini || isStarshipPiece || isStarshipCard || hasInfuse || hasOverkill) ? `
         <div class="hs-kw-tags">
           ${isStarshipPiece ? '<span class="hs-starship-tag" data-kw-id="starship">🚀부품</span>' : (isStarshipCard ? '<span class="hs-starship-tag" data-kw-id="starship">🚀우주선</span>' : '')}
@@ -164,7 +166,7 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
   const isDormant = (m.dormantTurns || 0) > 0;
 
   return `
-    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${m.isStarship ? 'is-starship' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'legendary' ? 'is-legendary' : ''}"
+    <div class="hs-minion ${m.isTitan ? 'is-titan' : ''} ${m.isMini ? 'is-mini' : ''} ${m.isStarship ? 'is-starship' : ''} ${isDormant ? 'is-dormant' : ''} ${canUseTitan ? 'titan-ready can-attack' : ''} ${m.taunt && !isDormant ? 'has-taunt' : ''} ${m.divineShield ? 'has-shield' : ''} ${m.stealth ? 'is-stealth' : ''} ${m.reflect ? 'has-reflect' : ''} ${m.reborn ? 'has-reborn' : ''} ${m.frozen ? 'is-frozen' : ''} ${isBleeding ? 'is-bleeding' : ''} ${canAttack && !isDormant ? 'can-attack' : ''} ${isTargetable && !isDormant ? 'valid-target' : ''} ${isSelected ? 'selected-attacker' : ''} ${m.rarity === 'mythic' ? 'is-mythic' : (m.rarity === 'legendary' ? 'is-legendary' : '')}"
          data-minion-uid="${m.uid}" data-side="${side}" title="${m.name} (${m.atk}/${m.hp})${m.isStarship ? ' · 🚀 성계 우주선' : (m.def?.starshipPiece && !m.silenced ? ' · 🚀 우주선 부품' : '')}${isDormant ? ` · 🌑 휴면 (${m.dormantTurns}턴 후 각성 · 무적)` : ''}${m.isTitan ? ` · ⚜️ 티탄 (남은 권능 ${titanRem}/3 — 클릭해 발동!)` : ''}${isBleeding ? ` · 🩸 출혈 -${m.bleedDmg}/턴 (${m.bleedTurns}턴, 회복 -50%)` : ''}">
       ${isDormant ? `<div class="dormant-badge" data-kw-id="dormant">🌑 휴면 ${m.dormantTurns}T</div>` : ''}
       ${m.isTitan && !isDormant ? `<div class="titan-pip-bar" data-kw-id="titan">⚜️ ${'●'.repeat(Math.max(0, titanRem))}${'○'.repeat(Math.max(0, 3 - titanRem))}</div>` : ''}

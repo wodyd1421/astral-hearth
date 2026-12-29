@@ -74,7 +74,7 @@ export function buildTwistDeck(formatId, classId = 'mage', customDeckIds = null)
     const counts = {};
     for (const id of filtered) counts[id] = (counts[id] || 0) + 1;
     const pool = COLLECTIBLE_CARDS.filter(c =>
-      !c.uncollectible && !EXODIA_SKIP.has(c.id) &&
+      !c.uncollectible && c.rarity !== 'mythic' && !EXODIA_SKIP.has(c.id) &&
       c.cost <= 4 && (c.classId === classId || c.classId === 'neutral')
     );
     pool.sort((a, b) => (a.classId === classId ? -1 : 1) - (b.classId === classId ? -1 : 1) || Math.random() - 0.5);
@@ -96,7 +96,7 @@ export function buildTwistDeck(formatId, classId = 'mage', customDeckIds = null)
     const playable = Object.keys(CLASSES).filter(id => !CLASSES[id].isBossOnly && id !== classId);
     const secondClass = playable[Math.floor(Math.random() * playable.length)] || 'paladin';
     const secondPool = COLLECTIBLE_CARDS.filter(c =>
-      !c.uncollectible && !EXODIA_SKIP.has(c.id) && c.classId === secondClass
+      !c.uncollectible && c.rarity !== 'mythic' && !EXODIA_SKIP.has(c.id) && c.classId === secondClass
     );
     const shuffledSecond = [...secondPool].sort(() => Math.random() - 0.5);
     const deck = [...base].slice(0, 30);

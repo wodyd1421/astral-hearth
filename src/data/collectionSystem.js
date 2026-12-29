@@ -6,7 +6,8 @@ export const CRAFT_COST = {
   common: 40,
   rare: 100,
   epic: 400,
-  legendary: 1200
+  legendary: 1200,
+  mythic: 6400
 };
 
 export const DISENCHANT_VALUE = {
@@ -14,7 +15,8 @@ export const DISENCHANT_VALUE = {
   common: 15,
   rare: 35,
   epic: 120,
-  legendary: 400
+  legendary: 400,
+  mythic: 1600
 };
 
 export const GOLDEN_CRAFT_COST = {
@@ -22,8 +24,15 @@ export const GOLDEN_CRAFT_COST = {
   common: 100,
   rare: 200,
   epic: 400,
-  legendary: 800
+  legendary: 800,
+  mythic: 12800
 };
+
+export const MYTHIC_PITY_MAX = 15;
+
+export function getPackUnitCost(packType = 'mega300') {
+  return packType === 'mythic_vault' ? 500 : 100;
+}
 
 export const CARD_BACKS = [
   { id: 'classic', name: '🍺 클래식 여관', price: 0, desc: '기본 제공되는 따뜻한 여관 카드 뒷면' },
@@ -57,7 +66,7 @@ export const BOARD_SKIN_SHOP = [
   { id: 'nathria_castle', name: '🩸 나스리아 성채 연회장', price: 580 }
 ];
 export function getCardCap(card) {
-  return card?.rarity === 'legendary' ? 1 : 2;
+  return (card?.rarity === 'mythic' || card?.rarity === 'legendary') ? 1 : 2;
 }
 
 export function getDeckAllowedCount(profile, cardId) {
@@ -200,7 +209,11 @@ export function getCollectionProgress(profile) {
 }
 
 export function rollPackCards(profile, packType = 'mega300') {
-  const basePool = packType === 'eternity1000'
+  const mythicPool = COLLECTIBLE_CARDS.filter(c => c.rarity === 'mythic' && !c.isCustomForged);
+  const nonMythic = (c) => c.rarity !== 'mythic' && !c.isCustomForged;
+  const basePool = packType === 'mythic_vault'
+    ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && nonMythic(c))
+    : packType === 'eternity1000'
     ? COLLECTIBLE_CARDS.filter(c => c.set === 'eternity1000')
     : packType === 'pantheon1000'
     ? COLLECTIBLE_CARDS.filter(c => c.set === 'pantheon1000')
@@ -211,24 +224,24 @@ export function rollPackCards(profile, packType = 'mega300') {
     : packType === 'cosmos300'
     ? COLLECTIBLE_CARDS.filter(c => c.set === 'cosmos300')
     : packType === 'great_dark'
-      ? COLLECTIBLE_CARDS.filter(c => c.set === 'great_dark' || c.starshipPiece || !!c.infuse || !!c.overkill)
+      ? COLLECTIBLE_CARDS.filter(c => c.set === 'great_dark' || (nonMythic(c) && (c.starshipPiece || !!c.infuse || !!c.overkill)))
     : packType === 'expedition'
-      ? COLLECTIBLE_CARDS.filter(c => c.set === 'expedition' || c.excavate || c.miniaturize || !!c.finale)
+      ? COLLECTIBLE_CARDS.filter(c => c.set === 'expedition' || (nonMythic(c) && (c.excavate || c.miniaturize || !!c.finale)))
     : packType === 'titan_war'
-      ? COLLECTIBLE_CARDS.filter(c => c.set === 'titan_war' || c.isTitan || c.magnetic || c.frenzy || c.dormantTurns || c.forge)
+      ? COLLECTIBLE_CARDS.filter(c => c.set === 'titan_war' || (nonMythic(c) && (c.isTitan || c.magnetic || c.frenzy || c.dormantTurns || c.forge)))
       : packType === 'dh_master'
-        ? COLLECTIBLE_CARDS.filter(c => c.classId === 'demonhunter' || (c.classId === 'neutral' && c.set === 'titan_war'))
+        ? COLLECTIBLE_CARDS.filter(c => nonMythic(c) && (c.classId === 'demonhunter' || (c.classId === 'neutral' && c.set === 'titan_war')))
         : packType === 'low_leg'
-          ? COLLECTIBLE_CARDS.filter(c => c.set === 'low_leg' || (c.cost <= 3 && c.isExpansion))
+          ? COLLECTIBLE_CARDS.filter(c => nonMythic(c) && (c.set === 'low_leg' || (c.cost <= 3 && c.isExpansion)))
           : packType === 'twilight60'
             ? COLLECTIBLE_CARDS.filter(c => c.set === 'twilight60' || c.set === 'season1' || c.set === 'low_leg')
             : packType === 'hero_dk'
-              ? COLLECTIBLE_CARDS.filter(c => c.set === 'hero_dk' || c.isExpansion)
+              ? COLLECTIBLE_CARDS.filter(c => c.set === 'hero_dk' || (c.isExpansion && nonMythic(c)))
               : packType === 'mega300'
                 ? COLLECTIBLE_CARDS.filter(c => c.set === 'mega300' || c.set === 'hero_dk')
                 : packType === 'expansion'
-                  ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && !c.isCustomForged)
-                  : COLLECTIBLE_CARDS.filter(c => !c.isCustomForged);
+                  ? COLLECTIBLE_CARDS.filter(c => c.isExpansion && nonMythic(c))
+                  : COLLECTIBLE_CARDS.filter(c => nonMythic(c));
 
   const commons = basePool.filter(c => c.rarity === 'common');
   const rares = basePool.filter(c => c.rarity === 'rare');
@@ -239,26 +252,43 @@ export function rollPackCards(profile, packType = 'mega300') {
       ? COLLECTIBLE_CARDS.filter(c => c.set === 'hero_dk')
       : basePool.filter(c => c.rarity === 'legendary');
 
-  const pickSmart = (arr) => {
+  const pickSmart = (arr, strictUnowned = false) => {
     const pool = arr.length > 0 ? arr : basePool;
-    // Slight duplicate protection: 65% preference for cards you don't max-own yet!
     const unowned = pool.filter(c => (profile.collection[c.id] || 0) < getCardCap(c));
-    const src = (unowned.length > 0 && Math.random() < 0.65) ? unowned : pool;
+    const src = (unowned.length > 0 && (strictUnowned || Math.random() < 0.65)) ? unowned : pool;
     return src[Math.floor(Math.random() * src.length)];
   };
+
+  let gotMythicInPack = false;
+  const isVault = packType === 'mythic_vault';
+  const canJackpotMythic = packType === 'classic' || packType === 'expansion';
+  const forcePityMythic = isVault && mythicPool.length > 0 && (profile.mythicPity || 0) >= (MYTHIC_PITY_MAX - 1);
 
   const results = [];
   for (let i = 0; i < 5; i++) {
     const r = Math.random();
     let card;
-    const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
-      : (packType === 'eternity1000' || packType === 'pantheon1000' || packType === 'shadows60' || packType === 'grimoire100' || packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.35)
-        : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
-          : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
-    if (r < legChance) card = pickSmart(legs);
-    else if (r < 0.40) card = pickSmart(epics);
-    else if (i === 4 || r < 0.72) card = pickSmart(rares);
-    else card = pickSmart(commons);
+    if (mythicPool.length > 0 && (
+      (forcePityMythic && i === 4 && !gotMythicInPack) ||
+      (isVault && Math.random() < (i === 4 ? 0.06 : 0.015)) ||
+      (canJackpotMythic && Math.random() < 0.002)
+    )) {
+      card = pickSmart(mythicPool, true);
+      gotMythicInPack = true;
+    } else if (isVault) {
+      if (r < 0.45) card = pickSmart(legs);
+      else if (r < 0.80) card = pickSmart(epics);
+      else card = pickSmart(rares);
+    } else {
+      const legChance = packType === 'low_leg' ? (i === 4 ? 0.75 : 0.42)
+        : (packType === 'eternity1000' || packType === 'pantheon1000' || packType === 'shadows60' || packType === 'grimoire100' || packType === 'cosmos300' || packType === 'great_dark' || packType === 'expedition' || packType === 'titan_war') ? (i === 4 ? 0.65 : 0.35)
+          : packType === 'dh_master' ? (i === 4 ? 0.60 : 0.28)
+            : (packType === 'hero_dk' ? (i === 4 ? 0.55 : 0.25) : 0.18);
+      if (r < legChance) card = pickSmart(legs);
+      else if (r < 0.40) card = pickSmart(epics);
+      else if (i === 4 || r < 0.72) card = pickSmart(rares);
+      else card = pickSmart(commons);
+    }
 
     const isGolden = Math.random() < 0.12;
     const cap = getCardCap(card);
@@ -281,6 +311,11 @@ export function rollPackCards(profile, packType = 'mega300') {
 
     results.push({ card, isGolden, status, dustGained });
   }
+
+  if (isVault) {
+    profile.mythicPity = gotMythicInPack ? 0 : (profile.mythicPity || 0) + 1;
+  }
+
   return results;
 }
 

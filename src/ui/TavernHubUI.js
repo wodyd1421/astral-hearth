@@ -7,7 +7,7 @@ import {
   previewEloDelta, computeEloUpdate, rollRankedOpponent, getNearestRankedPool
 } from '../data/eloSystem.js';
 import {
-  CRAFT_COST, ensureCollectionProfile, getOwnedCount, getCardCap, getDeckAllowedCount,
+  CRAFT_COST, MYTHIC_PITY_MAX, getPackUnitCost, ensureCollectionProfile, getOwnedCount, getCardCap, getDeckAllowedCount,
   getCollectionProgress, rollPackCards, craftCardWithDust
 } from '../data/collectionSystem.js';
 import {
@@ -71,7 +71,7 @@ export class TavernHubUI {
     this.deckToolsOpen = false;
     this._hubToastTimer = null;
     this._deckHoverEl = null;
-    this.packType = 'eternity1000';
+    this.packType = 'mythic_vault';
     this.deckRenderLimit = 150;
     this.packCards = null;
     this.packBulkSummary = null;
@@ -220,20 +220,27 @@ export class TavernHubUI {
   describeDeckCards(cards) {
     if (!Array.isArray(cards) || cards.length === 0) return '비어 있는 덱 (0장) — ✏️ 편집으로 카드를 담아주세요';
     let manaSum = 0;
+    let mythicCount = 0;
     let legCount = 0;
-    const notable = [];
+    const notableMythic = [];
+    const notableLeg = [];
     const seen = new Set();
     for (const id of cards) {
       const c = CARDS[id];
       if (!c) continue;
       manaSum += c.cost || 0;
-      if (c.rarity === 'legendary') {
+      if (c.rarity === 'mythic') {
+        mythicCount++;
+        if (!seen.has(c.id) && notableMythic.length < 4) { seen.add(c.id); notableMythic.push(`❖${c.name}`); }
+      } else if (c.rarity === 'legendary') {
         legCount++;
-        if (!seen.has(c.id) && notable.length < 4) { seen.add(c.id); notable.push(c.name); }
+        if (!seen.has(c.id) && notableLeg.length < 4) { seen.add(c.id); notableLeg.push(c.name); }
       }
     }
+    const notable = [...notableMythic, ...notableLeg].slice(0, 4);
     const avg = (manaSum / cards.length).toFixed(1);
-    return `${cards.length}장 · 평균 마나 ${avg} · 전설 ${legCount}장${notable.length ? ` · 주요: ${notable.join(', ')}` : ''}`;
+    const mythicPart = mythicCount > 0 ? ` · ❖신화 ${mythicCount}장` : '';
+    return `${cards.length}장 · 평균 마나 ${avg}${mythicPart} · 전설 ${legCount}장${notable.length ? ` · 주요: ${notable.join(', ')}` : ''}`;
   }
 
   openDeckEditorFor(clsId, slotIdx = null, returnScreen = null) {
@@ -565,7 +572,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v12.0.0 ETERNITY ODYSSEY 1000 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
+            <span class="th-kicker">v12.1.0 MYTHIC PANTHEON 100 · 11 CLASSES · ${colProg.totalAll} CARDS · 11 MODES · AI 2.0 · ELO 3000</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -807,6 +814,7 @@ export class TavernHubUI {
     const matchKwFilter = (c, kf) => {
       if (!kf || kf === 'all') return true;
       const kws = c.keywords || [];
+      if (kf === 'mythic') return c.rarity === 'mythic';
       if (kf === 'spell') return c.type === 'spell';
       if (kf === 'minion') return c.type === 'minion';
       if (kf === 'weapon') return c.type === 'weapon';
@@ -843,7 +851,7 @@ export class TavernHubUI {
     const maxCurve = Math.max(4, ...curve);
     const isHighlander = deck.length > 0 && Object.values(counts).every(q => q === 1);
 
-    const RARITY_RANK = { legendary: 4, epic: 3, rare: 2, common: 1, free: 0 };
+    const RARITY_RANK = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1, free: 0 };
     const sortCards = (a, b) => {
       if (this.deckSort === 'rarity') {
         return (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0) || a.cost - b.cost || a.name.localeCompare(b.name);
@@ -938,7 +946,7 @@ export class TavernHubUI {
 
         <div class="deck-kw-filter-bar scrollable-strip" id="deck-kw-strip">
           ${[
-            ['all', '전체 기믹'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
+            ['all', '전체 기믹'], ['mythic', '❖ 신화'], ['spell', '✨ 주문'], ['minion', '👹 하수인'], ['weapon', '⚔️ 무기'],
             ['hero', '👑 영웅'], ['secret', '❓ 비밀'], ['starship', '🚀 우주선'], ['infuse', '🩸 주입'], ['overkill', '💥 압살'],
             ['excavate', '⛏️ 발굴'], ['miniaturize', '🧩 미니미'], ['finale', '🎵 피날레'],
             ['titan', '⚜️ 티탄'], ['low_leg', '⚡ 저코전설'], ['outcast', '🟣 추방자'],
@@ -1009,7 +1017,7 @@ export class TavernHubUI {
                 <div class="deck-row rarity-${card.rarity}" data-jump-cid="${card.id}" title="클릭: 왼쪽 목록에서 [${card.name}] 위치로 이동 · −: 1장 빼기">
                   <span class="dr-cost">${card.cost}</span>
                   <span class="dr-name">${card.name}</span>
-                  <span class="dr-qty">${qty > 1 ? `×${qty}` : (card.rarity === 'legendary' ? '★' : `×${qty}`)}</span>
+                  <span class="dr-qty">${qty > 1 ? `×${qty}` : (card.rarity === 'mythic' ? '❖' : card.rarity === 'legendary' ? '★' : `×${qty}`)}</span>
                   <button type="button" class="dr-sub-btn" data-side-rem="${card.id}" title="덱에서 1장 빼기">−</button>
                 </div>
               `).join('') || '<div class="deck-empty-tip">왼쪽 카드를 클릭해 덱에 추가하세요!</div>'}
@@ -1502,13 +1510,19 @@ export class TavernHubUI {
     const customBg = customArt.resolveBoardBg();
     const bgStyle = customBg ? `style="background-image:linear-gradient(rgba(14,8,4,0.25), rgba(14,8,4,0.38)), url('${customBg}'); background-size:cover; background-position:center;"` : '';
     const prog = getCollectionProgress(this.profile);
+    const packPrice = getPackUnitCost(this.packType);
+    const isMythicVault = this.packType === 'mythic_vault';
+    const mythicAll = COLLECTIBLE_CARDS.filter(c => c.rarity === 'mythic');
+    const mythicOwned = mythicAll.filter(c => getOwnedCount(this.profile, c.id) > 0).length;
+    const pityNow = this.profile.mythicPity || 0;
+    const fmtG = (n) => `${n.toLocaleString()}G`;
 
     this.root.innerHTML = `
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-header">
           <div class="th-brand">
             <span class="th-kicker">REAL COLLECTION PACKS · 뽑은 카드 즉시 해금 + 중복 자동 가루 환원!</span>
-            <h1>여관 카드팩 개봉 <small>확장팩 수집 ${prog.ownedExp} / ${prog.totalExp}종 · 전체 ${prog.ownedAll} / ${prog.totalAll}종</small></h1>
+            <h1>여관 카드팩 개봉 <small>❖ 신화 ${mythicOwned}/${mythicAll.length}종 · 확장팩 ${prog.ownedExp}/${prog.totalExp}종 · 전체 ${prog.ownedAll}/${prog.totalAll}종</small></h1>
           </div>
           <div class="th-right">
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
@@ -1518,7 +1532,8 @@ export class TavernHubUI {
         </div>
 
         <div class="pack-selector-strip scrollable-strip" id="pack-selector-strip">
-          <button class="tavern-chip sm ${this.packType === 'eternity1000' ? 'gold' : ''}" data-pt="eternity1000">🌌 영겁의 오디세이 1000 (NEW!)</button>
+          <button class="tavern-chip sm mythic-pack-chip ${isMythicVault ? 'gold' : ''}" data-pt="mythic_vault">❖ 신화 성좌 팩 (500G · NEW!)</button>
+          <button class="tavern-chip sm ${this.packType === 'eternity1000' ? 'gold' : ''}" data-pt="eternity1000">🌌 영겁의 오디세이 1000</button>
           <button class="tavern-chip sm ${this.packType === 'pantheon1000' ? 'gold' : ''}" data-pt="pantheon1000">🌠 무한 판테온 1000</button>
           <button class="tavern-chip sm ${this.packType === 'shadows60' ? 'gold' : ''}" data-pt="shadows60">🔮 비밀·전설주문·추방자 (60종)</button>
           <button class="tavern-chip sm ${this.packType === 'grimoire100' ? 'gold' : ''}" data-pt="grimoire100">📖 비전 마도서 100 (주문)</button>
@@ -1538,14 +1553,16 @@ export class TavernHubUI {
         <div class="pack-stage">
           ${this.packBulkSummary ? `
             <div class="bulk-summary-banner">
-              ✨ ${this.packBulkSummary.packs}팩 일괄 개봉 완료! 신규 해금 <b>${this.packBulkSummary.newCnt}장</b> · 추가 보유 <b>${this.packBulkSummary.addCnt}장</b> · 중복 가루 <b>+${this.packBulkSummary.dust} ✨</b> · 전설 <b>${this.packBulkSummary.legCnt}장</b>!
+              ✨ ${this.packBulkSummary.packs}팩 일괄 개봉 완료! 신규 해금 <b>${this.packBulkSummary.newCnt}장</b> · 추가 보유 <b>${this.packBulkSummary.addCnt}장</b> · 중복 가루 <b>+${this.packBulkSummary.dust} ✨</b>${this.packBulkSummary.mythicCnt > 0 ? ` · <b style="color:#ff66c4;">❖ 신화 ${this.packBulkSummary.mythicCnt}장!!</b>` : ''} · 전설 <b>${this.packBulkSummary.legCnt}장</b>!
             </div>
           ` : ''}
 
           ${!this.packCards ? `
-            <div class="sealed-pack-box">
-              <div class="sealed-pack-emblem">${this.packType === 'eternity1000' ? '🌌 ETERNITY ODYSSEY 1000 MEGA PACK 🌌' : this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
-              <p>${this.packType === 'eternity1000'
+            <div class="sealed-pack-box ${isMythicVault ? 'is-mythic-vault' : ''}">
+              <div class="sealed-pack-emblem">${isMythicVault ? '❖ MYTHIC VAULT · PANTHEON 100 ❖' : this.packType === 'eternity1000' ? '🌌 ETERNITY ODYSSEY 1000 MEGA PACK 🌌' : this.packType === 'pantheon1000' ? '🌠 INFINITE PANTHEON 1000 MEGA PACK 🌠' : this.packType === 'shadows60' ? '🔮 SHADOWS & SECRETS SPECIAL PACK 🔮' : this.packType === 'grimoire100' ? '📖 ARCANE GRIMOIRE 100 SPELL PACK 📖' : this.packType === 'cosmos300' ? '🌌 COSMOS 300 EXPANSION PACK 🌌' : this.packType === 'great_dark' ? '🌌 THE GREAT DARK BEYOND PACK 🌌' : this.packType === 'expedition' ? '⛏️ EXPEDITION & FINALE PACK ⛏️' : this.packType === 'titan_war' ? '⚜️ ETERNAL TITAN WAR PACK ⚜️' : this.packType === 'dh_master' ? '🟣 DEMON HUNTER MASTER PACK 🟣' : this.packType === 'low_leg' ? '⚡ LOW-COST LEGENDARY PACK ⚡' : this.packType === 'twilight60' ? '🌌 ASTRAL TWILIGHT 60 PACK 🌌' : this.packType === 'hero_dk' ? '👑 HERO AWAKENING PACK 👑' : this.packType === 'mega300' ? '✦ MEGA 300 PACK ✦' : this.packType === 'expansion' ? '✦ EXPANSION PACK ✦' : '✦ ALL CARDS PACK ✦'}</div>
+              <p>${isMythicVault
+                ? `❖ 전설을 초월한 최상위 등급 [신화 (MYTHIC) 100종] 전용 금고 팩 (500G)! 1~4번 칸 1.5% · 마지막 칸 6.0% (~11.5%/팩) · <b>${MYTHIC_PITY_MAX}팩 천장 확정</b> (현재 천장 게이지: <b>${pityNow} / ${MYTHIC_PITY_MAX}팩</b>) · 100% 미보유 신화 우선 지급 · 덱 편집 가루 제작 6,400✨! (AI·아콘은 절대 신화 카드를 쓰지 않습니다)`
+                : this.packType === 'eternity1000'
                 ? '🌌 v12.0.0 초대형 1,000장 확장팩! 전 11직업×75장 + 중립 175장 (주문 360 · 하수인 530 · 무기 65 · 장소 45 · 거수+2 · 휴면 각성 · 비취 · 방어관통 · 우주선·주입·압살·제련 총출동)! 전 슬롯 전설 35% · 마지막 칸 65%!'
                 : this.packType === 'pantheon1000'
                 ? '🌠 사상 최대 규모 1,000장 대형 확장팩! 전 11직업×75장 + 중립 175장 (신규 주문 350장 · 하수인 553장 · 무기 52장 · 장소 45장 · 전설 120종+)! 전 슬롯 전설 35% · 마지막 칸 65%!'
@@ -1572,13 +1589,13 @@ export class TavernHubUI {
                   : this.packType === 'mega300'
                     ? '신규 300종 + 원기옥·인신 공양·엑스칼리버 + 영웅 변신 카드까지 등장!'
                     : this.packType === 'expansion'
-                      ? '비밀·비취·하이랜더·고대신 + 메가 300종 + 영웅 변신 + 성좌의 황혼 확장팩 전체 등장!'
-                      : '전 카드 통합 등장 + 12% 황금 카드 + 중복 시 신비한 가루 자동 지급!'}</p>
+                      ? '비밀·비취·하이랜더·고대신 + 메가 300종 + 영웅 변신 + 성좌의 황혼 확장팩 전체 등장! (+ 초극희귀 0.2% 슬롯 ❖신화 잭팟!)'
+                      : '전 카드 통합 등장 + 12% 황금 카드 + 중복 시 신비한 가루 자동 지급! (+ 초극희귀 0.2% 슬롯 ❖신화 잭팟!)'}</p>
               <div class="pack-btn-row">
-                <button class="tavern-gold-btn xl" id="btn-open-pack" ${this.profile.gold < 100 ? 'disabled' : ''}>1팩 개봉 (100G)</button>
-                <button class="tavern-chip lg gold" id="btn-open-5packs" ${this.profile.gold < 500 ? 'disabled' : ''}>⚡ 5팩 연속 (500G)</button>
-                <button class="tavern-chip lg art-btn" id="btn-open-10packs" ${this.profile.gold < 1000 ? 'disabled' : ''}>🔥 10팩 폭풍 개봉 (1,000G)</button>
-                <button class="tavern-chip lg gold" id="btn-open-20packs" ${this.profile.gold < 2000 ? 'disabled' : ''}>💥 20팩 대폭발 (2,000G)</button>
+                <button class="tavern-gold-btn xl" id="btn-open-pack" ${this.profile.gold < packPrice ? 'disabled' : ''}>1팩 개봉 (${fmtG(packPrice)})</button>
+                <button class="tavern-chip lg gold" id="btn-open-5packs" ${this.profile.gold < packPrice * 5 ? 'disabled' : ''}>⚡ 5팩 연속 (${fmtG(packPrice * 5)})</button>
+                <button class="tavern-chip lg art-btn" id="btn-open-10packs" ${this.profile.gold < packPrice * 10 ? 'disabled' : ''}>🔥 10팩 폭풍 개봉 (${fmtG(packPrice * 10)})</button>
+                <button class="tavern-chip lg gold" id="btn-open-20packs" ${this.profile.gold < packPrice * 20 ? 'disabled' : ''}>💥 20팩 대폭발 (${fmtG(packPrice * 20)})</button>
               </div>
             </div>
           ` : `
@@ -1588,7 +1605,7 @@ export class TavernHubUI {
                 const flipped = this.flippedIdx.has(idx);
                 return flipped ? `
                   <div class="pack-reveal rarity-${c.rarity} ${entry.isGolden ? 'golden-reveal' : ''}">
-                    ${c.rarity === 'legendary' ? '<div class="leg-shout">★ 전설 카드!! ★</div>' : ''}
+                    ${c.rarity === 'mythic' ? '<div class="leg-shout mythic-shout">❖ 신화 카드 강림!! ❖</div>' : c.rarity === 'legendary' ? '<div class="leg-shout">★ 전설 카드!! ★</div>' : ''}
                     ${renderFullCardHTML({ ...c, baseCost: c.cost, def: c }, { playable: false, extraClass: `pack-card-face rarity-glow-${c.rarity} ${entry.isGolden ? 'is-golden' : ''}` })}
                     <div class="pack-status-pill st-${entry.status}">
                       ${entry.isGolden ? '✨황금 · ' : ''}${entry.status === 'new' ? 'NEW 해금!' : entry.status === 'added' ? '+1 보유!' : `중복 +${entry.dustGained} 가루`}
@@ -1596,7 +1613,7 @@ export class TavernHubUI {
                   </div>
                 ` : `
                   <button class="pack-card-back rarity-hint-${c.rarity}" data-flip="${idx}">
-                    <div class="pcb-emblem">✦</div>
+                    <div class="pcb-emblem">${c.rarity === 'mythic' ? '❖' : '✦'}</div>
                     <span>클릭해서 공개</span>
                   </button>
                 `;
@@ -1606,10 +1623,10 @@ export class TavernHubUI {
               ${this.flippedIdx.size < 5
                 ? '<button class="tavern-chip" id="btn-flip-all">모두 공개</button>'
                 : `
-                  <button class="tavern-gold-btn" id="btn-open-another" ${this.profile.gold < 100 ? 'disabled' : ''}>1팩 더 개봉 (100G)</button>
-                  <button class="tavern-chip gold" id="btn-open-5more" ${this.profile.gold < 500 ? 'disabled' : ''}>⚡ 5팩 연속 (500G)</button>
-                  <button class="tavern-chip art-btn" id="btn-open-10more" ${this.profile.gold < 1000 ? 'disabled' : ''}>🔥 10팩 개봉 (1,000G)</button>
-                  <button class="tavern-chip gold" id="btn-open-20more" ${this.profile.gold < 2000 ? 'disabled' : ''}>💥 20팩 대폭발 (2,000G)</button>
+                  <button class="tavern-gold-btn" id="btn-open-another" ${this.profile.gold < packPrice ? 'disabled' : ''}>1팩 더 개봉 (${fmtG(packPrice)})</button>
+                  <button class="tavern-chip gold" id="btn-open-5more" ${this.profile.gold < packPrice * 5 ? 'disabled' : ''}>⚡ 5팩 연속 (${fmtG(packPrice * 5)})</button>
+                  <button class="tavern-chip art-btn" id="btn-open-10more" ${this.profile.gold < packPrice * 10 ? 'disabled' : ''}>🔥 10팩 개봉 (${fmtG(packPrice * 10)})</button>
+                  <button class="tavern-chip gold" id="btn-open-20more" ${this.profile.gold < packPrice * 20 ? 'disabled' : ''}>💥 20팩 대폭발 (${fmtG(packPrice * 20)})</button>
                   <button class="tavern-chip" id="btn-pack-to-deck">덱 편성하러 가기</button>
                 `}
             </div>
@@ -1635,8 +1652,9 @@ export class TavernHubUI {
     }));
 
     const openOnePack = () => {
-      if (this.profile.gold < 100) return;
-      this.profile.gold -= 100;
+      const unitCost = getPackUnitCost(this.packType);
+      if (this.profile.gold < unitCost) return;
+      this.profile.gold -= unitCost;
       this.packBulkSummary = null;
       this.packCards = rollPackCards(this.profile, this.packType);
       this.flippedIdx = new Set();
@@ -1646,10 +1664,10 @@ export class TavernHubUI {
     };
 
     const openBulkPacks = (numPacks) => {
-      const totalCost = numPacks * 100;
+      const totalCost = numPacks * getPackUnitCost(this.packType);
       if (this.profile.gold < totalCost) return;
       this.profile.gold -= totalCost;
-      let newCnt = 0, addCnt = 0, dust = 0, legCnt = 0;
+      let newCnt = 0, addCnt = 0, dust = 0, legCnt = 0, mythicCnt = 0;
       let bestAll = [];
       for (let p = 0; p < numPacks; p++) {
         const res = rollPackCards(this.profile, this.packType);
@@ -1657,17 +1675,18 @@ export class TavernHubUI {
           if (e.status === 'new') newCnt++;
           else if (e.status === 'added') addCnt++;
           dust += e.dustGained;
-          if (e.card.rarity === 'legendary') legCnt++;
+          if (e.card.rarity === 'mythic') mythicCnt++;
+          else if (e.card.rarity === 'legendary') legCnt++;
           bestAll.push(e);
         }
       }
-      const rankOrd = { legendary: 4, epic: 3, rare: 2, common: 1, free: 0 };
+      const rankOrd = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1, free: 0 };
       bestAll.sort((a, b) => (rankOrd[b.card.rarity] - rankOrd[a.card.rarity]) || (b.isGolden ? 1 : 0) - (a.isGolden ? 1 : 0));
       this.packCards = bestAll.slice(0, 5);
       this.flippedIdx = new Set([0, 1, 2, 3, 4]);
-      this.packBulkSummary = { packs: numPacks, newCnt, addCnt, dust, legCnt };
+      this.packBulkSummary = { packs: numPacks, newCnt, addCnt, dust, legCnt, mythicCnt };
       this.saveProfile();
-      this.audio.play(legCnt > 0 ? 'legendary' : 'card_slam');
+      this.audio.play((mythicCnt > 0 || legCnt > 0) ? 'legendary' : 'card_slam');
       this.render();
     };
 
@@ -1685,14 +1704,14 @@ export class TavernHubUI {
         const idx = Number(b.dataset.flip);
         this.flippedIdx.add(idx);
         const c = this.packCards[idx].card;
-        this.audio.play(c.rarity === 'legendary' ? 'legendary' : 'card_draw');
+        this.audio.play((c.rarity === 'mythic' || c.rarity === 'legendary') ? 'legendary' : 'card_draw');
         this.render();
       });
     });
     this.root.querySelector('#btn-flip-all')?.addEventListener('click', () => {
-      const hasLeg = this.packCards.some(e => e.card.rarity === 'legendary');
+      const hasHigh = this.packCards.some(e => e.card.rarity === 'mythic' || e.card.rarity === 'legendary');
       for (let i = 0; i < 5; i++) this.flippedIdx.add(i);
-      this.audio.play(hasLeg ? 'legendary' : 'card_slam');
+      this.audio.play(hasHigh ? 'legendary' : 'card_slam');
       this.render();
     });
   }

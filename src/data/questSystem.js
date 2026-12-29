@@ -260,8 +260,8 @@ export function autoFillDeck(profile, classId, currentDeck) {
     const src = near.length > 0 ? near : cands;
     // Slight preference for class cards & higher rarity!
     src.sort((a, b) => {
-      const sa = (a.classId === classId ? 4 : 0) + (a.rarity === 'legendary' ? 3 : a.rarity === 'epic' ? 2 : 0) + Math.random() * 5;
-      const sb = (b.classId === classId ? 4 : 0) + (b.rarity === 'legendary' ? 3 : b.rarity === 'epic' ? 2 : 0) + Math.random() * 5;
+      const sa = (a.classId === classId ? 4 : 0) + (a.rarity === 'mythic' ? 12 : a.rarity === 'legendary' ? 3 : a.rarity === 'epic' ? 2 : 0) + Math.random() * 5;
+      const sb = (b.classId === classId ? 4 : 0) + (b.rarity === 'mythic' ? 12 : b.rarity === 'legendary' ? 3 : b.rarity === 'epic' ? 2 : 0) + Math.random() * 5;
       return sb - sa;
     });
     const pick = src[0];
@@ -278,7 +278,7 @@ export function autoBuildArchetypeDeck(profile, classId, archetype = 'aggro') {
 
   const scoreCard = (c) => {
     const kws = c.keywords || [];
-    let sc = c.classId === classId ? 6 : 0;
+    let sc = (c.classId === classId ? 6 : 0) + (c.rarity === 'mythic' ? 22 : 0);
     if (archetype === 'aggro') {
       sc += c.cost <= 2 ? 14 : c.cost === 3 ? 10 : c.cost <= 5 ? 3 : -10;
       if (kws.includes('charge') || kws.includes('rush') || kws.includes('critical') || kws.includes('windfury')) sc += 8;

@@ -238,7 +238,7 @@ export class BoardUI {
             }
             this.confirmColossalCardUid = null;
             this.coachSuggestion = null;
-            this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
+            this.audio.play((card.rarity === 'mythic' || card.rarity === 'legendary') ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
             const evs = this.engine.playCard(viewSide, card.uid, playTarget);
             this.render();
             this.playVisualEvents(evs);
@@ -1406,7 +1406,7 @@ export class BoardUI {
           this.render();
         } else {
           this.targeting = null;
-          this.audio.play(card.rarity === 'legendary' ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
+          this.audio.play((card.rarity === 'mythic' || card.rarity === 'legendary') ? 'legendary' : card.id === 'the_coin' ? 'coin' : card.type === 'spell' ? 'spell_cast' : 'card_slam');
           const evs = e.playCard(viewSide, card.uid, null);
           this.render();
           this.playVisualEvents(evs);
@@ -1629,7 +1629,7 @@ export class BoardUI {
       let evs = [];
       if (action.kind === 'play_card') {
         const card = this.engine.players.enemy.hand.find(c => c.uid === action.cardUid);
-        this.audio.play(card?.rarity === 'legendary' ? 'legendary' : card?.type === 'spell' ? 'spell_cast' : 'card_slam');
+        this.audio.play((card?.rarity === 'mythic' || card?.rarity === 'legendary') ? 'legendary' : card?.type === 'spell' ? 'spell_cast' : 'card_slam');
         evs = this.engine.playCard('enemy', action.cardUid, action.target);
       } else if (action.kind === 'attack') {
         this.audio.play('attack_hit');
@@ -1728,8 +1728,8 @@ export class BoardUI {
     for (const ev of evs) {
       if (ev.type === 'play_card' && ev.card) {
         this.showPlayedCardSplash(ev.side, ev.card);
-        if (ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
-          this.showCinematicCutin(ev.card, ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
+        if (ev.card.rarity === 'mythic' || ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
+          this.showCinematicCutin(ev.card, ev.card.rarity === 'mythic' ? '❖ MYTHIC AWAKENS ❖' : ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
         }
         if (ev.card.type === 'spell' && ev.target) {
           this.playSpellProjectile(ev.side, ev.card, ev.target);

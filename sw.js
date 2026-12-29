@@ -1,5 +1,5 @@
-// ASTRAL HEARTH PWA Service Worker (v12.0.0 ETERNITY ODYSSEY 1000 — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1200';
+// ASTRAL HEARTH PWA Service Worker (v12.1.0 MYTHIC PANTHEON 100 — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1210';
 const CORE_ASSETS = [
   './',
   './index.html',
