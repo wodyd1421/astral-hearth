@@ -2,10 +2,13 @@
 import { CLASSES, CARDS, COLLECTIBLE_CARDS, DEFAULT_DECKS, matchesCardSearchQuery } from '../data/cards.js';
 import { customArt } from '../data/customArtStore.js';
 import {
-  DEFAULT_ELO, ELO_TIERS, FIXED_OPPONENTS, PLACEMENT_GAMES,
+  DEFAULT_ELO, ELO_TIERS, PLACEMENT_GAMES,
   ensureEloProfile, getTierForElo, getTierProgress,
-  previewEloDelta, computeEloUpdate, rollRankedOpponent, getNearestRankedPool
+  previewEloDelta, computeEloUpdate, rollRankedOpponent
 } from '../data/eloSystem.js';
+import {
+  RANKED_DECKS_1000, RANKED_DECK_STATS, ARCHETYPE_LABELS, getRankedDecksNearElo
+} from '../data/rankedDecks1000.js';
 import {
   CRAFT_COST, MYTHIC_PITY_MAX, getPackUnitCost, ensureCollectionProfile, getOwnedCount, getCardCap, getDeckAllowedCount,
   getCollectionProgress, rollPackCards, craftCardWithDust
@@ -67,8 +70,13 @@ export class TavernHubUI {
     this.screen = 'lobby'; // 'lobby' | 'deck' | 'packs' | 'art' | 'elo' | 'forge'
     const validClass = (cid) => (cid && CLASSES[cid] && !CLASSES[cid].isBossOnly) ? cid : 'mage';
     this.selectedClass = validClass(this.profile.lastSelectedClass);
-    this.selectedOpponent = this.profile.lastSelectedOpponent || 'ranked_auto';
-    this.selectedDiff = this.profile.lastSelectedDiff || 'ranked';
+    this.selectedOpponent = 'ranked_auto';
+    this.selectedDiff = 'ranked';
+    this.deckIndexModalOpen = false;
+    this.deckIndexOnlyNear = true;
+    this.deckIndexCls = 'all';
+    this.deckIndexArch = 'all';
+    this.deckIndexQuery = '';
     this.deckFilter = 'all'; // 'all' | 'class' | 'neutral' | 'expansion' | 'unowned'
     this.deckSearch = '';
     this.deckManaFilter = 'all'; // 'all' | 'low' | 'mid' | 'high'
@@ -433,33 +441,21 @@ export class TavernHubUI {
 
   createMatchOptions() {
     const playerDeckIds = this.profile.customDecks[this.selectedClass];
-    // Ranked Lobby & Fixed Boss Ladder (760~2910 ELO) use pure fair Hearthstone rules:
+    // Ranked Ladder matches strictly against the 1,000 Monte Carlo Elo-indexed deck pool (no fixed bots!).
     // PvE combat Constellation Talents & Cosmic Anomalies apply ONLY in PvE modes (Cataclysm Superbosses, Survival, Raid)!
-    const rankedFairRules = {
-      anomalyId: null,
-      playerTalents: null
-    };
-    if (this.selectedOpponent === 'ranked_auto') {
-      const rolled = rollRankedOpponent(this.profile.elo);
-      return {
-        playerClass: this.selectedClass,
-        playerDeckIds,
-        playerElo: this.profile.elo,
-        ...rankedFairRules,
-        ...rolled
-      };
+    const recent = Array.isArray(this.profile.recentRankedDeckIds) ? this.profile.recentRankedDeckIds : [];
+    const rolled = rollRankedOpponent(this.profile.elo, recent);
+    if (rolled.deckId) {
+      this.profile.recentRankedDeckIds = [rolled.deckId, ...recent.filter(id => id !== rolled.deckId)].slice(0, 15);
+      this.saveProfile();
     }
-    const fixed = FIXED_OPPONENTS.find(o => o.id === this.selectedOpponent && o.diff === this.selectedDiff)
-      || FIXED_OPPONENTS[1];
     return {
       playerClass: this.selectedClass,
-      enemyClass: fixed.id,
       playerDeckIds,
-      aiDifficulty: fixed.diff,
       playerElo: this.profile.elo,
-      enemyElo: fixed.elo,
-      isRankedAuto: false,
-      ...rankedFairRules
+      anomalyId: null,
+      playerTalents: null,
+      ...rolled
     };
   }
 
@@ -569,9 +565,18 @@ export class TavernHubUI {
     const totalGames = this.profile.wins + this.profile.losses;
     const tierInfo = getTierProgress(elo);
     const tier = tierInfo.tier;
-    const nearestPool = getNearestRankedPool(elo);
-    const autoPreview = previewEloDelta(elo, nearestPool.elo, totalGames, this.profile.streak);
+    const nearDecks = getRankedDecksNearElo(elo, 120);
+    const nearAvgElo = Math.round(nearDecks.reduce((s, d) => s + d.elo, 0) / Math.max(1, nearDecks.length));
+    const nearMinElo = nearDecks.length ? Math.min(...nearDecks.map(d => d.elo)) : elo;
+    const nearMaxElo = nearDecks.length ? Math.max(...nearDecks.map(d => d.elo)) : elo;
+    const nearClasses = new Set(nearDecks.map(d => d.classId)).size;
+    const nearArches = new Set(nearDecks.map(d => d.arch)).size;
+    const autoPreview = previewEloDelta(elo, nearAvgElo, totalGames, this.profile.streak);
     const isPlacement = totalGames < PLACEMENT_GAMES;
+    // Pick 6 closest Elo-indexed decks as an anonymized/live bracket preview
+    const previewDecks = [...nearDecks]
+      .sort((a, b) => Math.abs(a.elo - elo) - Math.abs(b.elo - elo))
+      .slice(0, 6);
 
     const colProg = getCollectionProgress(this.profile);
     const unclaimedCnt = countUnclaimedRewards(this.profile);
@@ -601,16 +606,29 @@ export class TavernHubUI {
     const curDeckSlots = this.profile.deckSlots?.[this.selectedClass];
     const curSlotIdx = Math.max(0, Math.min(4, this.profile.activeDeckSlot?.[this.selectedClass] || 0));
     const curDeckName = curDeckSlots?.[curSlotIdx]?.name || '기본 덱';
-    const selOppObj = this.selectedOpponent === 'ranked_auto'
-      ? { label: `⚔ ELO 자동 매칭`, elo: nearestPool.elo }
-      : (FIXED_OPPONENTS.find(o => o.id === this.selectedOpponent && o.diff === this.selectedDiff) || FIXED_OPPONENTS[0]);
+
+    // Filtered rows for the 1,000-Deck Elo Index Browser Modal
+    let modalDecks = [];
+    if (this.deckIndexModalOpen) {
+      const q = (this.deckIndexQuery || '').trim().toLowerCase();
+      modalDecks = RANKED_DECKS_1000.filter(d => {
+        if (this.deckIndexOnlyNear && Math.abs(d.elo - elo) > 150) return false;
+        if (this.deckIndexCls !== 'all' && d.classId !== this.deckIndexCls) return false;
+        if (this.deckIndexArch !== 'all' && d.arch !== this.deckIndexArch) return false;
+        if (q) {
+          const hay = `#${d.idx + 1} ${d.elo} ${d.name} ${d.archLabel} ${CLASSES[d.classId]?.name || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
 
     this.root.innerHTML = `
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.2.0 APEX ARCHON & SKILL=ELO · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 760~2910</span>
+            <span class="th-kicker">v14.3.0 1,000-DECK ELO LADDER · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS · ELO ${RANKED_DECK_STATS.minElo}~${RANKED_DECK_STATS.maxElo}</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -631,7 +649,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.2.0 아콘 Ω 현대화 · 기믹 공정화 & 실력=ELO 패치 노트">⚖️ 패치노트 v14.2</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.3.0 1,000개 몬테카를로 실측 덱 랭크 매칭 패치 노트">⚖️ 패치노트 v14.3</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -691,42 +709,59 @@ export class TavernHubUI {
             </div>
           </div>
 
-          <!-- Right: Choose Opponent & Start Duel -->
+          <!-- Right: 1,000 Monte Carlo Elo-Indexed Deck Matchmaking Console (No Fixed Bots!) -->
           <div class="lobby-panel">
-            <h3>2. 대전 상대 선택 <small class="elo-sub-hint">· 760~2910 실력=ELO 공정 랭크 (PvE 재능·이상현상 미적용)${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
-            <div class="opp-list">
-              <button class="opp-row ranked ${this.selectedOpponent === 'ranked_auto' ? 'active' : ''}" data-opp="ranked_auto" data-diff="ranked">
-                <div class="or-ranked-emblem">${tier.icon}</div>
-                <div class="or-meta">
-                  <b>⚔ ELO 랭크 자동 매칭 (부서진 성좌 유저풀 1200 기준)</b>
-                  <small>현재 내 ELO에 가장 가까운 실측 AI 풀(${nearestPool.elo} ELO) 자동 배정!</small>
+            <h3>2. 랭크 자동 매칭 <small class="elo-sub-hint">· 고정 상대 폐지 · 1,000덱 ELO 인덱스 매칭 (PvE 재능·이상현상 미적용)${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
+            <div class="ranked-radar-card" style="--tier-col:${tier.color}">
+              <div class="rrc-top">
+                <div class="rrc-emblem">${tier.icon}</div>
+                <div class="rrc-head">
+                  <b>🎯 ELO 유사 덱 실시간 자동 매칭</b>
+                  <small>총 <strong>${RANKED_DECK_STATS.count.toLocaleString()}종</strong> 고유 덱 (${RANKED_DECK_STATS.uniqueCardsUsed.toLocaleString()}종 카드 · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()}판 MC 실측 · 오차 RMSE ${RANKED_DECK_STATS.cvRmsePct}%) 중 내 ELO(${elo})와 가장 비슷한 덱을 매 판 새로 매칭!</small>
                 </div>
-                <div class="or-elo-col">
-                  <span class="or-elo-pill">${nearestPool.elo} ELO</span>
+                <div class="rrc-delta-box">
+                  <span class="or-elo-pill" style="border-color:${tier.color}">~${nearAvgElo} ELO</span>
                   <small class="or-delta"><em class="pos">+${autoPreview.winDelta}</em> / <em class="neg">${autoPreview.loseDelta}</em></small>
                 </div>
-              </button>
+              </div>
 
-              ${FIXED_OPPONENTS.map(o => {
-                const oc = CLASSES[o.id];
-                const active = o.id === this.selectedOpponent && o.diff === this.selectedDiff;
-                const pv = previewEloDelta(elo, o.elo, totalGames, this.profile.streak);
-                const ot = getTierForElo(o.elo);
-                const extraCls = o.diff === 'celestial' ? 'celestial' : (o.id === 'boss_lich' || o.diff === 'mythic' ? 'boss' : '');
-                return `
-                  <button class="opp-row ${active ? 'active' : ''} ${extraCls}" data-opp="${o.id}" data-diff="${o.diff}">
-                    <img src="${customArt.resolveHeroArt(o.id, oc.portrait)}" alt="${o.label}">
-                    <div class="or-meta">
-                      <b>${o.label}</b>
-                      <small>${o.desc}</small>
+              <div class="rrc-stats-grid">
+                <div class="rrc-stat">
+                  <span>현재 매칭권 (ELO ±120)</span>
+                  <b>${nearDecks.length}종 덱</b>
+                  <small>${nearMinElo} ~ ${nearMaxElo} ELO</small>
+                </div>
+                <div class="rrc-stat">
+                  <span>매칭권 다양성</span>
+                  <b>${nearClasses}직업 · ${nearArches}아키타입</b>
+                  <small>최근 15판 중복 방지</small>
+                </div>
+                <div class="rrc-stat">
+                  <span>전체 실측 덱 스펙트럼</span>
+                  <b>${RANKED_DECK_STATS.minElo} ~ ${RANKED_DECK_STATS.maxElo}</b>
+                  <small>덱당 ${RANKED_DECK_STATS.gamesPerDeck}판 실측 인덱스</small>
+                </div>
+              </div>
+
+              <div class="rrc-preview-head">
+                <span>🔎 내 ELO(${elo}) 근방 실측 덱 미리보기</span>
+                <button type="button" class="tavern-chip sm gold" id="btn-open-deck-index">📊 1,000덱 ELO 인덱스 도감</button>
+              </div>
+              <div class="rrc-preview-list">
+                ${previewDecks.map(d => {
+                  const dc = CLASSES[d.classId] || CLASSES.mage;
+                  const dt = getTierForElo(d.elo);
+                  return `
+                    <div class="rrc-preview-row">
+                      <span class="rrc-idx">#${d.idx + 1}</span>
+                      <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
+                      <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
+                      <span class="rrc-name">${d.name}</span>
+                      <span class="rrc-arch">${d.archLabel}</span>
                     </div>
-                    <div class="or-elo-col">
-                      <span class="or-elo-pill" style="border-color:${ot.color}">${ot.icon} ${o.elo}</span>
-                      <small class="or-delta"><em class="pos">+${pv.winDelta}</em> / <em class="neg">${pv.loseDelta}</em></small>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
+                  `;
+                }).join('')}
+              </div>
             </div>
             ${this.renderDeckPickerHTML(this.selectedClass, {
               selectedValue: curSlotIdx,
@@ -738,19 +773,61 @@ export class TavernHubUI {
             <div class="lobby-matchup-bar">
               <span class="lmb-me"><b>${myCls.name}</b> · ${curDeckName} <em class="${deckCount < 30 ? 'warn' : 'ok'}">(${deckCount}/30장)</em></span>
               <span class="lmb-vs">VS</span>
-              <span class="lmb-opp"><b>${selOppObj.label}</b> <small>(${selOppObj.elo} ELO)</small></span>
+              <span class="lmb-opp"><b>🎯 1,000덱 ELO 자동 매칭</b> <small>(${nearMinElo}~${nearMaxElo} ELO · ${nearDecks.length}종 풀)</small></span>
               ${deckCount < 30 ? '<button type="button" class="tavern-chip sm gold" id="btn-lobby-fix-deck">덱 편집</button>' : ''}
             </div>
             <div class="lobby-play-row">
-              <button class="tavern-gold-btn xl" id="btn-start-duel">⚔ 랭크 대전 시작! (PLAY)</button>
+              <button class="tavern-gold-btn xl" id="btn-start-duel">⚔ 랭크 대전 매칭 시작! (PLAY)</button>
             </div>
           </div>
         </div>
+        ${this.deckIndexModalOpen ? `
+          <div class="hs-modal-backdrop" id="deck-index-backdrop">
+            <div class="patch-notes-modal deck-index-modal">
+              <div class="pn-head">
+                <h2>📊 1,000덱 몬테카를로 ELO 인덱스 (${RANKED_DECK_STATS.minElo}~${RANKED_DECK_STATS.maxElo} ELO · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()}판 실측)</h2>
+                <button type="button" class="tavern-chip sm" id="btn-close-deck-index">✕ 닫기</button>
+              </div>
+              <div class="dim-filters">
+                <button type="button" class="tavern-chip sm ${this.deckIndexOnlyNear ? 'gold' : ''}" id="btn-dim-near">${this.deckIndexOnlyNear ? `🎯 내 ELO ±150만 보기 ON (${elo - 150}~${elo + 150})` : '🌐 전체 1,000덱 보기'}</button>
+                <select id="sel-dim-cls" class="dim-select">
+                  <option value="all" ${this.deckIndexCls === 'all' ? 'selected' : ''}>전체 직업 (11+아콘)</option>
+                  ${Object.values(CLASSES).map(c => `<option value="${c.id}" ${this.deckIndexCls === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                </select>
+                <select id="sel-dim-arch" class="dim-select">
+                  <option value="all" ${this.deckIndexArch === 'all' ? 'selected' : ''}>전체 아키타입 (8종)</option>
+                  ${Object.entries(ARCHETYPE_LABELS).map(([k, v]) => `<option value="${k}" ${this.deckIndexArch === k ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+                <input type="text" id="inp-dim-query" class="dim-input" placeholder="덱 이름 / ELO / #번호 검색..." value="${this.deckIndexQuery}" />
+                <span class="dim-count">${modalDecks.length.toLocaleString()}종 표시</span>
+              </div>
+              <div class="pn-body dim-list">
+                ${modalDecks.slice(0, 200).map(d => {
+                  const dc = CLASSES[d.classId] || CLASSES.mage;
+                  const dt = getTierForElo(d.elo);
+                  const isNear = Math.abs(d.elo - elo) <= 120;
+                  return `
+                    <div class="dim-row ${isNear ? 'near' : ''}">
+                      <span class="rrc-idx">#${d.idx + 1}</span>
+                      <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
+                      <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
+                      <span class="rrc-name">${d.name}</span>
+                      <span class="rrc-arch">${d.archLabel}</span>
+                      <span class="dim-mc">${d.wins}/${d.games}승</span>
+                    </div>
+                  `;
+                }).join('')}
+                ${modalDecks.length > 200 ? `<div class="dim-more">… 외 ${modalDecks.length - 200}종 (검색어나 직업/아키타입 필터로 좁혀보세요!)</div>` : ''}
+                ${modalDecks.length === 0 ? `<div class="dim-more">조건에 맞는 덱이 없습니다.</div>` : ''}
+              </div>
+            </div>
+          </div>
+        ` : ''}
         ${this.patchNotesOpen ? `
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.2.0 아콘 Ω 현대화 · 장소 2턴 쿨타임 · 티탄/죽기 밸런스 & 실력=ELO</h2>
+                <h2>⚖️ v14.3.0 1,000개 몬테카를로 ELO 인덱스 덱 랭크 매칭 (고정 상대 폐지)</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -777,16 +854,38 @@ export class TavernHubUI {
       });
     });
     this.root.querySelector('.hero-pick-card.active')?.scrollIntoView({ block: 'nearest' });
-    this.root.querySelectorAll('[data-opp]').forEach(b => {
-      b.addEventListener('click', () => {
-        this.audio.play('card_draw');
-        this.selectedOpponent = b.dataset.opp;
-        this.selectedDiff = b.dataset.diff;
-        this.profile.lastSelectedOpponent = this.selectedOpponent;
-        this.profile.lastSelectedDiff = this.selectedDiff;
-        this.saveProfile();
-        this.render();
-      });
+    this.root.querySelector('#btn-open-deck-index')?.addEventListener('click', () => {
+      this.deckIndexModalOpen = true;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#btn-close-deck-index')?.addEventListener('click', () => {
+      this.deckIndexModalOpen = false;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#deck-index-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target.id === 'deck-index-backdrop') { this.deckIndexModalOpen = false; this.render(); }
+    });
+    this.root.querySelector('#btn-dim-near')?.addEventListener('click', () => {
+      this.deckIndexOnlyNear = !this.deckIndexOnlyNear;
+      this.audio.play('card_draw');
+      this.render();
+    });
+    this.root.querySelector('#sel-dim-cls')?.addEventListener('change', (ev) => {
+      this.deckIndexCls = ev.target.value;
+      this.render();
+    });
+    this.root.querySelector('#sel-dim-arch')?.addEventListener('change', (ev) => {
+      this.deckIndexArch = ev.target.value;
+      this.render();
+    });
+    this.root.querySelector('#inp-dim-query')?.addEventListener('input', (ev) => {
+      const pos = ev.target.selectionStart;
+      this.deckIndexQuery = ev.target.value;
+      this.render();
+      const inp = this.root.querySelector('#inp-dim-query');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
     });
     this.root.querySelector('#btn-go-elo').addEventListener('click', () => { this.audio.play('card_draw'); this.open('elo'); });
     this.root.querySelector('#btn-elo-strip').addEventListener('click', () => { this.audio.play('card_draw'); this.open('elo'); });
@@ -1990,7 +2089,7 @@ export class TavernHubUI {
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">PURE ARPAD ELO · SKILL=ELO POOL MEAN = 1200 (AI 760 ~ 2910)</span>
+            <span class="th-kicker">PURE ARPAD ELO · 1,000 MC-VERIFIED DECKS (${RANKED_DECK_STATS.minElo} ~ ${RANKED_DECK_STATS.maxElo} ELO · CV RMSE ${RANKED_DECK_STATS.cvRmsePct}%)</span>
             <h1>${tier.icon} 내 ELO 랭크 & 전적</h1>
           </div>
           <div class="th-right">

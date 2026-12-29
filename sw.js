@@ -1,11 +1,12 @@
-// ASTRAL HEARTH PWA Service Worker (v14.2.0 APEX ARCHON & SKILL=ELO — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1420';
+// ASTRAL HEARTH PWA Service Worker (v14.3.0 1,000-DECK ELO LADDER — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1430';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1420',
-  './src/main.js?v=1420',
+  './styles/hearth.css?v=1430',
+  './src/main.js?v=1430',
+  './src/data/rankedDecks1000.js',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',
   './src/ui/CataclysmUI.js',

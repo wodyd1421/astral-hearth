@@ -42,7 +42,7 @@ const KEYWORD_GLOSSARY = {
   reflect: { name: '🪞 반사', desc: '피해를 받을 때마다 받은 피해의 50%(올림)를 적 영웅에게 반사합니다!' },
   reborn: { name: '♻️ 환생', desc: '처음 파괴될 때 체력 1 상태로 즉시 부활합니다.' },
   spellburst: { name: '✨ 마법폭주', desc: '내가 주문을 시전하면 1회 한정 강력한 특수 효과를 발동합니다.' },
-  location: { name: '🏛️ 장소', desc: '전장에 배치되는 건물입니다. 내 턴에 클릭해 발동 (1턴 쿨타임, 공격받지 않음).' },
+  location: { name: '🏛️ 장소', desc: '전장에 배치되는 건물입니다. 내 턴에 클릭해 발동 (2턴 쿨타임·격턴 발동, 공격받지 않음).' },
   colossal: { name: '⚡ 거수 +2', desc: '본체 소환 시 전용 부속 파츠 하수인 2기가 동시에 소환됩니다!' },
   tradeable: { name: '🔄 교환성', desc: '1마나로 카드를 덱에 섞어 넣고 새 카드 1장을 뽑을 수 있습니다.' },
   outcast: { name: '🟣 추방자', desc: '손패의 맨 왼쪽이나 맨 오른쪽 끝자리에서 내면 보너스 효과가 발동합니다.' },
@@ -560,7 +560,7 @@ export class BoardUI {
                       ? `🧩 퍼즐 연구소`
                       : matchMode === 'local2p'
                         ? `🤝 2P 핫시트 (${viewSide === 'player' ? 'P1' : 'P2'})`
-                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}`}</span>
+                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}${this.currentMatchOpts?.deckName ? ` · <small>#${(this.currentMatchOpts.deckIdx ?? 0) + 1} ${this.currentMatchOpts.deckName}</small>` : ''}`}</span>
           <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
           ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
           ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
@@ -1770,7 +1770,7 @@ export class BoardUI {
           spireFloor: this.currentMatchOpts?.spireFloor,
           playerClass: this.engine.players.player?.classId,
           enemyClass: en?.classId,
-          enemyName: en?.heroName,
+          enemyName: this.currentMatchOpts?.deckName ? `#${(this.currentMatchOpts.deckIdx ?? 0) + 1} ${this.currentMatchOpts.deckName}` : en?.heroName,
           enemyElo: this.currentMatchOpts?.enemyElo,
           turns: this.engine.turnNumber,
           difficulty: this.engine.aiDifficulty,

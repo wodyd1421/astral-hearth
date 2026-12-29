@@ -1,9 +1,10 @@
-// ASTRAL HEARTH v14.2.0 — 10-Tier Pure Arpad Elo ("Skill = Elo" Honest Monte Carlo Calibration)
-// Unified 18-node Chained Bradley-Terry MLE (5,676 symmetric P1/P2 games across 46 pairs; 16 high-info bridges, Global RMSE = 3.30%!)
-// modeling real Hearthstone rank pyramid (Bronze 20%, Silver 22%, Gold 22%, Platinum 16%, Diamond 12%, Legend 8%)
-// + Pure Skill-Only Equal-Deck Ladder verification after v14.2.0 Option C (2-turn Locations, balanced Titans/DKs, Modernized Archon Ω + Beam-14 Threat AI).
-// Anchored at Virtual Player Population Mean = 1200.0 ELO (V_Bronze 930 -> V_Diamond/Legend 1540~1550)!
+// ASTRAL HEARTH v14.3.0 — 10-Tier Pure Arpad Elo + 1,000 Monte Carlo Elo-Indexed Ranked Deck Matcher
+// 1,000 unique legal 30-card decks across 11 classes + 10 Archon variants, calibrated via 42,500 real HearthEngine games
+// (40 symmetric games/deck + 2,500 independent out-of-sample H2H CV games; Bucket Calibration RMSE = 2.74%!)
+// Anchored to real Hearthstone rank pyramid (Pop Mean = 1200.0 ELO), spanning 327 -> 3,080 ELO!
 // Pure Elo formula: delta = Math.round(K * (S - E)), ZERO win-streak bonus, ZERO +1 low-Elo farming floor!
+
+import { matchRankedDeckByElo } from './rankedDecks1000.js';
 
 export const DEFAULT_ELO = 1000;
 export const K_FACTOR = 32;
@@ -133,19 +134,9 @@ export function getNearestRankedPool(playerElo) {
   return [...RANKED_POOLS].sort((a, b) => Math.abs(a.elo - playerElo) - Math.abs(b.elo - playerElo))[0];
 }
 
-export function rollRankedOpponent(playerElo) {
-  // Match against the 2 Monte Carlo–calibrated pools closest to playerElo (honest real Elo 760 -> 2910!)
-  const sorted = [...RANKED_POOLS].sort((a, b) => Math.abs(a.elo - playerElo) - Math.abs(b.elo - playerElo));
-  const pool = (sorted.length > 1 && Math.random() < 0.35 && Math.abs(sorted[1].elo - playerElo) <= 220)
-    ? sorted[1]
-    : sorted[0];
-  const enemyClass = pool.classes[Math.floor(Math.random() * pool.classes.length)];
-  return {
-    enemyClass,
-    aiDifficulty: pool.tier,
-    enemyElo: pool.elo,
-    isRankedAuto: true
-  };
+export function rollRankedOpponent(playerElo, recentDeckIds = []) {
+  // Match directly against the 1,000 Monte Carlo Elo-indexed ranked deck pool (327 -> 3,080 ELO)!
+  return matchRankedDeckByElo(playerElo, recentDeckIds);
 }
 
 export function ensureEloProfile(profile) {
@@ -155,5 +146,6 @@ export function ensureEloProfile(profile) {
   if (typeof profile.streak !== 'number' || Number.isNaN(profile.streak)) profile.streak = 0;
   if (typeof profile.bestStreak !== 'number' || Number.isNaN(profile.bestStreak)) profile.bestStreak = 0;
   if (!Array.isArray(profile.eloHistory)) profile.eloHistory = [];
+  if (!Array.isArray(profile.recentRankedDeckIds)) profile.recentRankedDeckIds = [];
   return profile;
 }
