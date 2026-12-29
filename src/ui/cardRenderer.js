@@ -119,13 +119,15 @@ export function renderBoardMinionHTML(m, side, opts = {}) {
   const { canAttack = false, isTargetable = false, isSelected = false, canActivateLoc = false, canUseTitan = false, locFullWarn = null, locConfirming = false } = opts;
   if (m.isLocation) {
     const ready = canActivateLoc && m.cooldown === 0 && m.dur > 0;
-    const topLabel = m.cooldown > 0
-      ? `⏳ 쿨타임(${m.cooldown}T)`
-      : (ready && locConfirming)
-        ? '⚠️ 재클릭 발동'
-        : (ready && locFullWarn)
-          ? '⚠️ 전장 가득!'
-          : '⚡ 클릭 발동';
+    const topLabel = m.cooldown >= 2
+      ? '⏳ 1턴 휴식'
+      : m.cooldown === 1
+        ? '⏳ 다음턴 열림'
+        : (ready && locConfirming)
+          ? '⚠️ 재클릭 발동'
+          : (ready && locFullWarn)
+            ? '⚠️ 전장 가득!'
+            : '⚡ 클릭 발동';
     return `
       <div class="hs-minion is-location ${ready ? 'loc-ready can-attack' : 'loc-cooling'} ${ready && locFullWarn ? 'loc-full-warn' : ''} ${ready && locConfirming ? 'loc-confirming' : ''}"
            data-minion-uid="${m.uid}" data-loc-uid="${m.uid}" data-side="${side}">

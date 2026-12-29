@@ -2437,6 +2437,7 @@ export class HearthEngine {
     const isCombo = p.cardsPlayedThisTurn > 0;
     const isOutcast = !!(card.def?.outcast && (idx === 0 || idx === p.hand.length - 1));
     p.mana -= effCost;
+    const finaleQualified = p.mana === 0;
     p.hand.splice(idx, 1);
     p.cardsPlayedThisTurn += 1;
     if (isOutcast) {
@@ -2499,8 +2500,8 @@ export class HearthEngine {
           this.emit({ type: 'buff', side, uid: host.uid, text: `🧲 +${m.atk}/+${m.hp} 합체!` });
           this.addHistory(`🧲 합체! [${m.name}] → [${host.name}] (${host.atk}/${host.hp})`, side);
           if (card.def?.miniaturize) this.createMiniCopy(side, card);
-          if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, host, card.def.finale, target);
-          if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+          if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, host, card.def.finale, target);
+          if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
             p.finaleManiaUsedThisTurn = true;
             this.gainArmor(side, 2);
             this.drawCard(side, false);
@@ -2618,8 +2619,8 @@ export class HearthEngine {
       if (m.tribe === 'elemental') p.playedElementalThisTurn = true;
 
       if (card.def?.miniaturize) this.createMiniCopy(side, card);
-      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, m, card.def.finale, target);
-      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+      if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, m, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
         this.gainArmor(side, 2);
         this.drawCard(side, false);
@@ -2683,8 +2684,8 @@ export class HearthEngine {
       p.board.push(loc);
       this.emit({ type: 'summon', side, minion: loc });
       this.addHistory(`🏛️ 장소 배치: [${loc.name}] (내구도 ${loc.dur})`, side);
-      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
-      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+      if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
         this.gainArmor(side, 2);
         this.drawCard(side, false);
@@ -2714,8 +2715,8 @@ export class HearthEngine {
       this.emit({ type: 'weapon_equip', side, weapon: p.weapon });
       if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, p.weapon.critical, card.name, target);
       if (card.def?.miniaturize) this.createMiniCopy(side, card);
-      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
-      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+      if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
         this.gainArmor(side, 2);
         this.drawCard(side, false);
@@ -2741,8 +2742,8 @@ export class HearthEngine {
       if (!this.isSearchSim && side === 'player') this.matchStats.heroTransforms += 1;
       this.addHistory(`👑 영웅 각성 변신! [${card.name}] (+방어도 ${armGain})`, side);
       if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, false, card.name, target);
-      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
-      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+      if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
         this.gainArmor(side, 2);
         this.drawCard(side, false);
@@ -2849,8 +2850,8 @@ export class HearthEngine {
         }
       }
       if (card.def?.miniaturize) this.createMiniCopy(side, card);
-      if (card.def?.finale && p.mana === 0) this.resolveFinale(side, card, null, card.def.finale, target);
-      if (this.brawlRule === 'finale_mania' && p.mana === 0 && !p.finaleManiaUsedThisTurn) {
+      if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, null, card.def.finale, target);
+      if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
         p.finaleManiaUsedThisTurn = true;
         this.gainArmor(side, 2);
         this.drawCard(side, false);
@@ -3233,6 +3234,7 @@ export class HearthEngine {
         if (ef.armor) this.gainArmor(side, mul(ef.armor));
         break;
       }
+      case 'damage_enemies_aoe':
       case 'aoe_enemies': {
         const amt = mul(ef.amount + sp);
         for (const m of [...opp.board]) {
@@ -3398,10 +3400,10 @@ export class HearthEngine {
       case 'damage_and_combo_jade': {
         const amt = mul(ef.amount + sp);
         if (target) {
-          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl);
+          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         if (isCombo) this.summonJadeGolem(side);
@@ -3487,10 +3489,10 @@ export class HearthEngine {
         break;
       }
       case 'dragonfire': {
-        const amt = ef.amount + sp;
+        const amt = mul(ef.amount + sp);
         for (const s of ['player', 'enemy']) {
           for (const m of [...this.players[s].board]) {
-            if (m.tribe !== 'dragon') this.damageMinion(s, m, amt, side, false);
+            if (m.tribe !== 'dragon') this.damageMinion(s, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         break;
@@ -3514,21 +3516,21 @@ export class HearthEngine {
         break;
       }
       case 'mortal_coil': {
-        const amt = ef.amount + sp;
+        const amt = mul(ef.amount + sp);
         const m = opp.board.find(x => x.uid === target?.uid);
         if (m) {
-          this.damageMinion(opp.side, m, amt, side, false);
+          this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           if (m.hp <= 0) this.drawCard(side, false);
         }
         break;
       }
       case 'defile': {
-        const amt = ef.amount + sp;
+        const amt = mul(ef.amount + sp);
         for (let loop = 0; loop < 10; loop++) {
           let died = false;
           for (const s of ['player', 'enemy']) {
             for (const m of [...this.players[s].board]) {
-              this.damageMinion(s, m, amt, side, false);
+              this.damageMinion(s, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
               if (m.hp <= 0) died = true;
             }
           }
@@ -3541,9 +3543,9 @@ export class HearthEngine {
         const amt = mul(ef.amount + sp);
         const selfAmt = typeof ef.selfDmg === 'number' ? ef.selfDmg : amt;
         this.damageHero(side, selfAmt, side, selfAmt === amt ? critLbl : null);
-        this.damageHero(opp.side, amt, side, critLbl);
+        this.damageHero(opp.side, amt, side, critLbl, false, spBleed);
         for (const s of ['player', 'enemy']) {
-          for (const m of [...this.players[s].board]) this.damageMinion(s, m, amt, side, false, critLbl);
+          for (const m of [...this.players[s].board]) this.damageMinion(s, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
         break;
       }
@@ -3603,8 +3605,8 @@ export class HearthEngine {
         break;
       }
       case 'swipe': {
-        const mainAmt = mul(ef.main + sp);
-        const splashAmt = mul(ef.splash + sp);
+        const mainAmt = mul((ef.main ?? ef.mainDmg ?? 4) + sp);
+        const splashAmt = mul((ef.splash ?? ef.splashDmg ?? 1) + sp);
         if (target?.kind === 'hero') {
           this.damageHero(opp.side, mainAmt, side, critLbl, false, spBleed);
           for (const m of [...opp.board]) this.damageMinion(opp.side, m, splashAmt, side, false, critLbl, spBleed, false, spellOverkill, card);
@@ -3633,12 +3635,12 @@ export class HearthEngine {
         break;
       }
       case 'damage_and_jade': {
-        const amt = ef.amount + sp;
+        const amt = mul(ef.amount + sp);
         if (target) {
-          if (target.kind === 'hero') this.damageHero(target.side, amt, side);
+          if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = this.players[target.side].board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(target.side, m, amt, side, false);
+            if (m) this.damageMinion(target.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         this.summonJadeGolem(side);
@@ -3666,7 +3668,7 @@ export class HearthEngine {
           if (target.kind === 'hero') this.damageHero(target.side, amt, side, critLbl, false, spBleed);
           else {
             const m = opp.board.find(x => x.uid === target.uid);
-            if (m) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed);
+            if (m) this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
           }
         }
         break;
@@ -3769,14 +3771,14 @@ export class HearthEngine {
       case 'damage_all_minions': {
         const amt = mul(ef.amount + sp);
         for (const s of ['player', 'enemy']) {
-          for (const m of [...this.players[s].board]) this.damageMinion(s, m, amt, side, false, critLbl, spBleed);
+          for (const m of [...this.players[s].board]) this.damageMinion(s, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         }
         break;
       }
       case 'aoe_lifesteal': {
-        const amt = ef.amount + sp;
+        const amt = mul(ef.amount + sp);
         let healed = 0;
-        for (const m of [...opp.board]) healed += this.damageMinion(opp.side, m, amt, side, false);
+        for (const m of [...opp.board]) healed += this.damageMinion(opp.side, m, amt, side, false, critLbl, spBleed, false, spellOverkill, card);
         if (healed > 0) this.healHero(side, healed);
         break;
       }
@@ -3920,26 +3922,26 @@ export class HearthEngine {
       case 'dk_heart_strike': {
         const m = opp.board.find(x => x.uid === target?.uid);
         if (m) {
-          this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed);
+          this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed, false, spellOverkill, card);
           if (m.hp <= 0) this.gainCorpses(side, 1);
         }
         break;
       }
       case 'dk_plague_strike': {
         const m = opp.board.find(x => x.uid === target?.uid);
-        if (m) this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed);
+        if (m) this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed, false, spellOverkill, card);
         this.summonToken(side, 'tok_dk_risen_knight');
         break;
       }
       case 'corpse_aoe': {
         const boosted = this.spendCorpses(side, ef.corpseCost || 3);
         const amt = mul((boosted ? (ef.bonusAmount || 4) : (ef.amount || 2)) + sp);
-        for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, amt, side, false, critLbl, spBleed); }
+        for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, amt, side, false, critLbl, spBleed, false, spellOverkill, card); }
         break;
       }
       case 'dk_death_strike': {
         const m = opp.board.find(x => x.uid === target?.uid);
-        if (m) this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed);
+        if (m) this.damageMinion(opp.side, m, mul(ef.amount + sp), side, false, critLbl, spBleed, false, spellOverkill, card);
         this.healHero(side, mul(ef.heal || 4));
         break;
       }
@@ -4425,8 +4427,17 @@ export class HearthEngine {
         break;
       }
       case 'equip_weapon':
-        p.weapon = { id: minion?.id, name: bc.name || '강철 검', atk: bc.atk || 2, dur: bc.dur || 2, art: './assets/art/card_axe.jpg', onAttackHeal: 0 };
-        if (!p.heroFrozen && p.heroAttacksLeft === 0) p.heroAttacksLeft = 1;
+        p.weapon = {
+          id: minion?.id || 'bc_weapon',
+          name: bc.name || '강철 검',
+          atk: bc.atk || 2,
+          dur: bc.dur || 2,
+          art: bc.art || minion?.art || './assets/art/card_axe.jpg',
+          onAttackHeal: bc.onAttackHeal || 0,
+          critical: !!bc.critical,
+          bleed: bc.bleed || 0
+        };
+        if (!p.heroFrozen && !p.heroAttackedThisTurn && p.heroAttacksLeft === 0) p.heroAttacksLeft = 1;
         this.emit({ type: 'weapon_equip', side, weapon: p.weapon });
         break;
       case 'gain_mana_temp':
@@ -4563,15 +4574,6 @@ export class HearthEngine {
       case 'dh_hero_awake':
         for (const em of [...opp.board]) { if (!em.isLocation) this.damageMinion(opp.side, em, 4, side, false); }
         this.summonToken(side, 'tok_fel_demon');
-        break;
-      case 'equip_weapon':
-        p.weapon = {
-          id: minion?.id || 'forged_w', name: bc.name || '제련 검', atk: bc.atk || 2, dur: bc.dur || 2,
-          art: minion?.art || './assets/art/card_excalibur.jpg', onAttackHeal: 0,
-          critical: !!bc.critical, bleed: bc.bleed || 0
-        };
-        if (!p.heroFrozen && !p.heroAttackedThisTurn && p.heroAttacksLeft === 0) p.heroAttacksLeft = 1;
-        this.emit({ type: 'weapon_equip', side, weapon: p.weapon });
         break;
       case 'armor_and_aoe':
         this.gainArmor(side, mul(bc.armor || 10));

@@ -721,7 +721,10 @@ export class BoardUI {
             ${en.starship?.pieces?.length > 0 ? (() => {
               const enShipCost = e.getStarshipLaunchCost ? e.getStarshipLaunchCost(oppViewSide) : 5;
               const enPieces = en.starship.pieces.map(p => p.name || p).join(', ');
-              return `<div class="hs-starship-dock enemy" title="상대 건조 중인 우주선 (${en.starship.pieces.length}부품: ${enPieces}) · 발사 비용 ${enShipCost}코"><span class="ssd-icon">🚀</span><span class="ssd-stat">${en.starship.atk}/${en.starship.hp}</span><small class="ssd-pieces">${en.starship.pieces.length}부품</small></div>`;
+              const enKws = (en.starship.keywords || []).length ? ` · 키워드: ${en.starship.keywords.map(k => GLOSSARY_BY_ID[k]?.name || k).join(', ')}` : '';
+              const enBonuses = (en.starship.launchEffects || []).map(b => this.formatStarshipBonus(b)).filter(Boolean);
+              const enBonusTxt = enBonuses.length ? ` · 발사 효과: ${enBonuses.join(', ')}` : '';
+              return `<div class="hs-starship-dock enemy" title="상대 건조 중인 우주선 (${en.starship.pieces.length}부품: ${enPieces}${enKws}${enBonusTxt}) · 발사 비용 ${enShipCost}코"><span class="ssd-icon">🚀</span><span class="ssd-stat">${en.starship.atk}/${en.starship.hp}</span><small class="ssd-pieces">${en.starship.pieces.length}부품</small></div>`;
             })() : ''}
           </div>
         </div>
@@ -833,9 +836,11 @@ export class BoardUI {
               const shipCost = e.getStarshipLaunchCost ? e.getStarshipLaunchCost(viewSide) : 5;
               const canLaunch = isPlayerTurn && !!(e.canLaunchStarship?.(viewSide));
               const piecesTip = pl.starship.pieces.map(p => p.name || p).join(', ');
-              const kwsTxt = (pl.starship.keywords || []).length ? ` · 키워드: ${pl.starship.keywords.join(', ')}` : '';
+              const kwsTxt = (pl.starship.keywords || []).length ? ` · 키워드: ${pl.starship.keywords.map(k => GLOSSARY_BY_ID[k]?.name || k).join(', ')}` : '';
+              const bonuses = (pl.starship.launchEffects || []).map(b => this.formatStarshipBonus(b)).filter(Boolean);
+              const bonusTxt = bonuses.length ? ` · 발사 효과: ${bonuses.join(', ')}` : '';
               return `
-                <button type="button" class="hs-starship-dock player ${canLaunch ? 'ready' : ''}" id="btn-launch-starship" ${!canLaunch ? 'disabled' : ''} title="🚀 건조 중인 성계 우주선 (${pl.starship.pieces.length}부품: ${piecesTip}${kwsTxt}) — ${canLaunch ? `클릭하여 ${shipCost}마나로 우주선 발사!` : `발사 비용 ${shipCost}마나 (전장 빈칸 필요)`}">
+                <button type="button" class="hs-starship-dock player ${canLaunch ? 'ready' : ''}" id="btn-launch-starship" ${!canLaunch ? 'disabled' : ''} title="🚀 건조 중인 성계 우주선 (${pl.starship.pieces.length}부품: ${piecesTip}${kwsTxt}${bonusTxt}) — ${canLaunch ? `클릭하여 ${shipCost}마나로 우주선 발사!` : `발사 비용 ${shipCost}마나 (전장 빈칸 필요)`}">
                   <span class="ssd-cost">${shipCost}</span>
                   <span class="ssd-icon">🚀</span>
                   <span class="ssd-stat">${pl.starship.atk}/${pl.starship.hp}</span>
@@ -2418,9 +2423,9 @@ export class BoardUI {
       const mNotes = [];
       if (m.isLocation) {
         const cdTxt = m.cooldown >= 2
-          ? '2턴 후(격턴) 재사용 가능'
+          ? '방금 사용 — 다음 내 턴(1턴) 휴식 후 격턴 재사용'
           : m.cooldown === 1
-            ? '다음 턴 재사용 가능'
+            ? '휴식 중 — 다음 내 턴에 즉시 재사용 가능!'
             : '지금 클릭해서 발동 가능!';
         mNotes.push(`🏛️ 장소: 남은 내구도 ${m.dur}/${m.maxDur} (${cdTxt})`);
         const locWarn = this.getLocationSummonWarning(m, this.engine.players[side]?.board?.length || 0);
@@ -2780,21 +2785,43 @@ export class BoardUI {
       blocks.push(`<div class="hhi-sub-block"><b>✨ 주입(${def.infuse.need}) 완료 후</b><div>${String(def.infuse.desc).replace(/\$(\d+)/g, '$1')}</div></div>`);
     }
     // 5. Starship launch bonus breakdown
-    if (def.starshipBonus && typeof def.starshipBonus === 'object') {
-      const b = def.starshipBonus;
-      const tags = [];
-      if (b.armor) tags.push(`방어도 +${b.armor}`);
-      if (b.aoe) tags.push(`적 하수인 전체 피해 ${b.aoe}`);
-      if (b.dmgHero) tags.push(`적 영웅 피해 ${b.dmgHero}`);
-      if (b.draw) tags.push(`드로우 ${b.draw}장`);
-      if (b.heal) tags.push(`영웅 회복 ${b.heal}`);
-      if (b.atkBuff || b.hpBuff) tags.push(`발사 스탯 +${b.atkBuff || 0}/+${b.hpBuff || 0}`);
-      if (Array.isArray(b.keywords) && b.keywords.length) tags.push(b.keywords.map(k => GLOSSARY_BY_ID[k]?.name || k).join('·'));
-      if (tags.length > 0) {
-        blocks.push(`<div class="hhi-sub-block"><b>🚀 우주선 발사 보너스</b><div>${tags.join(' · ')}</div></div>`);
+    const sb = def.starshipBonus || def.effect?.starshipBonus || def.battlecry?.starshipBonus;
+    if (sb && typeof sb === 'object') {
+      const txt = this.formatStarshipBonus(sb);
+      if (txt) {
+        blocks.push(`<div class="hhi-sub-block"><b>🚀 우주선 발사 보너스</b><div>${txt}</div></div>`);
       }
     }
     return blocks.join('');
+  }
+
+  formatStarshipBonus(b) {
+    if (!b || typeof b !== 'object') return '';
+    switch (b.type) {
+      case 'aoe_enemies': return `적 하수인 전체 피해 ${b.amount || 2}`;
+      case 'dmg_enemy_hero': return `적 영웅 피해 ${b.amount || 3}`;
+      case 'draw': return `카드 ${b.amount || 1}장 드로우`;
+      case 'gain_armor': return `방어도 +${b.amount || 4}`;
+      case 'heal_hero': return `영웅 생명력 ${b.amount || 4} 회복`;
+      case 'buff_all_allies': return `모든 아군 하수인 +${b.atk || 1}/+${b.hp || 1}`;
+      case 'buff_self': return `우주선 +${b.atk || 0}/+${b.hp || 0}`;
+      case 'summon': {
+        const tok = CARDS[b.tokenId];
+        return tok ? `[${tok.name}](${tok.atk}/${tok.hp}) 소환` : '토큰 소환';
+      }
+      case 'gain_corpses': return `시체 +${b.amount || 2}`;
+      default: {
+        const tags = [];
+        if (b.armor) tags.push(`방어도 +${b.armor}`);
+        if (b.aoe) tags.push(`적 하수인 전체 피해 ${b.aoe}`);
+        if (b.dmgHero) tags.push(`적 영웅 피해 ${b.dmgHero}`);
+        if (b.draw) tags.push(`드로우 ${b.draw}장`);
+        if (b.heal) tags.push(`영웅 회복 ${b.heal}`);
+        if (b.atkBuff || b.hpBuff) tags.push(`발사 스탯 +${b.atkBuff || 0}/+${b.hpBuff || 0}`);
+        if (Array.isArray(b.keywords) && b.keywords.length) tags.push(b.keywords.map(k => GLOSSARY_BY_ID[k]?.name || k).join('·'));
+        return tags.join(' · ');
+      }
+    }
   }
 
   showHoverInspector(anchorEl, card, kwKeys = [], extraNote = '', descHTML = null, isHandAnchor = false, extraHTML = '') {
