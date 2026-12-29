@@ -609,7 +609,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v13.4.0 PURE HONEST ELO · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 1025~2700</span>
+            <span class="th-kicker">v13.5.0 REAL HS-POOL FREE-PACK ELO · 11 CLASSES · ${colProg.totalAll} CARDS · 13 MODES · AI 2.0 · ELO 120~1640</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -630,7 +630,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.4.0 순수 정직 ELO & 밸런스 패치 노트">⚖️ 패치노트 v13.4</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v13.5.0 실제 하스스톤 유저풀 기준 순수 ELO 패치 노트">⚖️ 패치노트 v13.5</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -692,12 +692,12 @@ export class TavernHubUI {
 
           <!-- Right: Choose Opponent & Start Duel -->
           <div class="lobby-panel">
-            <h3>2. 대전 상대 선택 <small class="elo-sub-hint">· 1025~2700 순수 실측 ELO (BT-MLE)${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
+            <h3>2. 대전 상대 선택 <small class="elo-sub-hint">· 120~1640 실유저풀 기준 순수 ELO (무료팩 반영)${isPlacement ? ` · ⚡배치고사 ${totalGames}/${PLACEMENT_GAMES}` : ''}</small></h3>
             <div class="opp-list">
               <button class="opp-row ranked ${this.selectedOpponent === 'ranked_auto' ? 'active' : ''}" data-opp="ranked_auto" data-diff="ranked">
                 <div class="or-ranked-emblem">${tier.icon}</div>
                 <div class="or-meta">
-                  <b>⚔ ELO 랭크 자동 매칭 (1025 ~ 2700 순수 ELO)</b>
+                  <b>⚔ ELO 랭크 자동 매칭 (무료팩 실유저풀 1200 기준)</b>
                   <small>현재 내 ELO에 가장 가까운 실측 AI 풀(${nearestPool.elo} ELO) 자동 배정!</small>
                 </div>
                 <div class="or-elo-col">
@@ -749,7 +749,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v13.4.0 순수 정직 ELO & 몬테카를로 밸런스 패치 노트</h2>
+                <h2>⚖️ v13.5.0 실유저풀 무료팩 기준 순수 ELO & 밸런스 패치 노트</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -1989,7 +1989,7 @@ export class TavernHubUI {
       <div class="tavern-lobby ${customBg ? 'has-custom-bg' : ''}" ${bgStyle}>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">PURE ARPAD ELO · CHAINED BRADLEY-TERRY 1025 ~ 2700 (10 TIERS)</span>
+            <span class="th-kicker">PURE ARPAD ELO · FREE-PACK HS USER POOL MEAN = 1200 (AI 120 ~ 1640)</span>
             <h1>${tier.icon} 내 ELO 랭크 & 전적</h1>
           </div>
           <div class="th-right">

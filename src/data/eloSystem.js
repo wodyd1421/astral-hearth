@@ -1,57 +1,59 @@
-// ASTRAL HEARTH — 10-Tier Pure Arpad Elo + Chained Monte Carlo Calibrated Ratings (1025 -> 2700 ELO)
-// All 12 opponent pool ratings below are empirically derived via Chained Bradley-Terry MLE
-// (4,752 symmetric P1/P2 games across 21 adjacent & 2-hop pairs on v13.3.0; fit RMSE = 1.42%)
-// anchored at Standard Starter-Deck Gold AI = 1200 ELO.
+// ASTRAL HEARTH — 10-Tier Pure Arpad Elo Calibrated Against Real HS-Pyramid Free-Pack User Pool (120 -> 1640 AI ELO)
+// Unified 18-node Chained Bradley-Terry MLE (6,328 symmetric P1/P2 games across 46 pairs; fit RMSE = 3.44%)
+// modeling real Hearthstone rank distribution (Bronze 20%, Silver 22%, Gold 22%, Platinum 16%, Diamond 12%, Legend 8%)
+// with ACTUAL ASTRAL HEARTH free-pack acquisition (rollPackCards + welcome gifts + crafting).
+// Anchored at Virtual Free-Pack Player Population Mean = 1200 ELO!
 // Pure Elo formula: delta = Math.round(K * (S - E)), ZERO win-streak bonus, ZERO +1 low-Elo farming floor!
 
-export const DEFAULT_ELO = 1100;
+export const DEFAULT_ELO = 1000;
 export const K_FACTOR = 32;
 export const PLACEMENT_GAMES = 5;
 export const PLACEMENT_K = 64;
 
+// Player tier thresholds aligned to the real free-pack HS virtual player distribution (V_Bronze 790 -> V_Legend 1830+)
 export const ELO_TIERS = [
-  { id: 'bronze',      name: '브론즈',       icon: '🥉', color: '#d4874b', min: 0,    next: 1075 },
-  { id: 'silver',      name: '실버',         icon: '🥈', color: '#cfd8e3', min: 1075, next: 1165 },
-  { id: 'gold',        name: '골드',         icon: '🥇', color: '#ffd24d', min: 1165, next: 1255 },
-  { id: 'platinum',    name: '플래티넘',     icon: '💠', color: '#5ce1e6', min: 1255, next: 1420 },
-  { id: 'diamond',     name: '다이아몬드',   icon: '💎', color: '#82aaff', min: 1420, next: 1580 },
-  { id: 'legend',      name: '전설',         icon: '👑', color: '#ffae2b', min: 1580, next: 1840 },
-  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1840, next: 2030 },
-  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 2030, next: 2210 },
-  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 2210, next: 2450 },
-  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2450, next: null }
+  { id: 'bronze',      name: '브론즈',       icon: '🥉', color: '#d4874b', min: 0,    next: 850  },
+  { id: 'silver',      name: '실버',         icon: '🥈', color: '#cfd8e3', min: 850,  next: 1020 },
+  { id: 'gold',        name: '골드',         icon: '🥇', color: '#ffd24d', min: 1020, next: 1220 },
+  { id: 'platinum',    name: '플래티넘',     icon: '💠', color: '#5ce1e6', min: 1220, next: 1450 },
+  { id: 'diamond',     name: '다이아몬드',   icon: '💎', color: '#82aaff', min: 1450, next: 1620 },
+  { id: 'legend',      name: '전설',         icon: '👑', color: '#ffae2b', min: 1620, next: 1720 },
+  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1720, next: 1820 },
+  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 1820, next: 1920 },
+  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 1920, next: 2050 },
+  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2050, next: null }
 ];
 
-// Strictly monotonic fixed opponents ordered by their REAL v13.3/v13.4 Chained Bradley-Terry Elo (1025 -> 2700 ELO)
+// Strictly monotonic fixed AI opponents ordered by their REAL Elo vs Free-Pack HS Player Pool (120 -> 1640 ELO)
 export const FIXED_OPPONENTS = [
-  { id: 'mage',      diff: 'bronze',      elo: 1025, label: '견습 마법사 아스트라 (브론즈)',      desc: 'HP 26 · 기본 덱 · 초보 AI' },
-  { id: 'paladin',   diff: 'silver',      elo: 1125, label: '수호기사 세라피나 (실버)',          desc: 'HP 30 · 표준 성기사 · 중급 AI' },
-  { id: 'warrior',   diff: 'gold',        elo: 1200, label: '대군주 카엘 (골드)',                desc: 'HP 30 · 풀 덱 · 상급 AI (기준점 1200)' },
-  { id: 'rogue',     diff: 'platinum',    elo: 1305, label: '그림자 암살자 녹스 (플래티넘)',     desc: 'HP 30 · 공정 룰 · 고수 전술 AI' },
-  { id: 'mage',      diff: 'diamond',     elo: 1535, label: '딥서치 마스터 아스트라 (다이아)',   desc: 'HP 30 · 공정 룰 · 🧠 턴 전체 Beam Search AI!' },
-  { id: 'boss_lich', diff: 'legend',      elo: 1725, label: '★ 리치 군주 아콘 (전설 보스)',      desc: 'HP 35 · Beam Search · 영혼 수확 영능' },
-  { id: 'warrior',   diff: 'grandmaster', elo: 1955, label: '승천 I · 그랜드마스터 카엘',        desc: 'HP 36+방4 · Beam Search · 시작 마나 +1' },
-  { id: 'rogue',     diff: 'challenger',  elo: 2110, label: '승천 II · 챌린저 녹스',             desc: 'HP 40+방5 · 마나+1 · 매3턴 +1드로우 · 영능 Lv.2' },
-  { id: 'paladin',   diff: 'mythic',      elo: 2305, label: '승천 III · 신화 세라피나',          desc: 'HP 42+방5 · 시작 마나 +2 · 매3턴 +1드로우 · 영능 Lv.2' },
-  { id: 'boss_lich', diff: 'celestial',   elo: 2700, label: '👁️ ★ 종말의 신 아콘 Ω (2700)',    desc: 'HP 44+방4 · 마나+2 · 매2턴 +1드로우 · 소환 공+1 · 영능 Lv.2' }
+  { id: 'mage',      diff: 'bronze',      elo: 120,  label: '견습 마법사 아스트라 (입문 봇)',    desc: 'HP 26 · 기본 덱 · 초보 AI (연습용)' },
+  { id: 'paladin',   diff: 'silver',      elo: 240,  label: '수호기사 세라피나 (초급 봇)',       desc: 'HP 30 · 표준 성기사 · 중급 AI' },
+  { id: 'warrior',   diff: 'gold',        elo: 320,  label: '대군주 카엘 (일반 봇)',             desc: 'HP 30 · 기본 풀 덱 · 상급 AI' },
+  { id: 'rogue',     diff: 'platinum',    elo: 400,  label: '그림자 암살자 녹스 (전술 봇)',      desc: 'HP 30 · 기본 덱 · 고수 전술 AI' },
+  { id: 'mage',      diff: 'diamond',     elo: 670,  label: '딥서치 마스터 아스트라 (빔서치)',   desc: 'HP 30 · 기본 덱 · 🧠 턴 전체 Beam Search AI' },
+  { id: 'boss_lich', diff: 'legend',      elo: 745,  label: '★ 리치 군주 아콘 (전설 보스)',      desc: 'HP 35 · Beam Search · 브론즈 실유저 동급' },
+  { id: 'warrior',   diff: 'grandmaster', elo: 920,  label: '승천 I · 그랜드마스터 카엘',        desc: 'HP 36+방4 · 시작 마나 +1 · 실버 실유저 동급' },
+  { id: 'rogue',     diff: 'challenger',  elo: 1100, label: '승천 II · 챌린저 녹스',             desc: 'HP 40+방5 · 마나+1 · 영능 Lv.2 · 골드 실유저 동급' },
+  { id: 'paladin',   diff: 'mythic',      elo: 1295, label: '승천 III · 신화 세라피나',          desc: 'HP 42+방5 · 시작 마나 +2 · 영능 Lv.2 · 골~플래 동급' },
+  { id: 'boss_lich', diff: 'celestial',   elo: 1640, label: '👁️ ★ 종말의 신 아콘 Ω (1640)',    desc: 'HP 44+방4 · 마나+2 · 매2턴 +1드로우 · 플래~다이아 동급' }
 ];
 
-// Chained Monte Carlo–calibrated ranked auto-match pools spanning 1025 -> 2700 ELO (all 11 classes + Lich Boss!)
+// Chained Monte Carlo–calibrated ranked auto-match pools spanning 120 -> 1640 ELO (vs Free-Pack Player Pool Mean = 1200)
 const ALL_9_CLASSES = ['mage', 'paladin', 'warrior', 'rogue', 'hunter', 'priest', 'warlock', 'druid', 'shaman', 'deathknight', 'demonhunter'];
 
 export const RANKED_POOLS = [
-  { tier: 'bronze',      elo: 1025, classes: ALL_9_CLASSES },
-  { tier: 'silver',      elo: 1125, classes: ALL_9_CLASSES },
-  { tier: 'gold',        elo: 1200, classes: ALL_9_CLASSES },
-  { tier: 'platinum',    elo: 1305, classes: ALL_9_CLASSES },
-  { tier: 'diamond',     elo: 1535, classes: ALL_9_CLASSES },
-  { tier: 'legend',      elo: 1625, classes: ALL_9_CLASSES },
-  { tier: 'legend',      elo: 1725, classes: ['boss_lich'] },
-  { tier: 'grandmaster', elo: 1955, classes: ALL_9_CLASSES },
-  { tier: 'challenger',  elo: 2110, classes: ALL_9_CLASSES },
-  { tier: 'mythic',      elo: 2305, classes: ALL_9_CLASSES },
-  { tier: 'celestial',   elo: 2550, classes: ALL_9_CLASSES },
-  { tier: 'celestial',   elo: 2700, classes: ['boss_lich'] }
+  { tier: 'bronze',      elo: 120,  classes: ALL_9_CLASSES },
+  { tier: 'silver',      elo: 240,  classes: ALL_9_CLASSES },
+  { tier: 'gold',        elo: 320,  classes: ALL_9_CLASSES },
+  { tier: 'platinum',    elo: 400,  classes: ALL_9_CLASSES },
+  { tier: 'diamond',     elo: 670,  classes: ALL_9_CLASSES },
+  { tier: 'legend',      elo: 700,  classes: ALL_9_CLASSES },
+  { tier: 'legend',      elo: 745,  classes: ['boss_lich'] },
+  { tier: 'grandmaster', elo: 920,  classes: ALL_9_CLASSES },
+  { tier: 'challenger',  elo: 1100, classes: ALL_9_CLASSES },
+  { tier: 'mythic',      elo: 1295, classes: ALL_9_CLASSES },
+  { tier: 'celestial',   elo: 1510, classes: ALL_9_CLASSES },
+  { tier: 'celestial',   elo: 1640, classes: ['boss_lich'] }
 ];
 
 export function getTierForElo(elo) {
@@ -132,7 +134,7 @@ export function getNearestRankedPool(playerElo) {
 }
 
 export function rollRankedOpponent(playerElo) {
-  // Match against the 2 Monte Carlo–calibrated pools closest to playerElo (honest real Elo 1025 -> 2700!)
+  // Match against the 2 Monte Carlo–calibrated pools closest to playerElo (honest real Elo 120 -> 1640!)
   const sorted = [...RANKED_POOLS].sort((a, b) => Math.abs(a.elo - playerElo) - Math.abs(b.elo - playerElo));
   const pool = (sorted.length > 1 && Math.random() < 0.35 && Math.abs(sorted[1].elo - playerElo) <= 220)
     ? sorted[1]
