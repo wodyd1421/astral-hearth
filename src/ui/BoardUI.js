@@ -122,6 +122,8 @@ export class BoardUI {
     this._longPressTimer = null;
     this._longPressStart = null;
     this._longPressTriggered = false;
+    this._prePos = new Map();
+    this._lockPrePos = false;
 
     this.bindGlobalPointer();
   }
@@ -345,6 +347,8 @@ export class BoardUI {
     this.dragState = null;
     this.local2PHandoff = false;
     this.showPuzzleHint = false;
+    this._prePos = new Map();
+    this._lockPrePos = false;
     this.hideHoverInspector();
     if (opts?.matchMode === 'puzzle' && opts.puzzleConfig) {
       this.engine.startPuzzle(opts.puzzleConfig);
@@ -378,7 +382,34 @@ export class BoardUI {
     return 'player';
   }
 
+  captureBoardPositions() {
+    if (!this.root) return;
+    if (!this._prePos) this._prePos = new Map();
+    const saveRect = (key, el) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        this._prePos.set(key, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+    };
+    this.root.querySelectorAll('.hs-minion[data-minion-uid]').forEach(el => {
+      saveRect(`minion:${el.dataset.minionUid}`, el);
+    });
+    this.root.querySelectorAll('.hs-card[data-card-uid]').forEach(el => {
+      saveRect(`hand:${el.dataset.cardUid}`, el);
+    });
+    this.root.querySelectorAll('.hs-hero-portrait[data-hero-side]').forEach(el => {
+      saveRect(`hero:${el.dataset.heroSide}`, el);
+    });
+    this.root.querySelectorAll('.hs-hero-power[data-hp-side]').forEach(el => {
+      saveRect(`hp:${el.dataset.hpSide}`, el);
+    });
+    saveRect('board:player', this.root.querySelector('#hs-board-player'));
+    saveRect('board:enemy', this.root.querySelector('#hs-board-enemy'));
+  }
+
   render() {
+    if (!this._lockPrePos) this.captureBoardPositions();
     const e = this.engine;
     const viewSide = this.getActiveViewSide();
     const oppViewSide = e.otherSide(viewSide);
@@ -1710,6 +1741,8 @@ export class BoardUI {
 
   playVisualEvents(evs) {
     if (!evs || !evs.length) return;
+    this._lockPrePos = true;
+    try {
     const hasVoidStrike = evs.some(ev => ev.type === 'void_entity_strike');
     const hasHemoKill = evs.some(ev => ev.type === 'hemorrhage' && ev.executed);
     const hasCinematicFinish = hasVoidStrike || hasHemoKill;
@@ -1760,22 +1793,31 @@ export class BoardUI {
     }
 
     const table = this.root.querySelector('#hs-tabletop');
+    const beamedTargets = new Set();
+    let lastPlayedCard = null;
+    let lastHitPos = null;
+    let extraBeams = 0;
+
     for (const ev of evs) {
       if (ev.type === 'play_card' && ev.card) {
+        lastPlayedCard = { side: ev.side, card: ev.card };
         this.showPlayedCardSplash(ev.side, ev.card);
         if (ev.card.rarity === 'mythic' || ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
           this.showCinematicCutin(ev.card, ev.card.rarity === 'mythic' ? '❖ MYTHIC AWAKENS ❖' : ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
         }
-        if (ev.card.type === 'spell' && ev.target) {
+        if ((ev.card.type === 'spell' || ev.card.type === 'minion') && ev.target) {
           this.playSpellProjectile(ev.side, ev.card, ev.target);
-          const tp = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid);
+          beamedTargets.add(`${ev.target.kind}:${ev.target.side}:${ev.target.uid || ''}`);
+          const tp = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid, true);
+          lastHitPos = tp;
           this.vfx.burst('fireball', tp.x, tp.y, 24);
         }
       } else if (ev.type === 'hero_power' && ev.hp) {
         this.showHeroPowerVisual(ev.side, ev.hp, ev.target);
+        if (ev.target) beamedTargets.add(`${ev.target.kind}:${ev.target.side}:${ev.target.uid || ''}`);
       } else if (ev.type === 'titan_ability') {
         this.audio.play('titan_ability');
-        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid, true);
         this.vfx.beam('titan_beam', pos.x, pos.y);
         this.vfx.shake(table, true);
       } else if (ev.type === 'magnetic_fuse') {
@@ -1832,14 +1874,41 @@ export class BoardUI {
       } else if (ev.type === 'overkill') {
         this.audio.play('overkill_boom');
         const oppSide = ev.side === 'player' ? 'enemy' : 'player';
-        const pos = this.findTargetCenter('hero', oppSide);
-        this.vfx.burst('overkill', pos.x, pos.y + 42, 34);
+        const pos = lastHitPos || this.findTargetCenter('hero', oppSide);
+        this.vfx.burst('overkill', pos.x, pos.y, 34);
         this.vfx.shake(table, false);
-        this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.48, `💥⚔️ 압살! [${ev.sourceName || ''}] (+${ev.excess || 1} 초과)`, 'crit-banner');
+        this.spawnFloatAt(pos.x, pos.y - 28, `💥⚔️ 압살! [${ev.sourceName || ''}] (+${ev.excess || 1} 초과)`, 'crit-banner');
       } else if (ev.type === 'attack' && ev.target) {
         this.playAttackClash(ev.attackerSide, ev.attackerRef, ev.target);
+        beamedTargets.add(`${ev.target.kind}:${ev.target.side}:${ev.target.uid || ''}`);
+        lastHitPos = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid, true);
       } else if (ev.type === 'damage') {
-        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
+        lastHitPos = pos;
+        const tKey = `${ev.targetKind}:${ev.side}:${ev.uid || ''}`;
+        if (ev.targetKind === 'minion' && ev.uid) {
+          this.pulseMinionClass(ev.uid, 'card-hit-flash', 340);
+        }
+        // Fire direct card-targeted beam for AoE / Battlecry / EoT / Random damage events not already beamed!
+        if (!beamedTargets.has(tKey) && ev.label !== '🩸 출혈' && extraBeams < 8) {
+          const srcSide = (lastPlayedCard && lastPlayedCard.side !== ev.side)
+            ? lastPlayedCard.side
+            : this.engine.otherSide(ev.side);
+          let srcPos = null;
+          if (lastPlayedCard && lastPlayedCard.side === srcSide) {
+            if (lastPlayedCard.card.type === 'minion') {
+              srcPos = this.findTargetCenter('minion', srcSide, lastPlayedCard.card.uid, false);
+            } else if (this._prePos?.has(`hand:${lastPlayedCard.card.uid}`)) {
+              srcPos = this._prePos.get(`hand:${lastPlayedCard.card.uid}`);
+            }
+          }
+          if (!srcPos) srcPos = this.findTargetCenter('hero', srcSide);
+          const isVoid = ev.label === '공허 흡수' || ev.label === '공허 관통';
+          const col = isVoid ? '#b84dff' : ev.crit ? '#ff4055' : '#ff7b3b';
+          const core = isVoid ? '#f5ddff' : '#fff4d6';
+          this.spawnProjectileLine(srcPos, pos, col, core, 420, false, extraBeams * 35);
+          extraBeams++;
+        }
         const fullBlocked = ev.targetKind === 'hero' && (ev.absorbed || 0) > 0 && (ev.hpDmg || 0) === 0;
         const partialBlocked = ev.targetKind === 'hero' && (ev.absorbed || 0) > 0 && (ev.hpDmg || 0) > 0;
         const cls = fullBlocked ? 'armor'
@@ -1857,7 +1926,7 @@ export class BoardUI {
           this.vfx.shake(table, ev.amount >= 6 || ev.crit);
         }
       } else if (ev.type === 'bleed_apply') {
-        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
         this.spawnFloatAt(pos.x, pos.y - 22, `🩸 출혈 -${ev.bleedDmg}/T`, 'bleed-apply');
         this.vfx.burst('hemorrhage', pos.x, pos.y, 16);
       } else if (ev.type === 'crit_cast') {
@@ -1871,7 +1940,7 @@ export class BoardUI {
         }
       } else if (ev.type === 'hemorrhage') {
         this.showHemorrhageEffect(ev);
-        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
         this.vfx.burst('hemorrhage', pos.x, pos.y, 44);
         if (ev.side === 'enemy') {
           const clsId = this.engine.players.enemy?.classId;
@@ -1885,7 +1954,7 @@ export class BoardUI {
         this.vfx.burst('void', window.innerWidth / 2, window.innerHeight * 0.48, 48);
       } else if (ev.type === 'heal') {
         this.audio.play('heal');
-        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
+        const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
         this.spawnFloatAt(pos.x, pos.y, ev.reducedByBleed ? `+${ev.amount} (🩸치유½)` : `+${ev.amount}`, 'heal');
         this.vfx.burst('heal', pos.x, pos.y, 16);
       } else if (ev.type === 'armor') {
@@ -1895,7 +1964,7 @@ export class BoardUI {
         this.vfx.burst('shield_pop', pos.x, pos.y, 14);
       } else if (ev.type === 'shield_pop') {
         this.audio.play('shield_pop');
-        const pos = this.findTargetCenter('minion', ev.side, ev.uid);
+        const pos = this.findTargetCenter('minion', ev.side, ev.uid, true);
         this.spawnFloatAt(pos.x, pos.y, '보호막 파괴!', 'shield');
         this.vfx.burst('shield_pop', pos.x, pos.y, 24);
       } else if (ev.type === 'buff') {
@@ -1910,6 +1979,9 @@ export class BoardUI {
       } else if (ev.type === 'banner') {
         this.showTurnBanner(ev.text, ev.subtext);
       }
+    }
+    } finally {
+      this._lockPrePos = false;
     }
   }
 
@@ -1946,14 +2018,7 @@ export class BoardUI {
     const cx = bfRect ? bfRect.left + bfRect.width / 2 : window.innerWidth / 2;
     const cy = bfRect ? bfRect.top + bfRect.height / 2 : window.innerHeight * 0.48;
 
-    let tgtPos = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid);
-    if (ev.target.kind === 'minion' && !this.root.querySelector(`.hs-minion[data-minion-uid="${ev.target.uid}"]`)) {
-      const row = this.root.querySelector(`#hs-board-${ev.target.side}`);
-      if (row) {
-        const rr = row.getBoundingClientRect();
-        tgtPos = { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
-      }
-    }
+    const tgtPos = this.findTargetCenter(ev.target.kind, ev.target.side, ev.target.uid, true);
 
     const artSrc = customArt.resolveCardArt('tok_void_entity', './assets/art/void_entity.jpg');
     const stage = document.createElement('div');
@@ -1995,14 +2060,7 @@ export class BoardUI {
       table.classList.add('shake');
     }
 
-    let pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid);
-    if (ev.targetKind === 'minion' && !this.root.querySelector(`.hs-minion[data-minion-uid="${ev.uid}"]`)) {
-      const row = this.root.querySelector(`#hs-board-${ev.side}`);
-      if (row) {
-        const rr = row.getBoundingClientRect();
-        pos = { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
-      }
-    }
+    const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
 
     const stage = document.createElement('div');
     stage.className = `hs-hemo-stage ${ev.executed ? 'is-exec' : ''}`;
@@ -2032,15 +2090,47 @@ export class BoardUI {
     setTimeout(() => stage.remove(), hold + 420);
   }
 
-  findTargetCenter(kind, side, uid) {
-    let el = null;
-    if (kind === 'hero') el = this.root.querySelector(`.hs-hero-portrait[data-hero-side="${side}"]`);
-    else if (uid) el = this.root.querySelector(`.hs-minion[data-minion-uid="${uid}"]`);
-    if (el) {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  pulseMinionClass(uid, cls, durationMs = 340) {
+    if (!uid || !this.root) return;
+    const el = this.root.querySelector(`.hs-minion[data-minion-uid="${uid}"]`);
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), durationMs);
+  }
+
+  findTargetCenter(kind, side, uid, preferPre = false) {
+    if (kind === 'minion' && uid) {
+      if (preferPre && this._prePos?.has(`minion:${uid}`)) {
+        return this._prePos.get(`minion:${uid}`);
+      }
+      const el = this.root.querySelector(`.hs-minion[data-minion-uid="${uid}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      if (this._prePos?.has(`minion:${uid}`)) {
+        return this._prePos.get(`minion:${uid}`);
+      }
+      // Fallback for minion: battlefield row center, NEVER the hero portrait!
+      const row = this.root.querySelector(`#hs-board-${side}`);
+      if (row) {
+        const rr = row.getBoundingClientRect();
+        if (rr.width > 0 && rr.height > 0) return { x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 };
+      }
+      if (this._prePos?.has(`board:${side}`)) return this._prePos.get(`board:${side}`);
+      return { x: window.innerWidth / 2, y: side === 'enemy' ? window.innerHeight * 0.37 : window.innerHeight * 0.57 };
     }
-    return { x: window.innerWidth / 2, y: side === 'enemy' ? window.innerHeight * 0.25 : window.innerHeight * 0.72 };
+    if (kind === 'hero') {
+      const el = this.root.querySelector(`.hs-hero-portrait[data-hero-side="${side}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      if (this._prePos?.has(`hero:${side}`)) return this._prePos.get(`hero:${side}`);
+    }
+    return { x: window.innerWidth / 2, y: side === 'enemy' ? window.innerHeight * 0.16 : window.innerHeight * 0.80 };
   }
 
   spawnFloatAt(x, y, text, cls) {
@@ -2105,14 +2195,29 @@ export class BoardUI {
   playAttackClash(attackerSide, attackerRef, target) {
     const src = attackerRef.kind === 'hero'
       ? this.findTargetCenter('hero', attackerSide)
-      : this.findTargetCenter('minion', attackerSide, attackerRef.uid);
-    const dst = this.findTargetCenter(target.kind, target.side, target.uid);
+      : this.findTargetCenter('minion', attackerSide, attackerRef.uid, true);
+    const dst = this.findTargetCenter(target.kind, target.side, target.uid, true);
+    if (attackerRef.kind === 'minion' && attackerRef.uid) {
+      this.pulseMinionClass(attackerRef.uid, 'card-atk-lunge', 320);
+    }
+    if (target.kind === 'minion' && target.uid) {
+      this.pulseMinionClass(target.uid, 'card-hit-flash', 360);
+    }
     this.spawnProjectileLine(src, dst, '#ffae38', '#fff4cc', 440, true);
   }
 
   playSpellProjectile(side, card, target) {
-    const src = this.findTargetCenter('hero', side);
-    const dst = this.findTargetCenter(target.kind, target.side, target.uid);
+    let src = null;
+    if (card.type === 'minion') {
+      src = this.findTargetCenter('minion', side, card.uid, false);
+    } else if (this._prePos?.has(`hand:${card.uid}`)) {
+      src = this._prePos.get(`hand:${card.uid}`);
+    }
+    if (!src) src = this.findTargetCenter('hero', side);
+    const dst = this.findTargetCenter(target.kind, target.side, target.uid, true);
+    if (target.kind === 'minion' && target.uid) {
+      this.pulseMinionClass(target.uid, 'card-hit-flash', 380);
+    }
     const nm = (card.name || '') + (card.id || '');
     let col = '#4de0ff', core = '#e8fbff';
     if (card.def?.bleed > 0 || nm.includes('절개') || nm.includes('기습')) { col = '#e62244'; core = '#ffe2e8'; }
@@ -2122,17 +2227,23 @@ export class BoardUI {
     this.spawnProjectileLine(src, dst, col, core, 520, false);
   }
 
-  spawnProjectileLine(src, dst, outerCol, coreCol, durationMs = 460, isSlash = false) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'hs-proj-svg');
-    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
-    svg.innerHTML = `
-      <line class="proj-outer" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${outerCol}" stroke-width="${isSlash ? 10 : 14}" stroke-linecap="round" />
-      <line class="proj-core" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${coreCol}" stroke-width="${isSlash ? 4 : 5}" stroke-linecap="round" />
-      <circle class="proj-impact" cx="${dst.x}" cy="${dst.y}" r="${isSlash ? 28 : 34}" stroke="${outerCol}" fill="none" stroke-width="4" />
-    `;
-    document.body.appendChild(svg);
-    setTimeout(() => svg.remove(), durationMs);
+  spawnProjectileLine(src, dst, outerCol, coreCol, durationMs = 460, isSlash = false, delayMs = 0) {
+    const launch = () => {
+      const len = Math.max(40, Math.round(Math.hypot(dst.x - src.x, dst.y - src.y)));
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'hs-proj-svg');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      svg.style.setProperty('--proj-len', String(len));
+      svg.innerHTML = `
+        <line class="proj-outer" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${outerCol}" stroke-width="${isSlash ? 10 : 14}" stroke-linecap="round" />
+        <line class="proj-core" x1="${src.x}" y1="${src.y}" x2="${dst.x}" y2="${dst.y}" stroke="${coreCol}" stroke-width="${isSlash ? 4 : 5}" stroke-linecap="round" />
+        <circle class="proj-impact" cx="${dst.x}" cy="${dst.y}" r="${isSlash ? 28 : 34}" stroke="${outerCol}" fill="none" stroke-width="4" />
+      `;
+      document.body.appendChild(svg);
+      setTimeout(() => svg.remove(), durationMs);
+    };
+    if (delayMs > 0) setTimeout(launch, delayMs);
+    else launch();
   }
 
   showHeroTransformCutscene(ev) {
@@ -2566,8 +2677,11 @@ export class BoardUI {
     if (projTarget) {
       const src = hpEl
         ? (() => { const r = hpEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()
-        : this.findTargetCenter('hero', side);
-      const dst = this.findTargetCenter(projTarget.kind, projTarget.side, projTarget.uid);
+        : (this._prePos?.get(`hp:${side}`) || this.findTargetCenter('hero', side));
+      const dst = this.findTargetCenter(projTarget.kind, projTarget.side, projTarget.uid, true);
+      if (projTarget.kind === 'minion' && projTarget.uid) {
+        this.pulseMinionClass(projTarget.uid, 'card-hit-flash', 360);
+      }
       this.spawnProjectileLine(src, dst, projCol, '#fff4ff', 480, false);
       this.vfx.burst('fireball', dst.x, dst.y, 18);
     }

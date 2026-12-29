@@ -1691,13 +1691,13 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   pointer-events: none;
 }
 .proj-outer, .proj-core {
-  stroke-dasharray: 2000;
-  stroke-dashoffset: 2000;
+  stroke-dasharray: var(--proj-len, 600);
+  stroke-dashoffset: var(--proj-len, 600);
   animation: projFly 0.34s cubic-bezier(0.15, 0.9, 0.25, 1) forwards;
 }
 @keyframes projFly {
-  0% { stroke-dashoffset: 2000; opacity: 0.3; }
-  55% { stroke-dashoffset: 0; opacity: 1; }
+  0% { stroke-dashoffset: var(--proj-len, 600); opacity: 0.4; }
+  50% { stroke-dashoffset: 0; opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 0; }
 }
 .proj-impact {
@@ -1708,6 +1708,22 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 @keyframes projBurst {
   0% { transform: scale(0.3); opacity: 1; }
   100% { transform: scale(1.85); opacity: 0; }
+}
+.hs-minion.card-hit-flash {
+  animation: cardHitFlash 0.34s ease-out;
+}
+@keyframes cardHitFlash {
+  0% { transform: scale(1.08); filter: brightness(1.9) drop-shadow(0 0 14px #ff4055); }
+  45% { transform: translateX(-5px) scale(0.95); filter: brightness(1.35) drop-shadow(0 0 10px #ff7b3b); }
+  100% { transform: scale(1); filter: none; }
+}
+.hs-minion.card-atk-lunge {
+  animation: cardAtkLunge 0.30s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@keyframes cardAtkLunge {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14) translateY(-10px); filter: drop-shadow(0 0 16px #ffcf56); }
+  100% { transform: scale(1); }
 }
 
 .hs-hover-inspector {

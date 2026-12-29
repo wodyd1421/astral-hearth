@@ -201,7 +201,8 @@ export function renderCataclysmScreen(hub) {
       <div class="cat-top-banner">
         <div>
           <b>⭐ 성좌 재능 트리 (총 강화 ${totalTalentLvs} / 36):</b>
-          모든 대전에서 얻는 <b>⭐ 성좌 파편 (${cat.starShards}개 보유)</b>으로 영구 패시브를 각성하세요!
+          모든 대전에서 얻는 <b>⭐ 성좌 파편 (${cat.starShards}개 보유)</b>으로 영구 패시브를 각성하세요!<br>
+          <small style="color:#ffd87a;">※ 전투 재능(마나·체력·방어·수호병·주공)은 <b>PvE 전용(대격변 보스 4종 · 10웨이브 서바이벌 · 월드 레이드)</b>! 랭크 대전·종말의 신 아콘 Ω는 공정한 ELO를 위해 미적용 · 경제/팩 재능은 전 모드 상시 적용!</small>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="tavern-chip sm ${cat.talentsEnabled ? 'gold' : ''}" id="btn-talent-toggle">전투 효과: ${cat.talentsEnabled ? '✔ ON (적용 중)' : 'OFF (순수 모드)'}</button>
