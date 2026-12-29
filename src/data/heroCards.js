@@ -17,10 +17,10 @@ export const HERO_CARD_TOKENS = {
     effect: { type: 'damage', amount: 2 }
   },
   tok_dk_scarab: {
-    id: 'tok_dk_scarab', name: '역병 풍뎅이', classId: 'druid', type: 'minion', rarity: 'free', cost: 2, atk: 1, hp: 5,
-    keywords: ['taunt', 'poisonous'], uncollectible: true,
+    id: 'tok_dk_scarab', name: '역병 풍뎅이', classId: 'druid', type: 'minion', rarity: 'free', cost: 2, atk: 1, hp: 4,
+    keywords: ['taunt'], uncollectible: true,
     art: './assets/art/dk_druid.jpg',
-    desc: '<b>도발</b>, <b>독성</b>'
+    desc: '<b>도발</b>'
   },
   tok_dk_totem_guard: {
     id: 'tok_dk_totem_guard', name: '변환의 수호 토템', classId: 'shaman', type: 'minion', rarity: 'free', cost: 2, atk: 2, hp: 2,
@@ -35,12 +35,12 @@ export const HERO_CARDS = {
     id: 'dk_mage', name: '서리 리치 아스트라', classId: 'mage', type: 'hero', rarity: 'legendary', cost: 9,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_mage.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 3/6 <b>서리 정령</b> 소환 & 이번 게임 내내 아군 하수인에게 <b>생명력 흡수</b> 부여! 영능: <b>얼음 손길</b>(피해 2, 처치 시 서리 정령 소환).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 3/6 <b>서리 정령</b> 소환 & 이번 게임 내내 아군 하수인에게 <b>생명력 흡수</b> 부여! 영능: <b>얼음 손길</b>(피해 1, 처치 시 서리 정령 소환).',
     battlecry: { type: 'dk_mage_lich' },
     heroPower: {
       id: 'hp_dk_mage', name: '얼음 손길', cost: 2, needsTarget: true, targetFilter: 'any',
-      desc: '대상에게 피해 2를 줍니다. 처치 시 3/6 서리 정령을 소환합니다!',
-      effect: { type: 'dk_icy_touch', amount: 2 }
+      desc: '대상에게 피해 1을 줍니다. 처치 시 3/6 서리 정령을 소환합니다!',
+      effect: { type: 'dk_icy_touch', amount: 1 }
     }
   },
   dk_paladin: {
@@ -108,8 +108,8 @@ export const HERO_CARDS = {
     id: 'dk_warlock', name: '피의 약탈자 굴단', classId: 'warlock', type: 'hero', rarity: 'legendary', cost: 9,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_warlock.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 내 묘지의 아군 하수인 최대 4마리 즉시 부활! 영능: <b>생명력 착취</b>(피해 3 & 회복 3).',
-    battlecry: { type: 'resurrect_random', count: 4 },
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 내 묘지의 아군 하수인 최대 3마리 즉시 부활! 영능: <b>생명력 착취</b>(피해 3 & 회복 3).',
+    battlecry: { type: 'resurrect_random', count: 3 },
     heroPower: {
       id: 'hp_dk_warlock', name: '생명력 착취', cost: 2, needsTarget: true, targetFilter: 'any',
       desc: '대상에게 피해 3을 주고 내 영웅 생명력을 3 회복합니다.',
@@ -120,7 +120,7 @@ export const HERO_CARDS = {
     id: 'dk_druid', name: '역병의 말퓨리온', classId: 'druid', type: 'hero', rarity: 'legendary', cost: 7,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_druid.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 1/5 도발·독성 역병 풍뎅이 2마리 소환! 영능: <b>역병 군주</b>(이번 턴 공+3 & 방어도+3).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 1/4 도발 역병 풍뎅이 2마리 소환! 영능: <b>역병 군주</b>(이번 턴 공+3 & 방어도+3).',
     battlecry: { type: 'summon_multiple', tokenId: 'tok_dk_scarab', count: 2 },
     heroPower: {
       id: 'hp_dk_druid', name: '역병 군주', cost: 2, needsTarget: false,

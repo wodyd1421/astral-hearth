@@ -774,14 +774,28 @@ export const DEFAULT_DECKS = {
     'n_sylvanas', 'n_dr_boom', 'n_ragnaros'
   ],
   boss_lich: [
-    'p_righteous', 'p_righteous', 'm_mana_wyrm', 'n_squire',
-    'm_frostbolt', 'm_frostbolt', 'w_war_axe', 'n_thalnos', 'n_loot_hoarder',
-    'w_shield_block', 'm_arcane_intellect', 'n_harvest_golem', 'n_harvest_golem',
-    'm_fireball', 'm_fireball', 'p_consecration', 'n_senjin', 'n_venom_assassin', 'n_chillwind',
-    'n_sludge_belcher', 'n_sludge_belcher', 'n_azure_drake', 'n_zilliax', 'm_blizzard',
-    'n_sylvanas', 'n_dr_boom', 'm_archmage', 'p_tirion', 'n_ragnaros', 'n_alexstrasza'
+    'p_righteous', 'p_righteous', 'm_frostbolt', 'm_frostbolt',
+    'w_war_axe', 'w_war_axe', 'pr_sw_death', 'pr_sw_death',
+    'w_shield_block', 'w_shield_block', 'm_arcane_intellect', 'p_consecration',
+    'p_consecration', 'm_fireball', 'm_fireball', 'm_polymorph',
+    'n_venom_assassin', 'n_sludge_belcher', 'n_sludge_belcher', 'w_brawl',
+    'n_zilliax', 'm_blizzard', 'm_flamestrike', 'n_sylvanas',
+    'n_dr_boom', 'wl_twisting_nether', 'p_tirion', 'n_ragnaros',
+    'col_aegis_colossus', 'n_alexstrasza'
   ]
 };
+
+// Apex Modern Non-Mythic Boss Deck for Celestial Archon Ω (Hard Removal + Board Clears + Titans + Colossal + Hero Card!)
+export const ARCHON_OMEGA_DECK = [
+  'p_righteous', 'p_righteous', 'm_frostbolt', 'm_frostbolt',
+  'w_war_axe', 'w_war_axe', 'pr_sw_death', 'pr_sw_death',
+  'w_shield_block', 'w_shield_block', 'm_arcane_intellect', 's_hex',
+  'p_consecration', 'p_consecration', 'm_fireball', 'm_fireball',
+  'm_polymorph', 'tw_n16', 'n_venom_assassin', 'n_sludge_belcher',
+  'n_sludge_belcher', 'w_brawl', 'n_zilliax', 'm_blizzard',
+  'm_flamestrike', 'wl_twisting_nether', 'p_tirion', 'n_ragnaros',
+  'col_aegis_colossus', 'titan_deathknight'
+];
 
 // Tiered AI Deck Builder: scales deck card quality honestly by AI difficulty tier
 // AND lets opponents use expansion, mega300, special legendaries (Excalibur / Human Sacrifice), & custom forged cards!
@@ -874,6 +888,31 @@ export function buildAiDeckForTier(classId, tier = 'gold') {
       else if (deck[i] === 'n_dr_boom') trySwapAiCard(deck, i, 'n_chillwind') || trySwapAiCard(deck, i, 'n_senjin');
     }
     return injectExpansionVariety(deck, classId, 2, false, 0);
+  }
+  if (tier === 'celestial' || tier === 'mythic' || tier === 'challenger') {
+    if (classId === 'boss_lich') {
+      // Modernized Apex Archon Ω Deck (hard removal + board clears + Titan + Colossal, strictly 0 Mythics!)
+      const omega = [...ARCHON_OMEGA_DECK];
+      if (tier === 'celestial') {
+        trySwapAiCard(omega, omega.indexOf('m_arcane_intellect'), 'titan_neutral_chronos');
+        trySwapAiCard(omega, omega.indexOf('tw_n16'), 'dk_warlock');
+      }
+      return omega;
+    }
+    const deck = [...base];
+    const upgrades = ['n_zilliax', 'n_dr_boom', 'n_ragnaros', 'n_sludge_belcher'];
+    const clsTitan = `titan_${classId}`;
+    const clsHero = `dk_${classId}`;
+    if (CARDS[clsTitan]) upgrades.unshift(clsTitan);
+    if (CARDS[clsHero]) upgrades.unshift(clsHero);
+    let ui = 0;
+    const maxSwaps = tier === 'celestial' ? 4 : 3;
+    for (let i = 0; i < deck.length && ui < maxSwaps; i++) {
+      if (deck[i] === 'n_leper' || deck[i] === 'n_owl' || deck[i] === 'n_acidic_ooze' || deck[i] === 'n_chillwind' || deck[i] === 'n_senjin' || deck[i] === 'n_squire') {
+        if (trySwapAiCard(deck, i, upgrades[ui])) ui++;
+      }
+    }
+    return injectExpansionVariety(deck, classId, tier === 'celestial' ? 6 : 5, true, 0.45);
   }
   if (tier === 'diamond' || tier === 'legend' || tier === 'boss') {
     const deck = [...base];

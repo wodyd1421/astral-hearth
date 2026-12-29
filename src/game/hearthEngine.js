@@ -77,22 +77,22 @@ export const AI_PROFILES = {
     perks: { bonusStartMana: 1, extraDrawEvery: 0, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 1 }
   },
   challenger: {
-    id: 'challenger', deckTier: 'legend', hp: 40, bossHp: 40, armor: 5, bossArmor: 2,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 10,
+    id: 'challenger', deckTier: 'challenger', hp: 40, bossHp: 42, armor: 5, bossArmor: 4,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 12,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { bonusStartMana: 1, extraDrawEvery: 3, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 2 }
   },
   mythic: {
-    id: 'mythic', deckTier: 'legend', hp: 42, bossHp: 42, armor: 5, bossArmor: 3,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 10,
+    id: 'mythic', deckTier: 'mythic', hp: 44, bossHp: 46, armor: 6, bossArmor: 5,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 12,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { bonusStartMana: 2, extraDrawEvery: 3, minionBuffAtk: 0, minionBuffHp: 0, heroPowerPower: 2 }
   },
   celestial: {
-    id: 'celestial', deckTier: 'legend', hp: 46, bossHp: 44, armor: 7, bossArmor: 4,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 10,
+    id: 'celestial', deckTier: 'celestial', hp: 48, bossHp: 56, armor: 8, bossArmor: 10,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 14,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
-    perks: { bonusStartMana: 2, extraDrawEvery: 2, minionBuffAtk: 1, minionBuffHp: 0, heroPowerPower: 2 }
+    perks: { bonusStartMana: 2, extraDrawEvery: 2, minionBuffAtk: 1, minionBuffHp: 1, heroPowerPower: 2 }
   }
 };
 
@@ -993,10 +993,12 @@ export class HearthEngine {
     const ownMins = () => p.board.filter(x => !x.isLocation && !x.dormantTurns && x.hp > 0);
 
     switch (ef.type) {
-      case 'titan_mage_fireballs':
-        for (let i = 0; i < 2 && p.hand.length < 10; i++) p.hand.push(this.makeCardInstance('m_fireball', 0));
+      case 'titan_mage_fireballs': {
+        const fbCnt = ef.count || 1;
+        for (let i = 0; i < fbCnt && p.hand.length < 10; i++) p.hand.push(this.makeCardInstance('m_fireball', 0));
         this.drawCard(side, false);
         break;
+      }
       case 'titan_aoe_freeze':
         for (const em of [...oppMins()]) { this.damageMinion(opp.side, em, ef.amount || 3, side, false); em.frozen = true; em.attacksLeft = 0; }
         break;
@@ -1048,7 +1050,11 @@ export class HearthEngine {
       case 'titan_summon_buffed':
         for (let i = 0; i < (ef.count || 2) && p.board.length < 7; i++) {
           const tok = this.summonToken(side, ef.tokenId || 'tok_hound');
-          if (tok && (ef.atk || ef.hp)) { tok.atk += ef.atk || 0; tok.hp += ef.hp || 0; tok.maxHp += ef.hp || 0; }
+          if (tok && (ef.atk || ef.hp)) {
+            tok.atk = Math.max(1, tok.atk + (ef.atk || 0));
+            tok.hp = Math.max(1, tok.hp + (ef.hp || 0));
+            tok.maxHp = Math.max(1, tok.maxHp + (ef.hp || 0));
+          }
         }
         break;
       case 'titan_face_draw':
@@ -1076,24 +1082,33 @@ export class HearthEngine {
         for (const am of ownMins()) { am.atk += ef.atk || 2; am.hp += ef.hp || 3; am.maxHp += ef.hp || 3; am.lifesteal = true; }
         break;
       case 'titan_destroy_all_enemies':
-        for (const em of [...oppMins()]) em.hp = 0;
-        this.gainArmor(side, ef.armor || 4);
+        if (ef.dmg) {
+          for (const em of [...oppMins()]) this.damageMinion(opp.side, em, ef.dmg, side, false);
+        } else {
+          for (const em of [...oppMins()]) em.hp = 0;
+        }
+        this.gainArmor(side, ef.armor || 3);
         break;
       case 'titan_drain_bleed':
-        this.damageHero(opp.side, ef.dmg || 4, side, null, false, ef.bleed || 3);
-        this.healHero(side, ef.dmg || 4);
+        this.damageHero(opp.side, ef.dmg || 3, side, null, false, ef.bleed || 2);
+        this.healHero(side, ef.dmg || 3);
         break;
       case 'titan_full_heal':
-        this.healHero(side, Math.max(1, p.maxHp - p.hp));
+        this.healHero(side, ef.heal ? ef.heal : Math.max(1, p.maxHp - p.hp));
         break;
-      case 'titan_refill_mana':
-        p.maxMana = Math.max(p.maxMana, ef.amount || 10);
-        p.mana = p.maxMana;
-        this.emit({ type: 'mana_gain', side, amount: p.mana });
+      case 'titan_refill_mana': {
+        const gain = ef.amount || 5;
+        p.mana = Math.min(Math.max(10, p.maxMana), p.mana + gain);
+        this.emit({ type: 'mana_gain', side, amount: gain });
         break;
+      }
       case 'titan_draw_until':
-        while (p.hand.length < (ef.targetHand || 7) && (this.isSearchSim ? p._deckLeft > 0 : p.deck.length > 0)) {
-          this.drawCard(side, false);
+        if (ef.draw) {
+          for (let i = 0; i < ef.draw; i++) this.drawCard(side, false);
+        } else {
+          while (p.hand.length < (ef.targetHand || 7) && (this.isSearchSim ? p._deckLeft > 0 : p.deck.length > 0)) {
+            this.drawCard(side, false);
+          }
         }
         break;
       case 'titan_aoe_heal':
@@ -1110,14 +1125,17 @@ export class HearthEngine {
       case 'titan_summon_totems':
         for (let i = 0; i < (ef.count || 2) && p.board.length < 7; i++) {
           const t = this.summonToken(side, 'tok_totem_taunt');
-          if (t) { t.atk = 2; t.hp = 3; t.maxHp = 3; }
+          if (t) { const thp = ef.hp || 2; t.atk = 2; t.hp = thp; t.maxHp = thp; }
         }
         m.spellDamage = (m.spellDamage || 0) + 1;
         break;
       case 'titan_absorb_strongest': {
         const top = [...oppMins()].sort((a, b) => (b.atk + b.hp) - (a.atk + a.hp))[0];
         if (top) {
-          m.atk += Math.max(1, top.atk); m.hp += Math.max(1, top.hp); m.maxHp += Math.max(1, top.hp);
+          const cap = ef.cap || 3;
+          m.atk += Math.min(cap, Math.max(1, top.atk));
+          const addHp = Math.min(cap, Math.max(1, top.hp));
+          m.hp += addHp; m.maxHp += addHp;
           top.hp = 0;
         }
         break;
@@ -1202,7 +1220,7 @@ export class HearthEngine {
     if (!this.canActivateLocation(side, loc)) return [];
 
     loc.dur -= 1;
-    loc.cooldown = 1;
+    loc.cooldown = 2; // Authentic Hearthstone Location rule: alternate-turn (2-turn) cooldown!
     this.emit({ type: 'buff', side, uid: loc.uid, text: `🏛️ 발동 (${loc.dur}/${loc.maxDur})` });
     this.addHistory(`🏛️ 장소 발동: [${loc.name}] (남은 내구도 ${loc.dur})`);
 
@@ -5433,6 +5451,10 @@ export class HearthEngine {
   scoreMinionThreat(m) {
     if (m.isLocation) return m.dur * 2.5;
     let s = m.atk * 2.4 + m.hp * 1.1;
+    if (m.isTitan) {
+      const rem = (m.titanAbilities?.length || 3) - (m.titanUsed?.length || 0);
+      s += 10 + rem * 9.0;
+    }
     if (m.taunt) s += 3.5;
     if (m.divineShield) s += 3.5;
     if (m.windfury) s += m.atk * 2.2;
@@ -5445,8 +5467,13 @@ export class HearthEngine {
     if (m.critical) s += m.atk * 0.3;
     if (m.bleed > 0) s += m.bleed * 1.6;
     if (m.spellDamage > 0) s += 4.5 * m.spellDamage;
+    if (m.spellCostReduce > 0) s += 9.5;
     if (m.endOfTurnDmg > 0) s += 14;
+    if (m.endOfTurnBuffAllies) s += 8.0;
+    if (m.endOfTurnDiscountHand > 0) s += 10.0;
+    if (m.onSpellCastAddCard || m.onSpellCastDraw) s += 9.0;
     if (m.onSpellCastBuffAtk > 0) s += 4.0;
+    if (m.isStarship) s += 6.0;
     return s;
   }
 
@@ -5969,7 +5996,11 @@ export class HearthEngine {
     if (m.bleed > 0) v += m.bleed * 1.45;
     if (m.bleedTurns > 0 && m.bleedDmg > 0) v -= Math.min(m.hp, m.bleedDmg * m.bleedTurns) * 1.1;
     if (m.spellDamage > 0) v += 3.2 * m.spellDamage;
+    if (m.spellCostReduce > 0) v += isMine ? 7.0 : 9.0;
     if (m.endOfTurnDmg > 0) v += m.endOfTurnDmg * (isMine ? 1.55 : 1.75);
+    if (m.endOfTurnBuffAllies) v += isMine ? 5.5 : 7.0;
+    if (m.endOfTurnDiscountHand > 0) v += isMine ? 6.5 : 8.5;
+    if (m.onSpellCastAddCard || m.onSpellCastDraw) v += isMine ? 6.0 : 8.0;
     if (m.onSpellCastBuffAtk > 0) v += 3.0;
     if (m.def?.starshipPiece && !m.silenced) v += 2.2 + (m.atk + m.hp) * 0.25;
     if (m.isStarship) v += 2.0;
@@ -6218,7 +6249,8 @@ export class HearthEngine {
   // with full continuation search inside EACH realized branch!
   pickBestExpectimaxFirstAction(side, beamWidth = 10) {
     // 1. First run full-depth deterministic beam search to get guaranteed lethal or full-depth baseline!
-    const detSeq = this.planBestTurnSequence(side, beamWidth, 'expectimax', 7);
+    const detDepth = beamWidth >= 14 ? 8 : 7;
+    const detSeq = this.planBestTurnSequence(side, beamWidth, 'expectimax', detDepth);
     let detBaselineWinProb = this.scoreToWinProb(this.cloneForSearch(side, 'expectimax').evalBoardState(side, 0));
     if (detSeq.length > 0) {
       const checkLethal = this.cloneForSearch(side, 'expectimax');
