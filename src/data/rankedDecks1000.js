@@ -1,6 +1,6 @@
-// ASTRAL HEARTH v14.3.0 — 1,000 MONTE CARLO ELO-INDEXED RANKED DECKS
+// ASTRAL HEARTH v14.6.0 — 1,000 MONTE CARLO ELO-INDEXED RANKED DECKS
 // Calibrated via 42,500 real HearthEngine games (40 symmetric games/deck + 2,500 out-of-sample H2H CV; CV RMSE = 2.74%).
-// Strictly sorted ascending by empirical Elo (idx 0 .. 999). ZERO Mythic cards, ZERO Custom cards, 100% legal 30-card decks!
+// Strictly sorted DESCENDING by empirical Elo: Rank #1 (idx 0, 3,080 ELO) -> Rank #1000 (idx 999, 327 ELO). ZERO Mythic/Custom cards!
 
 export const RANKED_DECK_STATS = {"count": 1000, "minElo": 327, "maxElo": 3080, "medianElo": 1348, "meanElo": 1403.2, "uniqueCardsUsed": 3126, "gamesPerDeck": 40, "totalMcGames": 42500, "cvGames": 2500, "cvRmsePct": 2.74, "calibratedAt": "2026-12-29"};
 
@@ -1020,9 +1020,10 @@ const RAW_DECK_ROWS = [
   ["rd_0995", 3080, "boss_lich", "control_titan", "celestial", "종말의 신 아콘 Ω · 절대 제압", 38, 40, [3002, 3002, 3003, 3003, 623, 1213, 3004, 3004, 3005, 3005, 539, 2654, 3027, 3038, 3007, 3007, 2162, 2681, 2965, 1911, 1911, 3009, 3010, 814, 3011, 1127, 3014, 3030, 2684, 2753]],
 ];
 
-// Hydrated 1,000 Elo-indexed ranked deck catalog (sorted ascending by verified Elo!)
-export const RANKED_DECKS_1000 = RAW_DECK_ROWS.map((row, idx) => ({
+// Hydrated 1,000 Elo-indexed ranked deck catalog — sorted DESCENDING by verified Elo (Rank #1 = strongest 3,080 ELO -> Rank #1000 = 327 ELO)!
+export const RANKED_DECKS_1000 = [...RAW_DECK_ROWS].reverse().map((row, idx) => ({
   idx,
+  rank: idx + 1,
   id: row[0],
   elo: row[1],
   classId: row[2],
@@ -1035,13 +1036,23 @@ export const RANKED_DECKS_1000 = RAW_DECK_ROWS.map((row, idx) => ({
   cards: row[8].map((pi) => CARD_PALETTE[pi])
 }));
 
-// Binary search for index closest to targetElo in sorted RANKED_DECKS_1000
+// Player's live rank among the 1,000 MC-verified ranked decks (1 = highest Elo!)
+export function getPlayerDeckRank(playerElo) {
+  let higher = 0;
+  for (let i = 0; i < RANKED_DECKS_1000.length; i++) {
+    if (RANKED_DECKS_1000[i].elo > playerElo) higher++;
+    else break;
+  }
+  return higher + 1;
+}
+
+// Binary search for index closest to targetElo in DESCENDING RANKED_DECKS_1000
 export function findNearestDeckIndex(targetElo) {
   let lo = 0;
   let hi = RANKED_DECKS_1000.length - 1;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (RANKED_DECKS_1000[mid].elo < targetElo) lo = mid + 1;
+    if (RANKED_DECKS_1000[mid].elo > targetElo) lo = mid + 1;
     else hi = mid;
   }
   if (lo > 0 && Math.abs(RANKED_DECKS_1000[lo - 1].elo - targetElo) < Math.abs(RANKED_DECKS_1000[lo].elo - targetElo)) {
@@ -1091,6 +1102,7 @@ export function matchRankedDeckByElo(playerElo, recentDeckIds = []) {
   }
   return {
     deckIdx: picked.idx,
+    deckRank: picked.rank,
     deckId: picked.id,
     deckName: picked.name,
     archetype: picked.arch,

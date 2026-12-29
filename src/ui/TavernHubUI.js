@@ -7,7 +7,7 @@ import {
   previewEloDelta, computeEloUpdate, rollRankedOpponent
 } from '../data/eloSystem.js';
 import {
-  RANKED_DECKS_1000, RANKED_DECK_STATS, ARCHETYPE_LABELS, getRankedDecksNearElo
+  RANKED_DECKS_1000, RANKED_DECK_STATS, ARCHETYPE_LABELS, getRankedDecksNearElo, getPlayerDeckRank
 } from '../data/rankedDecks1000.js';
 import {
   CRAFT_COST, MYTHIC_PITY_MAX, getPackUnitCost, ensureCollectionProfile, getOwnedCount, getCardCap, getDeckAllowedCount,
@@ -607,7 +607,10 @@ export class TavernHubUI {
     const curSlotIdx = Math.max(0, Math.min(4, this.profile.activeDeckSlot?.[this.selectedClass] || 0));
     const curDeckName = curDeckSlots?.[curSlotIdx]?.name || '기본 덱';
 
-    // Filtered rows for the 1,000-Deck Elo Index Browser Modal
+    // Filtered rows for the 1,000-Deck Elo Index Browser Modal (1위 = 최고 ELO 내림차순!)
+    const myLadderRank = getPlayerDeckRank(elo);
+    const myTopPct = Math.max(0.1, (myLadderRank / (RANKED_DECK_STATS.count + 1)) * 100).toFixed(1);
+    const fmtDeckRank = (r) => r === 1 ? '👑 1위' : r === 2 ? '🥈 2위' : r === 3 ? '🥉 3위' : `${r}위`;
     let modalDecks = [];
     if (this.deckIndexModalOpen) {
       const q = (this.deckIndexQuery || '').trim().toLowerCase();
@@ -616,7 +619,8 @@ export class TavernHubUI {
         if (this.deckIndexCls !== 'all' && d.classId !== this.deckIndexCls) return false;
         if (this.deckIndexArch !== 'all' && d.arch !== this.deckIndexArch) return false;
         if (q) {
-          const hay = `#${d.idx + 1} ${d.elo} ${d.name} ${d.archLabel} ${CLASSES[d.classId]?.name || ''}`.toLowerCase();
+          const rNum = d.rank ?? (d.idx + 1);
+          const hay = `#${rNum} ${rNum}위 ${d.elo} ${d.name} ${d.archLabel} ${CLASSES[d.classId]?.name || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -628,7 +632,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.5.0 FULL AUDIT & POLISH · 1,000-DECK ELO LADDER · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS</span>
+            <span class="th-kicker">v14.6.0 RANK #1=TOP & AUDIT · 1,000-DECK ELO LADDER · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -649,7 +653,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.5.0 전수조사 버그 전면 픽스 패치 노트">⚖️ 패치노트 v14.5</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.6.0 랭크 순위 1위=최고 ELO 개편 & 3,671장 전수조사 픽스 패치 노트">⚖️ 패치노트 v14.6</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -737,9 +741,9 @@ export class TavernHubUI {
                   <small>최근 15판 중복 방지</small>
                 </div>
                 <div class="rrc-stat">
-                  <span>전체 실측 덱 스펙트럼</span>
-                  <b>${RANKED_DECK_STATS.minElo} ~ ${RANKED_DECK_STATS.maxElo}</b>
-                  <small>덱당 ${RANKED_DECK_STATS.gamesPerDeck}판 실측 인덱스</small>
+                  <span>내 현재 순위 (1,000덱 기준)</span>
+                  <b>${myLadderRank}위 / 1,001</b>
+                  <small>상위 ${myTopPct}% · 1위 ${RANKED_DECK_STATS.maxElo} ELO</small>
                 </div>
               </div>
 
@@ -751,9 +755,10 @@ export class TavernHubUI {
                 ${previewDecks.map(d => {
                   const dc = CLASSES[d.classId] || CLASSES.mage;
                   const dt = getTierForElo(d.elo);
+                  const rNum = d.rank ?? (d.idx + 1);
                   return `
                     <div class="rrc-preview-row">
-                      <span class="rrc-idx">#${d.idx + 1}</span>
+                      <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
                       <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
                       <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
                       <span class="rrc-name">${d.name}</span>
@@ -785,7 +790,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="deck-index-backdrop">
             <div class="patch-notes-modal deck-index-modal">
               <div class="pn-head">
-                <h2>📊 1,000덱 몬테카를로 ELO 인덱스 (${RANKED_DECK_STATS.minElo}~${RANKED_DECK_STATS.maxElo} ELO · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()}판 실측)</h2>
+                <h2>📊 1,000덱 몬테카를로 ELO 순위표 (1위 ${RANKED_DECK_STATS.maxElo} → 1,000위 ${RANKED_DECK_STATS.minElo} ELO · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()}판 실측)</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-deck-index">✕ 닫기</button>
               </div>
               <div class="dim-filters">
@@ -798,7 +803,7 @@ export class TavernHubUI {
                   <option value="all" ${this.deckIndexArch === 'all' ? 'selected' : ''}>전체 아키타입 (8종)</option>
                   ${Object.entries(ARCHETYPE_LABELS).map(([k, v]) => `<option value="${k}" ${this.deckIndexArch === k ? 'selected' : ''}>${v}</option>`).join('')}
                 </select>
-                <input type="text" id="inp-dim-query" class="dim-input" placeholder="덱 이름 / ELO / #번호 검색..." value="${this.deckIndexQuery}" />
+                <input type="text" id="inp-dim-query" class="dim-input" placeholder="덱 이름 / ELO / 1위 순위 검색..." value="${this.deckIndexQuery}" />
                 <span class="dim-count">${modalDecks.length.toLocaleString()}종 표시</span>
               </div>
               <div class="pn-body dim-list">
@@ -806,9 +811,10 @@ export class TavernHubUI {
                   const dc = CLASSES[d.classId] || CLASSES.mage;
                   const dt = getTierForElo(d.elo);
                   const isNear = Math.abs(d.elo - elo) <= 120;
+                  const rNum = d.rank ?? (d.idx + 1);
                   return `
                     <div class="dim-row ${isNear ? 'near' : ''}">
-                      <span class="rrc-idx">#${d.idx + 1}</span>
+                      <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
                       <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
                       <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
                       <span class="rrc-name">${d.name}</span>
@@ -827,7 +833,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.5.0 3,671장 전수조사 엔진·기믹·툴팁 전면 버그 픽스 & 1,000덱 랭크 매칭</h2>
+                <h2>⚖️ v14.6.0 랭크 1위=최고 ELO 순위 개편 & 3,671장 전수조사 전면 버그 픽스</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -2065,6 +2071,8 @@ export class TavernHubUI {
     const tier = tierInfo.tier;
     const totalGames = p.wins + p.losses;
     const winRate = totalGames > 0 ? Math.round((p.wins / totalGames) * 100) : 0;
+    const myRank = getPlayerDeckRank(elo);
+    const myTopPct = Math.max(0.1, (myRank / (RANKED_DECK_STATS.count + 1)) * 100).toFixed(1);
     const customBg = customArt.resolveBoardBg();
     const bgStyle = customBg ? `style="background-image:linear-gradient(rgba(14,8,4,0.28), rgba(14,8,4,0.42)), url('${customBg}'); background-size:cover; background-position:center;"` : '';
 
@@ -2113,6 +2121,7 @@ export class TavernHubUI {
             <div class="les-bar big" style="--tier-col:${tier.color}"><div style="width:${tierInfo.pct}%"></div></div>
 
             <div class="elo-stats-row">
+              <div class="es-box"><small>내 랭크 순위</small><b>${myRank}위 / 1,001 <em>(상위 ${myTopPct}%)</em></b></div>
               <div class="es-box"><small>최고 ELO</small><b>${p.peakElo}</b></div>
               <div class="es-box"><small>전적 / 승률</small><b>${p.wins}승 ${p.losses}패 <em>(${winRate}%)</em></b></div>
               <div class="es-box"><small>현재 / 최고 연승</small><b>${p.streak > 0 ? `🔥 ${p.streak}연승` : p.streak < 0 ? `${Math.abs(p.streak)}연패` : '0'} / ${p.bestStreak}연승</b></div>

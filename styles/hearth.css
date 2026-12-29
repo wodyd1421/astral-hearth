@@ -1028,7 +1028,7 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .ehc-score span { font-size: 0.95rem; color: var(--gold); }
 .ehc-sub { font-size: 0.78rem; color: #e2d0b0; margin-top: 3px; }
 
-.elo-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.elo-stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .es-box {
   background: rgba(18, 10, 5, 0.78); border: 1px solid #7d592d; border-radius: 9px;
   padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: center;
@@ -4206,7 +4206,7 @@ input[type="range"]::-moz-range-thumb {
   font-size: 0.75rem;
 }
 .dim-row.near { border-color: rgba(255, 214, 102, 0.45); background: rgba(58, 38, 84, 0.55); }
-.rrc-idx { font-family: monospace; color: #9fa8c8; min-width: 36px; font-weight: 700; }
+.rrc-idx { font-family: monospace; color: #ffd982; min-width: 56px; font-weight: 800; white-space: nowrap; }
 .rrc-elo { padding: 1px 6px; border-radius: 999px; border: 1px solid #ffd24d; background: rgba(0,0,0,0.45); font-weight: 800; color: #fff5d4; white-space: nowrap; font-size: 0.72rem; }
 .rrc-cls { font-weight: 800; min-width: 58px; white-space: nowrap; }
 .rrc-name { flex: 1; color: #f4ecf8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -564,7 +564,7 @@ export class BoardUI {
                       ? `🧩 퍼즐 연구소`
                       : matchMode === 'local2p'
                         ? `🤝 2P 핫시트 (${viewSide === 'player' ? 'P1' : 'P2'})`
-                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}${this.currentMatchOpts?.deckName ? ` · <small>#${(this.currentMatchOpts.deckIdx ?? 0) + 1} ${this.currentMatchOpts.deckName}</small>` : ''}`}</span>
+                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}${this.currentMatchOpts?.deckName ? ` · <small>${this.currentMatchOpts.deckRank ?? ((this.currentMatchOpts.deckIdx ?? 0) + 1)}위 ${this.currentMatchOpts.deckName}</small>` : ''}`}</span>
           <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
           ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
           ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
@@ -1809,7 +1809,7 @@ export class BoardUI {
           spireFloor: this.currentMatchOpts?.spireFloor,
           playerClass: this.engine.players.player?.classId,
           enemyClass: en?.classId,
-          enemyName: this.currentMatchOpts?.deckName ? `#${(this.currentMatchOpts.deckIdx ?? 0) + 1} ${this.currentMatchOpts.deckName}` : en?.heroName,
+          enemyName: this.currentMatchOpts?.deckName ? `${this.currentMatchOpts.deckRank ?? ((this.currentMatchOpts.deckIdx ?? 0) + 1)}위 ${this.currentMatchOpts.deckName}` : en?.heroName,
           enemyElo: this.currentMatchOpts?.enemyElo,
           turns: this.engine.turnNumber,
           difficulty: this.engine.aiDifficulty,

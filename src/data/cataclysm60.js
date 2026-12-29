@@ -146,7 +146,7 @@ const NEUTRAL_CAT_CARDS = [
   {
     id: 'cat_n05', name: '대격변: 분화구 대성소', classId: 'neutral', type: 'location', rarity: 'epic',
     cost: 3, dur: 3, art: A.sanctum,
-    locEffect: { type: 'loc_forge_armor', amount: 3 },
+    locEffect: { type: 'loc_forge_armor', armor: 3 },
     cataclysm: { armor: 2 },
     desc: '<b>🏛️ 장소 (내구도 3):</b> 방어도 +3 & 내 무기 공격력 +1! 🌋 <b>대격변:</b> 방어도 +2!',
     isExpansion: true, set: 'cataclysm60'
