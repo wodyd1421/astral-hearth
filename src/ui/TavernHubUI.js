@@ -634,7 +634,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.7.0 100% FAIR 30-HP RANKED · ZERO AI CHEATS · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES · ${colProg.totalAll} CARDS</span>
+            <span class="th-kicker">v14.8.0 ALL ${colProg.totalAll} CARDS (INCL. 108 MYTHICS) · 100% FAIR 30-HP RANKED · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()} MC GAMES</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -655,7 +655,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.7.0 랭크 100% 공정 30 HP(AI 치트 전면 제거) & 45,740판 재실측 패치 노트">⚖️ 패치노트 v14.7</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.8.0 전 카드 3,605종(신화 108종 포함) 100% 투입 & 30HP 공정 45,740판 재실측 패치 노트">⚖️ 패치노트 v14.8</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -835,7 +835,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.7.0 랭크 100% 공정 30 HP (AI 치트 전면 폐지) · 45,740판 재실측 & 순위 개편</h2>
+                <h2>⚖️ v14.8.0 전 3,605종 카드(신화 108종 포함) 100% 랭크 풀 투입 · 100% 공정 30 HP</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
