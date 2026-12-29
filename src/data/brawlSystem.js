@@ -110,7 +110,7 @@ export function getBrawlById(id) {
 
 export function buildBrawlDeck(brawlId, classId, playerDeckIds = null) {
   if (brawlId === 'random_chaos') {
-    const pool = COLLECTIBLE_CARDS.filter(c => !c.uncollectible && c.rarity !== 'mythic');
+    const pool = COLLECTIBLE_CARDS.filter(c => !c.uncollectible && c.rarity !== 'mythic' && !c.isCustomForged);
     const out = [];
     for (let i = 0; i < 30; i++) {
       const pick = pool[Math.floor(Math.random() * pool.length)];

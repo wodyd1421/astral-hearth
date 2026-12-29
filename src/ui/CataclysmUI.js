@@ -54,7 +54,7 @@ export function renderCataclysmScreen(hub) {
               <div class="rc-img-wrap">
                 <img src="${customArt.resolveCardArt(boss.id, boss.portrait)}" alt="${boss.name}">
                 <span class="rc-hp">❤️ ${boss.hp} · 🛡 ${boss.armor} · ⚡+${boss.bonusMana + 2}마나</span>
-                ${cleared ? '<span class="rc-cleared">👑 초월 격파</span>' : boss.isMirrorDeck ? '<span class="rc-cleared" style="background:rgba(30,175,215,0.92);">🪞 내 덱 복제</span>' : '<span class="rc-cleared" style="background:rgba(255,66,184,0.85);">4-PHASE</span>'}
+                ${cleared ? '<span class="rc-cleared">👑 초월 격파</span>' : '<span class="rc-cleared" style="background:rgba(255,66,184,0.85);">4-PHASE</span>'}
               </div>
               <div class="rc-body">
                 <small class="rc-sub">${boss.subtitle}</small>
@@ -366,8 +366,7 @@ export function renderCataclysmScreen(hub) {
       raidConfig: boss,
       playerClass: hub.selectedClass,
       playerDeckIds: [...curDeck.cards],
-      enemyClass: boss.isMirrorDeck ? hub.selectedClass : boss.classId,
-      enemyDeckIds: boss.isMirrorDeck ? [...curDeck.cards] : null,
+      enemyClass: boss.classId,
       aiDifficulty: boss.aiDiff,
       anomalyId: cat.activeAnomaly || null,
       playerTalents: getTalentBonuses(hub.profile),

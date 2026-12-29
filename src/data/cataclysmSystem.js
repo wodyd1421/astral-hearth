@@ -117,32 +117,31 @@ export const CATACLYSM_BOSSES = [
     ]
   },
   {
-    id: 'cat_boss_mirror_archon',
-    name: '🪞 거울 차원 보스: 미러 아콘 Ω',
-    subtitle: 'MIRROR DIMENSION · COPIES YOUR EXACT CUSTOM/MYTHIC DECK!',
-    classId: 'boss_lich',
+    id: 'cat_boss_sargeras',
+    name: '🔥 천공 파괴신 사르게라스 Ω',
+    subtitle: 'CATACLYSM BOSS IV · 4-PHASE BURNING LEGION TITAN',
+    classId: 'warlock',
     aiDiff: 'celestial',
-    isMirrorDeck: true,
-    hp: 120,
-    armor: 25,
+    hp: 200,
+    armor: 35,
     bonusMana: 2,
-    portrait: './assets/art/raid_archon_zero.jpg',
-    color: '#63f0ff',
-    banter: '네가 창조한 신마저 내 거울 속에서 그대로 되돌려주마!!',
+    portrait: './assets/art/titan_sargeras.jpg',
+    color: '#ff6a2b',
+    banter: '불타는 군단의 업화가 온 우주를 잿더미로 만들리라!!',
     firstClearGold: 2000,
     firstClearDust: 2000,
     firstClearShards: 350,
     grantMythicVaultPack: true,
     heroPower: {
-      id: 'hp_cat_mir_1', name: '거울 투영', cost: 2, needsTarget: false,
-      desc: '상대 손패 무작위 카드 1장 복사(비용 -2) & 적 영웅 피해 2!',
-      effect: { type: 'cat_mirror_p1' }
+      id: 'hp_cat_sarg_1', name: '군단 소집', cost: 2, needsTarget: false,
+      desc: '3/3 도발·생명력 흡수 지옥 수호악마 소환 & 적 영웅 피해 2!',
+      effect: { type: 'cat_sargeras_p1' }
     },
     phases: [
-      { phase: 1, hpText: '120 → 91', desc: '플레이어의 커스텀·신화 덱을 100% 그대로 복제해 맞대결!' },
-      { phase: 2, threshold: 90, hpText: '90 → 61', title: '🪞 PHASE 2: 거울 반사막!!', desc: '방어도 +25 & 플레이어 최강 하수인 1기를 보스 전장에 완벽 복제!' },
-      { phase: 3, threshold: 60, hpText: '60 → 31', title: '🌀 PHASE 3: 차원 역전!!', desc: '플레이어 전장 전체 침묵 · 방어도 +25 · 영능 [절대 거울(0코 복사+방6+3딜)]!' },
-      { phase: 4, threshold: 30, hpText: '30 → 0',  title: '👁️🪞 PHASE 4: 거울 균열 Ω!!', desc: '방어도 +30 · [공허(공 12)] 개방 · 플레이어 덱 카드 2장을 0코로 복사!' }
+      { phase: 1, hpText: '200 → 151', desc: '지옥 수호악마 소환과 화염 군단 덱으로 지속 압박' },
+      { phase: 2, threshold: 150, hpText: '150 → 101', title: '🔥 PHASE 2: 불타는 군단 침공!!', desc: '플레이어 하수인 전체 피해 3 & 5/5 지옥불 정령 2기 강림!' },
+      { phase: 3, threshold: 100, hpText: '100 → 51',  title: '⚔️ PHASE 3: 파괴자의 대검 고르샬라크!!', desc: '방어도 +30 · 8/3 고르샬라크(치명·출혈3) 장착 · 영능 광역 3딜 강화!' },
+      { phase: 4, threshold: 50,  hpText: '50 → 0',    title: '☄️ PHASE 4: 성좌 소각 Ω!!', desc: '방어도 +30 · 전장 [공허(공 14)] 개방 · 9/9 지옥 거수 강림!' }
     ]
   }
 ];
@@ -235,7 +234,8 @@ export const BALANCE_PATCH_NOTES_V131 = [
     color: '#63f0ff',
     items: [
       '🛠 커스텀 카드 제작기 [⚖️ 공정 밸런스 모드] 기본 탑재! 실시간 파워 버짓 & 권장 마나 계산 (원하면 [🔓 샌드박스 무제한 모드] 체크해 기존처럼 0코 30/30 신 카드 제작 가능)',
-      '🪞 제4 대격변 초월 보스 [거울 차원 보스: 미러 아콘 Ω] 추가! 플레이어의 커스텀·신화 덱을 100% 그대로 복제해 맞대결!',
+      '🔥 제4 대격변 초월 보스 [천공 파괴신 사르게라스 Ω] 추가! (HP 200+방35 · 4페이즈 군단 티탄 보스)',
+      '🛡️ 상대 AI/보스 덱에서 플레이어 커스텀 카드 및 덱 복사 완전 차단 (이제 내가 만든 커스텀 카드는 오직 나만 사용!)',
       '📊 440판 대칭 시뮬레이션(플래티넘 AI) 기준 전 11직업 승률 RMSE 5.28% 달성 (이상적 균형 오차권 진입!)'
     ]
   }

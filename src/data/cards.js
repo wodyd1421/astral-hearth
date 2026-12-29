@@ -852,11 +852,11 @@ function injectExpansionVariety(deck, classId, swapCount, allowLegendaries = tru
   const isBoss = classId === 'boss_lich';
   const pool = COLLECTIBLE_CARDS.filter(c => {
     if (c.uncollectible || EXODIA_SOLO_SKIP.has(c.id)) return false;
-    if (c.rarity === 'mythic' || c.set === 'mythic100') return false;
+    if (c.rarity === 'mythic' || c.set === 'mythic100' || c.isCustomForged) return false;
     if (isBoss && (c.set === 'great_dark' || c.set === 'cosmos300' || c.set === 'grimoire100' || c.set === 'shadows60' || c.set === 'pantheon1000' || c.set === 'eternity1000' || c.set === 'cataclysm60')) return false;
     if (!isBoss && c.classId !== classId && c.classId !== 'neutral') return false;
     if (!allowLegendaries && (c.rarity === 'mythic' || c.rarity === 'legendary' || c.rarity === 'epic')) return false;
-    return c.isExpansion || c.isCustomForged;
+    return !!c.isExpansion;
   });
   if (pool.length === 0) return deck;
 
@@ -882,12 +882,6 @@ function injectExpansionVariety(deck, classId, swapCount, allowLegendaries = tru
         const idx = targetIdx >= 0 ? targetIdx : deck.length - 1;
         trySwapAiCard(deck, idx, spId);
       }
-    }
-    const customList = getCustomCardsList().filter(c => isBoss || c.classId === classId || c.classId === 'neutral');
-    if (customList.length > 0 && Math.random() < 0.5) {
-      const pickCustom = customList[Math.floor(Math.random() * customList.length)];
-      const idx = deck.findIndex(id => Math.abs((CARDS[id]?.cost || 3) - pickCustom.cost) <= 2);
-      if (idx >= 0) trySwapAiCard(deck, idx, pickCustom.id);
     }
   }
 
