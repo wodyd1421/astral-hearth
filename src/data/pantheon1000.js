@@ -148,7 +148,7 @@ const CLASS_THEMES = {
   },
   druid: {
     code: 'd', spells: 30, minions: 41, weapons: 0, locations: 4,
-    locType: 'loc_world_tree', locDesc: '빈 마나 수정 +1 (10 초과 가능) & 방어도 +3!',
+    locType: 'loc_world_tree', locDesc: '빈 마나 수정 +1 (10 초과 가능), 방어도 +3 & 비취 골렘 소환!',
     tribes: ['beast', 'dragon', 'elemental', null],
     spellNouns: ['자연가속', '비취우상', '야생포효', '휘둘러치기', '비취개화', '이중성장', '숲축복', '궁극역병', '달빛섬광', '별빛낙하', '자연진노', '나무껍질', '에메랄드파', '마력폭증', '야생선물', '세계수축복', '성좌개화', '달빛폭풍', '별빛우박', '숲결집', '자연치유', '비취폭풍', '생명개화', '태양광선', '대지축복', '별빛가속', '에메랄드빛', '성계개화', '세계수각성', '태초역병'],
     minionNouns: ['숲수호자', '곰드루이드', '표범변신사', '나무정령', '고대정령', '비취골렘사', '달빛사슴', '에메랄드용', '자연현자', '별빛드루이드', '야생수호병', '세계수지기', '달빛올빼미', '숲거인', '비취수호자', '태양드루이드', '꽃정령', '대지거인', '성좌사슴', '야생용', '자연사도', '달빛정령', '숲대장', '고대나무', '에메랄드수호자', '별빛고대정령', '세계수용', '비취대현자', '태양거인', '자연군주', '달빛대드루이드', '숲대정령', '에메랄드대용', '세계수거수', '성좌드루이드', '야생대군주', '자연대현자', '별빛신수', '세계수군주', '에메랄드제왕', '태초수호신'],
@@ -312,7 +312,7 @@ function makeSpell(clsId, idx, theme, clsIdx) {
     const pool = clsId === 'mage' ? 'mage_spell' : (idx % 2 === 0 ? 'any_spell' : 'own_spell');
     const disc = isLeg ? 1 : 0;
     effect = { type: 'discover', pool, costReduce: disc };
-    desc = `${pool === 'mage_spell' ? '마법사 주문' : '주문 카드'}을 <b>발견</b>합니다${disc ? ` (비용 -${disc})` : ''}!`;
+    desc = `${pool === 'mage_spell' ? '마법사 주문을' : pool === 'own_spell' ? '직업 주문을' : '주문 카드를'} <b>발견</b>합니다${disc ? ` (비용 -${disc})` : ''}!`;
   } else if (variant === 8) {
     cost = 2 + (idx % 2);
     const arm = 2 + powerBonus * 2;
@@ -563,13 +563,18 @@ function makeMinion(clsId, idx, theme, clsIdx) {
     extra.overkill = { type: 'gain_armor', amount: 3 };
     parts.push('💥 <b>압살:</b> 방어도 +3!');
   } else if (mech === 13) {
+    const hasLs = kws.includes('lifesteal');
     extra.infuse = {
       need: 3, name: `${name} (주입)`, atk: atk + 1, hp: hp + 2,
-      keywords: [...kws.filter(k => k !== 'stealth'), 'lifesteal'],
+      keywords: Array.from(new Set([...kws.filter(k => k !== 'stealth'), 'lifesteal'])),
       battlecry: { type: 'gain_armor', amount: 3 },
-      desc: '✨ <b>주입 완료!</b> +1/+2 · <b>생명력 흡수</b> · <b>함성:</b> 방어도 +3!'
+      desc: hasLs
+        ? '✨ <b>주입 완료!</b> +1/+2 · <b>함성:</b> 방어도 +3!'
+        : '✨ <b>주입 완료!</b> +1/+2 · <b>생명력 흡수</b> · <b>함성:</b> 방어도 +3!'
     };
-    parts.push('🩸 <b>주입 (3):</b> +1/+2, <b>생명력 흡수</b> & 함성 방어도 +3!');
+    parts.push(hasLs
+      ? '🩸 <b>주입 (3):</b> +1/+2 & 함성 방어도 +3!'
+      : '🩸 <b>주입 (3):</b> +1/+2, <b>생명력 흡수</b> & 함성 방어도 +3!');
   } else if (mech === 14) {
     extra.outcast = { bonusAtk: 1, bonusHp: 1 };
     parts.push('🟣 <b>추방자:</b> +1/+1!');

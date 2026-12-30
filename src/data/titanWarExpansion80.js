@@ -110,11 +110,11 @@ const LIST = [
 
   // ==================== 8. DRUID (6) ====================
   M('twar_d1', '이오나의 새싹 정령', 'druid', 'common', 1, 1, 2, 'eonar', '정령. <b>정령 연쇄:</b> 방어도 +3 & 카드 1장 드로우!', { tribe: 'elemental', elementalChain: { armor: 3, draw: 1 } }),
-  M('twar_d2', '생명의 꼬마 수호수', 'druid', 'legendary', 3, 2, 4, 'eonar', '<b>도발</b>. <b>함성:</b> 빈 마나 수정 +1!', { set: 'low_leg', keywords: ['taunt'], battlecry: { type: 'ramp_mana', amount: 1 } }),
-  S('twar_d3', '세계수의 풍요', 'druid', 'common', 2, 'eonar', '<b>교환성</b>. 빈 마나 수정 +1 & 방어도 +3!', { type: 'ramp_and_armor', mana: 1, armor: 3 }, { tradeable: true }),
+  M('twar_d2', '생명의 꼬마 수호수', 'druid', 'legendary', 3, 2, 4, 'eonar', '<b>도발</b>. <b>함성:</b> 빈 마나 수정 +1 (10 초과 가능!) 획득!', { set: 'low_leg', keywords: ['taunt'], battlecry: { type: 'ramp_mana', amount: 1 } }),
+  S('twar_d3', '세계수의 풍요', 'druid', 'common', 2, 'eonar', '<b>교환성</b>. 빈 마나 수정 +1 (10 초과 가능!) & 방어도 +3!', { type: 'ramp_and_armor', mana: 1, armor: 3 }, { tradeable: true }),
   M('twar_d4', '에메랄드 비취 정령', 'druid', 'rare', 3, 3, 4, 'vesper', '정령. <b>정령 연쇄:</b> 비취 골렘 소환 & +1/+1!', { tribe: 'elemental', elementalChain: { bonusAtk: 1, bonusHp: 1, summonJade: true } }),
   M('twar_d5', '고대 숲의 별빛 곰', 'druid', 'epic', 5, 5, 7, 'vesper', '야수. <b>도발</b>, <b>반사</b>, <b>🔥 광폭:</b> 내 영웅 생명력 6 회복!', { tribe: 'beast', keywords: ['taunt', 'reflect'], frenzy: { type: 'heal_hero', amount: 6 } }),
-  M('twar_d6', '별빛 세계수 화신 Ω', 'druid', 'legendary', 8, 6, 8, 'eonar', '정령. <b>도발</b>, <b>천상의 보호막</b>. <b>함성:</b> 모든 아군 +1/+1!', { tribe: 'elemental', keywords: ['taunt', 'divineShield'], battlecry: { type: 'buff_all_allies', atk: 1, hp: 1 } }),
+  M('twar_d6', '별빛 세계수 화신 Ω', 'druid', 'legendary', 8, 6, 8, 'eonar', '정령. <b>도발</b>, <b>천상의 보호막</b>. <b>함성:</b> 다른 모든 아군 하수인에게 +1/+1을 부여합니다!', { tribe: 'elemental', keywords: ['taunt', 'divineShield'], battlecry: { type: 'buff_all_allies', atk: 1, hp: 1 } }),
 
   // ==================== 9. SHAMAN (6) ====================
   M('twar_s1', '번개 불꽃 정령', 'shaman', 'common', 1, 2, 1, 'lev', '정령. <b>정령 연쇄:</b> 무작위 적에게 피해 2!', { tribe: 'elemental', elementalChain: { snipe: 2 } }),

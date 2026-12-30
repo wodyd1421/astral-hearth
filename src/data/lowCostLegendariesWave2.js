@@ -134,11 +134,11 @@ const LIST = [
   }),
 
   // ==================== DRUID (4: 0·1·2·3코) ====================
-  LS('lw2_d0', '세계수의 축복씨앗', 'druid', 1, 'dkDru', '<b>교환성</b>. 빈 마나 수정 +1 획득!', { type: 'ramp_mana', amount: 1 }, { tradeable: true }),
+  LS('lw2_d0', '세계수의 축복씨앗', 'druid', 1, 'dkDru', '<b>교환성</b>. 빈 마나 수정 +1 (10 초과 가능!) 획득!', { type: 'ramp_mana', amount: 1 }, { tradeable: true }),
   LM('lw2_d1', '비취 정령 코다', 'druid', 2, 1, 2, 'sanctum', '<b>천상의 보호막</b>. <b>함성:</b> 비취 골렘 소환!', {
     keywords: ['divineShield'], battlecry: { type: 'summon_jade' }
   }),
-  LL('lw2_d2', '별빛 세계수 묘목', 'druid', 3, 2, 'dkDru', '<b>🏛️ 전설 장소 (내구도 2)</b>. 발동: 빈 마나 수정 +1, 방어도 +3 & <b>비취 골렘</b> 소환!', { type: 'loc_world_tree' }),
+  LL('lw2_d2', '별빛 세계수 묘목', 'druid', 3, 2, 'dkDru', '<b>🏛️ 전설 장소 (내구도 2)</b>. 발동: 빈 마나 수정 +1 (10 초과 가능), 방어도 +3 & <b>비취 골렘</b> 소환!', { type: 'loc_world_tree' }),
   LM('lw2_d3', '황혼의 드루이드 말퓨리온 Jr.', 'druid', 3, 2, 4, 'twGod', '<b>도발</b>, <b>✨ 마법폭주:</b> 카드 1장 드로우! <b>함성:</b> 방어도 +3!', {
     keywords: ['taunt', 'spellburst'], spellburst: { type: 'draw', amount: 1 }, battlecry: { type: 'gain_armor', amount: 3 }
   }),

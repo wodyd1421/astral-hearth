@@ -64,7 +64,7 @@ export const EXPANSION_CLASSES = {
       name: '변신',
       cost: 2,
       needsTarget: false,
-      desc: '이번 턴에 공격력 +1, 방어도 +1을 얻습니다.',
+      desc: '내 영웅이 이번 턴 공격력 +1을 얻고, 방어도 +1을 얻습니다.',
       effect: { type: 'shapeshift', atk: 1, armor: 1 }
     }
   },
@@ -561,20 +561,20 @@ export const EXPANSION_CARDS = {
   d_wild_growth: {
     id: 'd_wild_growth', name: '급속 성장', classId: 'druid', type: 'spell', rarity: 'common', cost: 2,
     art: './assets/art/char_vesper.jpg',
-    desc: '영구히 최대 마나 수정을 +1 얻습니다 (10마나면 카드 1장 드로우).',
+    desc: '영구히 빈 마나 수정을 +1 얻습니다 (10 초과 가능!).',
     effect: { type: 'ramp_mana', amount: 1 }
   },
   d_wrath: {
     id: 'd_wrath', name: '천벌', classId: 'druid', type: 'spell', rarity: 'common', cost: 2,
     needsTarget: true, targetFilter: 'enemy_minion',
     art: './assets/art/card_fireball.jpg',
-    desc: '적 하수인에게 피해를 $3 주거나, 처치 시 카드를 1장 뽑습니다.',
+    desc: '적 하수인에게 피해를 $3 줍니다. 처치하면 카드를 1장 뽑습니다.',
     effect: { type: 'mortal_coil', amount: 3 }
   },
   d_jade_blossom: {
     id: 'd_jade_blossom', name: '비취 꽃', classId: 'druid', type: 'spell', rarity: 'common', cost: 3, isExpansion: true,
     art: './assets/art/char_lunaria.jpg',
-    desc: '<b>비취 골렘</b>을 소환하고 최대 마나 수정을 +1 얻습니다!',
+    desc: '<b>비취 골렘</b>을 소환하고 빈 마나 수정을 +1 얻습니다 (10 초과 가능!).',
     effect: { type: 'jade_ramp' }
   },
   d_savage_roar: {

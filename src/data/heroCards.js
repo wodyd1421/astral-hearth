@@ -120,11 +120,11 @@ export const HERO_CARDS = {
     id: 'dk_druid', name: '역병의 말퓨리온', classId: 'druid', type: 'hero', rarity: 'legendary', cost: 7,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_druid.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 1/4 도발 역병 풍뎅이 2마리 소환! 영능: <b>역병 군주</b>(이번 턴 공+3 & 방어도+3).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 1/4 도발 역병 풍뎅이 2마리 소환! 영능: <b>역병 군주</b>(이번 턴 내 영웅 공격력 +3, 방어도 +3).',
     battlecry: { type: 'summon_multiple', tokenId: 'tok_dk_scarab', count: 2 },
     heroPower: {
       id: 'hp_dk_druid', name: '역병 군주', cost: 2, needsTarget: false,
-      desc: '이번 턴 영웅 공격력 +3과 방어도 +3을 얻습니다.',
+      desc: '내 영웅이 이번 턴 공격력 +3을 얻고, 방어도 +3을 얻습니다.',
       effect: { type: 'shapeshift', atk: 3, armor: 3 }
     }
   },

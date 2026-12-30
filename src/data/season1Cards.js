@@ -331,7 +331,7 @@ export const SEASON1_CARDS = {
   loc_druid: {
     id: 'loc_druid', name: '세계수의 뿌리', classId: 'druid', type: 'location', rarity: 'rare', cost: 3, dur: 2,
     isExpansion: true, set: 'season1', art: ART.dkDru,
-    desc: '<b>🏛️ 장소 (내구도 2)</b>. 발동: 빈 마나 수정 +1, 방어도 +3 & <b>비취 골렘</b> 소환!',
+    desc: '<b>🏛️ 장소 (내구도 2)</b>. 발동: 빈 마나 수정 +1 (10 초과 가능), 방어도 +3 & <b>비취 골렘</b> 소환!',
     locEffect: { type: 'loc_world_tree' }
   },
   loc_shaman: {

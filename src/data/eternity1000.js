@@ -572,7 +572,7 @@ function makeMinion(clsId, idx, theme, clsIdx) {
     const dormTypes = [
       { spec: { type: 'aoe_enemies', amount: 2 }, txt: '각성 시 모든 적 하수인 피해 2!' },
       { spec: { type: 'draw_shield', draw: 1 }, txt: '각성 시 카드 1장 드로우 & 천상의 보호막!' },
-      { spec: { type: 'ramp_buff_all', atk: 1, hp: 1 }, txt: '각성 시 빈 마나 수정 +1 & 모든 아군 +1/+1!' },
+      { spec: { type: 'ramp_buff_all', atk: 1, hp: 1 }, txt: '각성 시 빈 마나 수정 +1 (10 초과 가능) & 모든 아군 +1/+1!' },
       { spec: { type: 'face_dmg', dmg: 3 }, txt: '각성 시 적 영웅에게 피해 3!' },
       { spec: { type: 'heal_hero', amount: 5 }, txt: '각성 시 내 영웅 생명력 5 회복!' },
       { spec: { type: 'shield_allies' }, txt: '각성 시 모든 아군에게 천상의 보호막 부여!' }

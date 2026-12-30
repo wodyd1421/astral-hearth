@@ -310,7 +310,7 @@ const LIST = [
     '<b>도발</b>, 🧩 <b>미니미</b>. 🎵 <b>피날레:</b> 방어도 +5!',
     { keywords: ['taunt'], miniaturize: true, finale: { gainArmor: 5 } }),
   S('exp_d4', '자연의 교향곡', 'druid', 'epic', 4, 'sanctum',
-    '빈 마나 수정 +1 & 방어도 +4. 🎵 <b>피날레:</b> 카드를 2장 뽑습니다!',
+    '빈 마나 수정 +1 (10 초과 가능!) & 방어도 +4. 🎵 <b>피날레:</b> 카드를 2장 뽑습니다!',
     { type: 'ramp_and_armor', mana: 1, armor: 4 },
     { finale: { draw: 2 } }),
   M('exp_d5', '세계수 피날레 수호자 Ω', 'druid', 'legendary', 7, 6, 8, 'eonar',

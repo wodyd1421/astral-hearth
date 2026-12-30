@@ -90,9 +90,9 @@ const LIST = [
 
   // ==================== DRUID (4) ====================
   M('tw_d1', '황혼 숲 수호수', 'druid', 'common', 3, 2, 5, 'sanctum', '<b>도발</b>, <b>반사</b>, <b>✨ 마법폭주:</b> 방어도 +5!', { keywords: ['taunt', 'reflect', 'spellburst'], spellburst: { type: 'armor', amount: 5 } }),
-  S('tw_d2', '별빛 만개', 'druid', 'rare', 3, 'starfall', '<b>교환성</b>. 빈 마나 수정 +1 획득 & 비취 골렘 소환!', { type: 'jade_ramp' }, { tradeable: true }),
+  S('tw_d2', '별빛 만개', 'druid', 'rare', 3, 'starfall', '<b>교환성</b>. 빈 마나 수정 +1 (10 초과 가능!) 획득 & <b>비취 골렘</b> 소환!', { type: 'jade_ramp' }, { tradeable: true }),
   M('tw_d3', '고대 비취 거목', 'druid', 'epic', 6, 5, 7, 'colBeh', '<b>도발</b>, <b>환생</b>. <b>함성 & 죽메:</b> 비취 골렘 소환!', { keywords: ['taunt', 'reborn'], battlecry: { type: 'summon_jade' }, deathrattle: { type: 'summon_jade' } }),
-  M('tw_d4', '황혼의 세계수 이세라', 'druid', 'legendary', 9, 6, 11, 'twGod', '용족. <b>도발</b>, <b>반사</b>. 턴 종료 시 0코 꿈의 카드 생성!', { tribe: 'dragon', keywords: ['taunt', 'reflect'], endOfTurnDream: true }),
+  M('tw_d4', '황혼의 세계수 이세라', 'druid', 'legendary', 9, 6, 11, 'twGod', '용족. <b>도발</b>, <b>반사</b>. 내 턴 종료 시 0코 꿈의 카드(화염구/얼음 화살/하늘빛 비룡 중 1장)를 손에 추가합니다!', { tribe: 'dragon', keywords: ['taunt', 'reflect'], endOfTurnDream: true }),
 
   // ==================== SHAMAN (4) ====================
   M('tw_s1', '폭풍 구름 정령', 'shaman', 'common', 3, 3, 4, 'levEmp', '<b>✨ 마법폭주:</b> 모든 적 하수인에게 피해 2!', { keywords: ['spellburst'], spellburst: { type: 'aoe_enemies', amount: 2 } }),
