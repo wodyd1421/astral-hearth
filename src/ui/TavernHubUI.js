@@ -575,10 +575,18 @@ export class TavernHubUI {
     const nearArches = new Set(nearDecks.map(d => d.arch)).size;
     const autoPreview = previewEloDelta(elo, nearAvgElo, totalGames, this.profile.streak);
     const isPlacement = totalGames < PLACEMENT_GAMES;
-    // Pick 6 closest Elo-indexed decks as an anonymized/live bracket preview
-    const previewDecks = [...nearDecks]
-      .sort((a, b) => Math.abs(a.elo - elo) - Math.abs(b.elo - elo))
-      .slice(0, 6);
+    // Pick balanced bracket around player's ELO (2 decks immediately above + 2 immediately below) so player's row is ALWAYS centered & visible without scrolling!
+    const aboveMe = nearDecks.filter(d => d.elo > elo).sort((a, b) => a.elo - b.elo).slice(0, 2).reverse();
+    const belowMe = nearDecks.filter(d => d.elo <= elo).sort((a, b) => b.elo - a.elo).slice(0, 2);
+    const previewDecks = [...aboveMe, ...belowMe];
+    if (previewDecks.length < 4) {
+      const seen = new Set(previewDecks.map(d => d.id));
+      for (const d of [...nearDecks].sort((a, b) => Math.abs(a.elo - elo) - Math.abs(b.elo - elo))) {
+        if (previewDecks.length >= 4) break;
+        if (!seen.has(d.id)) { previewDecks.push(d); seen.add(d.id); }
+      }
+      previewDecks.sort((a, b) => b.elo - a.elo);
+    }
 
     const colProg = getCollectionProgress(this.profile);
     const unclaimedCnt = countUnclaimedRewards(this.profile);
@@ -627,15 +635,23 @@ export class TavernHubUI {
         return true;
       });
     };
-    const renderModalDeckRows = (list) => `
-      ${list.slice(0, 200).map(d => {
+    const renderModalDeckRows = (list) => {
+      const q = (this.deckIndexQuery || '').trim().toLowerCase();
+      const showUnifiedRank = !q && this.deckIndexCls === 'all' && this.deckIndexArch === 'all';
+      const playerMatchesFilter =
+        (this.deckIndexCls === 'all' || this.deckIndexCls === this.selectedClass) &&
+        this.deckIndexArch === 'all' &&
+        (!q || `${myLadderRank}위 ${elo} 내 랭크 ${curDeckName} ${myCls.name} 나 me`.toLowerCase().includes(q));
+
+      const renderAiRow = (d) => {
         const dc = CLASSES[d.classId] || CLASSES.mage;
         const dt = getTierForElo(d.elo);
         const isNear = Math.abs(d.elo - elo) <= 120;
-        const rNum = d.rank ?? (d.idx + 1);
+        const rawRank = d.rank ?? (d.idx + 1);
+        const shownRank = showUnifiedRank ? (d.elo > elo ? rawRank : rawRank + 1) : rawRank;
         return `
           <div class="dim-row ${isNear ? 'near' : ''}">
-            <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
+            <span class="rrc-idx">${fmtDeckRank(shownRank)}</span>
             <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
             <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
             <span class="rrc-name">${d.name}</span>
@@ -643,10 +659,66 @@ export class TavernHubUI {
             <span class="dim-mc">${d.wins}/${d.games}승</span>
           </div>
         `;
-      }).join('')}
-      ${list.length > 200 ? `<div class="dim-more">… 외 ${list.length - 200}종 (검색어나 직업/아키타입 필터로 좁혀보세요!)</div>` : ''}
-      ${list.length === 0 ? `<div class="dim-more">조건에 맞는 덱이 없습니다.</div>` : ''}
-    `;
+      };
+
+      const myRowHTML = `
+        <div class="dim-row is-me" id="dim-my-rank-row">
+          <span class="rrc-idx">⭐ ${fmtDeckRank(myLadderRank)}</span>
+          <span class="rrc-elo" style="border-color:${tier.color}">${tier.icon} ${elo}</span>
+          <span class="rrc-cls" style="color:${myCls.color}">${myCls.name}</span>
+          <span class="rrc-name"><span class="dim-me-pill">내 순위</span> ${curDeckName} <small>(상위 ${myTopPct}%)</small></span>
+          <span class="rrc-arch is-me">내 덱</span>
+          <span class="dim-mc">${this.profile.wins}승 ${this.profile.losses}패</span>
+        </div>
+      `;
+
+      // Find exact ELO insertion index for player inside filtered list (descending ELO)
+      let insertAt = list.findIndex(d => d.elo <= elo);
+      if (insertAt < 0) insertAt = list.length;
+
+      const topSlice = list.slice(0, 200);
+      let html = '';
+      let meInserted = false;
+      for (let i = 0; i < topSlice.length; i++) {
+        if (playerMatchesFilter && !meInserted && i === insertAt) {
+          html += myRowHTML;
+          meInserted = true;
+        }
+        html += renderAiRow(topSlice[i]);
+      }
+      if (playerMatchesFilter && !meInserted && insertAt <= topSlice.length) {
+        html += myRowHTML;
+        meInserted = true;
+      }
+
+      // If player sits beyond top 200, ALWAYS append a live ±5 neighborhood window with player's highlighted row!
+      if (playerMatchesFilter && !meInserted && list.length > 200) {
+        const winStart = Math.max(200, insertAt - 5);
+        const winEnd = Math.min(list.length, insertAt + 5);
+        html += `<div class="dim-more">⋯ 상위 200위 이하 생략 · 내 현재 등수 근방 (${fmtDeckRank(myLadderRank)} / 1,001위) ⋯</div>`;
+        for (let i = winStart; i < winEnd; i++) {
+          if (!meInserted && i === insertAt) {
+            html += myRowHTML;
+            meInserted = true;
+          }
+          html += renderAiRow(list[i]);
+        }
+        if (!meInserted) {
+          html += myRowHTML;
+          meInserted = true;
+        }
+        if (winEnd < list.length) {
+          html += `<div class="dim-more">… 아래로 ${list.length - winEnd}종 더 있음 (검색어나 필터로 좁혀보세요!)</div>`;
+        }
+      } else if (list.length > 200) {
+        html += `<div class="dim-more">… 외 ${list.length - 200}종 (검색어나 직업/아키타입 필터로 좁혀보세요!)</div>`;
+      }
+
+      if (list.length === 0 && !meInserted) {
+        html += `<div class="dim-more">조건에 맞는 덱이 없습니다.</div>`;
+      }
+      return html;
+    };
     const modalDecks = this.deckIndexModalOpen ? filterModalDecks() : [];
 
     this.root.innerHTML = `
@@ -654,14 +726,15 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.9.4 WEAPON USES & MINION ART CLARITY · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
+            <span class="th-kicker">v14.9.5 LIVE PLAYER RANK IN LEADERBOARD · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
-            <button class="elo-badge-btn" id="btn-go-elo" style="--tier-col:${tier.color}" title="클릭해서 ELO 랭크 & 전적 상세 보기">
+            <button class="elo-badge-btn" id="btn-go-elo" style="--tier-col:${tier.color}" title="클릭해서 ELO 랭크 & 전적 상세 보기 (현재 ${myLadderRank}위 / 1,001 · 상위 ${myTopPct}%)">
               <span class="eb-icon">${tier.icon}</span>
               <span class="eb-tier">${tier.name}</span>
               <strong class="eb-num">${elo} ELO</strong>
+              <span class="eb-rank">${myLadderRank}위</span>
               ${this.profile.streak >= 2 ? `<span class="eb-streak">🔥${this.profile.streak}연승</span>` : ''}
             </button>
             <span class="gold-pill">🪙 ${this.profile.gold}G</span>
@@ -675,7 +748,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.4 영웅 무기 사용 횟수 표기 & 하수인 무기 일러스트 136종 교체">⚖️ 패치노트 v14.9.4</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.5 랭킹표 내 등수 실시간 표시 & 내 위치 바로가기">⚖️ 패치노트 v14.9.5</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -774,20 +847,40 @@ export class TavernHubUI {
                 <button type="button" class="tavern-chip sm gold" id="btn-open-deck-index">📊 1,000덱 ELO 인덱스 도감</button>
               </div>
               <div class="rrc-preview-list">
-                ${previewDecks.map(d => {
-                  const dc = CLASSES[d.classId] || CLASSES.mage;
-                  const dt = getTierForElo(d.elo);
-                  const rNum = d.rank ?? (d.idx + 1);
-                  return `
-                    <div class="rrc-preview-row">
-                      <span class="rrc-idx">${fmtDeckRank(rNum)}</span>
-                      <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
-                      <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
-                      <span class="rrc-name">${d.name}</span>
-                      <span class="rrc-arch">${d.archLabel}</span>
+                ${(() => {
+                  const myPrevRow = `
+                    <div class="rrc-preview-row is-me">
+                      <span class="rrc-idx">⭐ ${fmtDeckRank(myLadderRank)}</span>
+                      <span class="rrc-elo" style="border-color:${tier.color}">${tier.icon} ${elo}</span>
+                      <span class="rrc-cls" style="color:${myCls.color}">${myCls.name}</span>
+                      <span class="rrc-name"><span class="dim-me-pill">내 순위</span> ${curDeckName}</span>
+                      <span class="rrc-arch is-me">상위 ${myTopPct}%</span>
                     </div>
                   `;
-                }).join('')}
+                  let out = '';
+                  let placed = false;
+                  for (const d of previewDecks) {
+                    if (!placed && d.elo <= elo) {
+                      out += myPrevRow;
+                      placed = true;
+                    }
+                    const dc = CLASSES[d.classId] || CLASSES.mage;
+                    const dt = getTierForElo(d.elo);
+                    const rawRank = d.rank ?? (d.idx + 1);
+                    const shownRank = d.elo > elo ? rawRank : rawRank + 1;
+                    out += `
+                      <div class="rrc-preview-row">
+                        <span class="rrc-idx">${fmtDeckRank(shownRank)}</span>
+                        <span class="rrc-elo" style="border-color:${dt.color}">${dt.icon} ${d.elo}</span>
+                        <span class="rrc-cls" style="color:${dc.color}">${dc.name}</span>
+                        <span class="rrc-name">${d.name}</span>
+                        <span class="rrc-arch">${d.archLabel}</span>
+                      </div>
+                    `;
+                  }
+                  if (!placed) out += myPrevRow;
+                  return out;
+                })()}
               </div>
             </div>
             ${this.renderDeckPickerHTML(this.selectedClass, {
@@ -812,8 +905,17 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="deck-index-backdrop">
             <div class="patch-notes-modal deck-index-modal">
               <div class="pn-head">
-                <h2>📊 1,000덱 몬테카를로 ELO 순위표 (1위 ${RANKED_DECK_STATS.maxElo} → 1,000위 ${RANKED_DECK_STATS.minElo} ELO · ${RANKED_DECK_STATS.totalMcGames.toLocaleString()}판 실측)</h2>
+                <h2>📊 1,000덱 몬테카를로 ELO 순위표 (총 1,001명 · 1위 ${RANKED_DECK_STATS.maxElo} → 1,000위 ${RANKED_DECK_STATS.minElo} ELO)</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-deck-index">✕ 닫기</button>
+              </div>
+              <div class="dim-my-banner" style="--tier-col:${tier.color}">
+                <div class="dmb-left">
+                  <span class="dmb-badge">⭐ 내 랭킹</span>
+                  <strong class="dmb-rank">${fmtDeckRank(myLadderRank)} <small>/ 1,001위 (상위 ${myTopPct}%)</small></strong>
+                  <span class="rrc-elo" style="border-color:${tier.color}">${tier.icon} ${elo} ELO</span>
+                  <span class="dmb-deck" style="color:${myCls.color}">${myCls.name} · <b>${curDeckName}</b> (${this.profile.wins}승 ${this.profile.losses}패)</span>
+                </div>
+                <button type="button" class="tavern-chip sm gold" id="btn-dim-jump-me">🎯 내 등수 위치로</button>
               </div>
               <div class="dim-filters">
                 <button type="button" class="tavern-chip sm ${this.deckIndexOnlyNear ? 'gold' : ''}" id="btn-dim-near">${this.deckIndexOnlyNear ? `🎯 내 ELO ±150만 보기 ON (${elo - 150}~${elo + 150})` : '🌐 전체 1,000덱 보기'}</button>
@@ -838,7 +940,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.9.4 영웅 무기 사용 횟수 명확화 · 하수인 무기 일러스트 136종 전면 교체</h2>
+                <h2>⚖️ v14.9.5 랭킹표 내 등수 실시간 표시 · 내 위치 바로가기 · 100% 공정 30 HP</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
@@ -883,6 +985,35 @@ export class TavernHubUI {
       this.audio.play('card_draw');
       this.render();
     });
+    this.root.querySelector('#btn-dim-jump-me')?.addEventListener('click', () => {
+      this.audio.play('coin');
+      const jumpNow = () => {
+        const row = this.root.querySelector('#dim-my-rank-row');
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          row.classList.remove('pulse-me');
+          void row.offsetWidth;
+          row.classList.add('pulse-me');
+        }
+      };
+      if (this.deckIndexQuery || this.deckIndexArch !== 'all' || (this.deckIndexCls !== 'all' && this.deckIndexCls !== this.selectedClass)) {
+        this.deckIndexQuery = '';
+        this.deckIndexCls = 'all';
+        this.deckIndexArch = 'all';
+        this.deckIndexOnlyNear = true;
+        this.render();
+        setTimeout(jumpNow, 30);
+      } else {
+        jumpNow();
+      }
+    });
+    if (this._pendingJumpToMyRank && this.deckIndexModalOpen) {
+      this._pendingJumpToMyRank = false;
+      setTimeout(() => {
+        const row = this.root.querySelector('#dim-my-rank-row');
+        row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 40);
+    }
     this.root.querySelector('#sel-dim-cls')?.addEventListener('change', (ev) => {
       this.deckIndexCls = ev.target.value;
       this.render();
@@ -2111,6 +2242,7 @@ export class TavernHubUI {
             <h1>${tier.icon} 내 ELO 랭크 & 전적</h1>
           </div>
           <div class="th-right">
+            <button class="tavern-chip gold" id="btn-elo-open-ranking">📊 전체 랭킹표에서 내 등수 보기 (${myRank}위)</button>
             <button class="tavern-chip ${this.confirmResetElo ? 'gold' : ''}" id="btn-elo-reset">
               ${this.confirmResetElo ? `정말 ${DEFAULT_ELO}으로 초기화할까요? (클릭)` : `ELO 초기화 (${DEFAULT_ELO})`}
             </button>
@@ -2189,6 +2321,16 @@ export class TavernHubUI {
     `;
 
     this.root.querySelector('#btn-elo-back').addEventListener('click', () => { this.audio.play('end_turn'); this.open('lobby'); });
+    this.root.querySelector('#btn-elo-open-ranking')?.addEventListener('click', () => {
+      this.audio.play('card_draw');
+      this.deckIndexModalOpen = true;
+      this.deckIndexOnlyNear = false;
+      this.deckIndexCls = 'all';
+      this.deckIndexArch = 'all';
+      this.deckIndexQuery = '';
+      this._pendingJumpToMyRank = true;
+      this.open('lobby');
+    });
     this.root.querySelector('#btn-elo-reset').addEventListener('click', () => {
       if (!this.confirmResetElo) {
         this.confirmResetElo = true;

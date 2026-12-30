@@ -4427,6 +4427,75 @@ input[type="range"]::-moz-range-thumb {
   font-size: 0.75rem;
 }
 .dim-row.near { border-color: rgba(255, 214, 102, 0.45); background: rgba(58, 38, 84, 0.55); }
+.eb-rank {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 210, 77, 0.22);
+  border: 1px solid rgba(255, 214, 102, 0.72);
+  color: #ffe88c;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.dim-my-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 14px;
+  background: linear-gradient(90deg, rgba(255, 200, 60, 0.18), rgba(64, 168, 255, 0.14));
+  border-bottom: 1.5px solid rgba(255, 210, 77, 0.55);
+}
+.dmb-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #fff6dc;
+}
+.dmb-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d99b1e, #ffe066);
+  color: #241404;
+  font-weight: 900;
+  font-size: 0.72rem;
+}
+.dmb-rank { font-size: 0.96rem; color: #ffe885; }
+.dmb-rank small { font-size: 0.74rem; color: #d6c8e8; font-weight: 700; }
+.dmb-deck { font-size: 0.76rem; font-weight: 700; }
+.dim-row.is-me,
+.rrc-preview-row.is-me {
+  border: 2px solid #ffd24d !important;
+  background: linear-gradient(90deg, rgba(255, 204, 64, 0.28), rgba(74, 188, 255, 0.18)) !important;
+  box-shadow: 0 0 16px rgba(255, 210, 77, 0.38);
+}
+.dim-row.is-me.pulse-me {
+  animation: dimMePulse 0.7s ease;
+}
+@keyframes dimMePulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(255, 210, 77, 0.38); transform: scale(1); }
+  45% { box-shadow: 0 0 30px rgba(255, 232, 120, 0.95); transform: scale(1.015); }
+}
+.dim-me-pill {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 4px;
+  border-radius: 999px;
+  background: #ffd24d;
+  color: #241404;
+  font-size: 0.65rem;
+  font-weight: 900;
+  vertical-align: middle;
+}
+.rrc-arch.is-me {
+  background: rgba(255, 210, 77, 0.28);
+  color: #fff2b2;
+  border: 1px solid rgba(255, 210, 77, 0.65);
+  font-weight: 800;
+}
 .rrc-idx { font-family: monospace; color: #ffd982; min-width: 56px; font-weight: 800; white-space: nowrap; }
 .rrc-elo { padding: 1px 6px; border-radius: 999px; border: 1px solid #ffd24d; background: rgba(0,0,0,0.45); font-weight: 800; color: #fff5d4; white-space: nowrap; font-size: 0.72rem; }
 .rrc-cls { font-weight: 800; min-width: 58px; white-space: nowrap; }
