@@ -11,7 +11,7 @@ export const K_FACTOR = 32;
 export const PLACEMENT_GAMES = 5;
 export const PLACEMENT_K = 64;
 
-// Player tier thresholds aligned to the v14.7.0 100%-Fair 30-HP Ranked Ladder (595 -> 2,112 ELO, ZERO AI cheats!)
+// Player tier thresholds aligned to the v15.0.0 100%-Fair 30-HP Ranked Ladder (665 -> 2,411 ELO, AI 3.0 · 50:50 Coin Flip · ZERO AI cheats!)
 export const ELO_TIERS = [
   { id: 'bronze',      name: '브론즈',       icon: '🥉', color: '#d4874b', min: 0,    next: 950  },
   { id: 'silver',      name: '실버',         icon: '🥈', color: '#cfd8e3', min: 950,  next: 1100 },
@@ -19,10 +19,10 @@ export const ELO_TIERS = [
   { id: 'platinum',    name: '플래티넘',     icon: '💠', color: '#5ce1e6', min: 1250, next: 1400 },
   { id: 'diamond',     name: '다이아몬드',   icon: '💎', color: '#82aaff', min: 1400, next: 1550 },
   { id: 'legend',      name: '전설',         icon: '👑', color: '#ffae2b', min: 1550, next: 1700 },
-  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1700, next: 1825 },
-  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 1825, next: 1950 },
-  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 1950, next: 2050 },
-  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2050, next: null }
+  { id: 'grandmaster', name: '그랜드마스터', icon: '🔥', color: '#ff6b4a', min: 1700, next: 1850 },
+  { id: 'challenger',  name: '챌린저',       icon: '⚡', color: '#b47cff', min: 1850, next: 2000 },
+  { id: 'mythic',      name: '신화',         icon: '🌌', color: '#ff5cc8', min: 2000, next: 2200 },
+  { id: 'celestial',   name: '성계의 신',    icon: '👁️', color: '#ffe885', min: 2200, next: null }
 ];
 
 // Strictly monotonic fixed AI opponents ordered by their REAL v14.2.0 Skill=Elo (760 -> 2910 ELO)

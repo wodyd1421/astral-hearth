@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v14.9.5 LIVE PLAYER RANKING — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1495';
+// ASTRAL HEARTH PWA Service Worker (v15.0.0 GRANDMASTER AI 3.0 & FAIR COIN FLIP — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1500';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1495',
-  './src/main.js?v=1495',
+  './styles/hearth.css?v=1500',
+  './src/main.js?v=1500',
   './src/data/rankedDecks1000.js',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',

@@ -966,7 +966,12 @@ export class BoardUI {
           <div class="hs-modal-backdrop">
             <div class="hs-mulligan-box">
               <h2>시작 손패 선택 (멀리건)</h2>
-              <p>교체하고 싶은 카드를 클릭한 뒤 확정하세요. (선공 3장 시작)</p>
+              <div class="mulligan-coin-badge ${e.firstSide === 'enemy' ? 'is-second' : 'is-first'}">
+                ${e.firstSide === 'enemy'
+                  ? '🪙 동전 던지기: <strong>후공</strong>! (시작 4장 + 동전 한 닢 · 상대가 먼저 시작)'
+                  : '⚔️ 동전 던지기: <strong>선공</strong>! (시작 3장 · 내가 먼저 시작)'}
+              </div>
+              <p>교체하고 싶은 카드를 클릭한 뒤 확정하세요.</p>
               <div class="mulligan-cards">
                 ${pl.hand.map(c => {
                   const marked = e.mulliganMarked.has(c.uid);
@@ -978,7 +983,7 @@ export class BoardUI {
                   `;
                 }).join('')}
               </div>
-              <button class="tavern-gold-btn lg" id="btn-mulligan-confirm">손패 확정 & 게임 시작!</button>
+              <button class="tavern-gold-btn lg" id="btn-mulligan-confirm">${e.firstSide === 'enemy' ? '손패 확정 & 동전 획득 (상대 선공 시작!)' : '손패 확정 & 선공 시작!'}</button>
             </div>
           </div>
         ` : ''}
@@ -1321,9 +1326,20 @@ export class BoardUI {
     this.root.querySelector('#btn-mulligan-confirm')?.addEventListener('click', () => {
       this.audio.play('end_turn');
       const evs = e.confirmMulligan();
+      if (e.local2P && e.phase === 'playing' && e.activeSide === 'enemy') {
+        this.local2PHandoff = true;
+      }
       this.render();
       this.playVisualEvents(evs);
-      this.showTurnBanner('내 턴!', '카드를 내거나 하수인으로 공격하세요');
+      if (e.local2P) {
+        if (e.activeSide === 'player') {
+          this.showTurnBanner('🔵 PLAYER 1 선공!', '카드를 내거나 하수인으로 공격하세요');
+        }
+      } else if (e.phase === 'playing' && e.activeSide === 'enemy') {
+        this.runEnemyAiLoop(this.matchToken);
+      } else {
+        this.showTurnBanner('⚔️ 내 턴! (선공)', '카드를 내거나 하수인으로 공격하세요');
+      }
     });
 
     // Titan Ability Modal Clicks

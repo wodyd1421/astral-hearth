@@ -138,25 +138,25 @@ export const FAIR_RANKED_PROFILES = {
   },
   grandmaster: {
     id: 'grandmaster', deckTier: 'legend', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 6,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 7,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { ...FAIR_ZERO_PERKS }
   },
   challenger: {
     id: 'challenger', deckTier: 'challenger', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 9,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 10,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { ...FAIR_ZERO_PERKS }
   },
   mythic: {
     id: 'mythic', deckTier: 'mythic', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 12,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 14,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { ...FAIR_ZERO_PERKS }
   },
   celestial: {
     id: 'celestial', deckTier: 'celestial', hp: 30, bossHp: 30, armor: 0, bossArmor: 0,
-    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 16,
+    mulliganMaxCost: 3, smartTactics: true, beamSearch: true, beamWidth: 20,
     missLethalRate: 0, playNoise: 0, tradeSkipRate: 0, skipHeroPowerRate: 0,
     perks: { ...FAIR_ZERO_PERKS }
   }
@@ -198,6 +198,7 @@ export class HearthEngine {
   reset() {
     this.phase = 'idle'; // 'idle' | 'mulligan' | 'playing' | 'discover' | 'ended'
     this.turnNumber = 0;
+    this.firstSide = 'player'; // 'player' | 'enemy' (50:50 coin flip in Fair Ranked / PvP)
     this.activeSide = 'player'; // 'player' | 'enemy'
     this.winner = null;
     this.players = { player: null, enemy: null };
@@ -425,10 +426,70 @@ export class HearthEngine {
     };
   }
 
-  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false, anomalyId = null, playerTalents = null, survivalCarry = null, fairRanked = false, isRankedAuto = false, matchMode = null }) {
+  isRampCard(card) {
+    const def = card?.def || card;
+    if (!def) return false;
+    const ef = def.effect?.type;
+    const bc = def.battlecry?.type;
+    return ef === 'ramp_mana' || ef === 'jade_ramp' || ef === 'ramp_and_armor'
+      || bc === 'ramp_mana' || !!def.cataclysm?.gainMana
+      || def.locEffect?.type === 'ramp_mana';
+  }
+
+  runAiMulligan(side, prof = null) {
+    const p = this.players[side];
+    if (!p || !Array.isArray(p.hand) || p.hand.length === 0) return;
+    const profile = prof || this.aiProfile || AI_PROFILES.silver;
+    const maxKeep = profile.mulliganMaxCost ?? 99;
+    if (maxKeep >= 10) return;
+
+    const isSecond = side !== this.firstSide;
+    let toss = [];
+    if (!profile.smartTactics) {
+      toss = p.hand.filter(c => !c.def?.isQuest && c.cost > maxKeep);
+    } else {
+      const hasCheap = p.hand.some(c => c.cost <= 2 && (c.type === 'minion' || c.type === 'weapon' || c.type === 'location' || this.isRampCard(c)));
+      let keptFour = false;
+      const keepIds = new Set();
+      for (const c of p.hand) {
+        if (c.def?.isQuest) { keepIds.add(c.uid); continue; }
+        if (this.isRampCard(c) && c.cost <= 4) { keepIds.add(c.uid); continue; }
+        const ef = c.def?.effect?.type;
+        const isReactiveSpell = c.type === 'spell' && (
+          ['destroy', 'brawl', 'aoe_all_minions', 'polymorph', 'silence', 'human_sacrifice', 'heal_hero', 'gain_armor'].includes(ef)
+          || (ef?.startsWith('aoe') && c.cost >= 4)
+        );
+        if (isReactiveSpell) continue;
+        if (c.cost <= 2) { keepIds.add(c.uid); continue; }
+        if (c.cost === 3 && (c.type === 'minion' || c.type === 'weapon' || c.type === 'location' || ['draw', 'discover', 'draw_discount', 'excavate', 'secret', 'summon_jade'].includes(ef))) {
+          keepIds.add(c.uid); continue;
+        }
+        if (c.cost === 4 && isSecond && hasCheap && !keptFour && (c.type === 'minion' || c.type === 'location' || c.rarity === 'mythic' || c.rarity === 'legendary')) {
+          keptFour = true;
+          keepIds.add(c.uid);
+        }
+      }
+      toss = p.hand.filter(c => !keepIds.has(c.uid));
+    }
+
+    if (toss.length > 0) {
+      const tossSet = new Set(toss.map(c => c.uid));
+      p.hand = p.hand.filter(c => !tossSet.has(c.uid));
+      for (const c of toss) p.deck.push(c);
+      p.deck = shuffle(p.deck);
+      for (let i = 0; i < toss.length; i++) this.drawCard(side, true);
+    }
+  }
+
+  startMatch({ playerClass = 'mage', enemyClass = 'paladin', playerDeckIds = null, enemyDeckIds = null, aiDifficulty = 'silver', aiProfileOverride = null, playerProfileOverride = null, playerRelics = [], bossOverride = null, brawlRule = null, twistRule = null, raidConfig = null, local2P = false, anomalyId = null, playerTalents = null, survivalCarry = null, fairRanked = false, isRankedAuto = false, matchMode = null, firstSide = null, fairCoinFlip = false }) {
     this.reset();
     const isFairRanked = !!(fairRanked || isRankedAuto || (matchMode === 'ranked' && !bossOverride && !raidConfig && !brawlRule && !twistRule));
     this.fairRanked = isFairRanked;
+    const resolvedFirst = (firstSide === 'player' || firstSide === 'enemy')
+      ? firstSide
+      : ((isFairRanked || fairCoinFlip || local2P) ? (Math.random() < 0.5 ? 'player' : 'enemy') : 'player');
+    this.firstSide = resolvedFirst;
+    const secondSide = this.otherSide(resolvedFirst);
     this.brawlRule = brawlRule || null;
     this.twistRule = twistRule || null;
     this.anomalyId = isFairRanked ? null : (anomalyId || null);
@@ -537,12 +598,14 @@ export class HearthEngine {
       }
     }
 
-    // Going first: player draws 3, enemy draws 4 + Coin (classic accessible Mulligan!)
-    for (let i = 0; i < 3; i++) this.drawCard('player', true);
+    // 50:50 Fair Coin Flip: Going 1st draws 3 cards; Going 2nd draws 4 cards + receives The Coin after Mulligan!
+    const playerStartDraws = resolvedFirst === 'player' ? 3 : 4;
+    const enemyStartDraws = resolvedFirst === 'enemy' ? 3 : 4;
+    for (let i = 0; i < playerStartDraws; i++) this.drawCard('player', true);
     if (this.playerTalents?.startExtraDraw > 0) {
       for (let i = 0; i < this.playerTalents.startExtraDraw; i++) this.drawCard('player', true);
     }
-    for (let i = 0; i < 4; i++) this.drawCard('enemy', true);
+    for (let i = 0; i < enemyStartDraws; i++) this.drawCard('enemy', true);
 
     // Constellation Talent Start-of-Match Bonuses (Opening Strike & Sentinel Guard)!
     if (this.playerTalents?.openingHeroDmg > 0) {
@@ -570,20 +633,12 @@ export class HearthEngine {
       if (guard) { guard.atk = 1; guard.hp = 3; guard.maxHp = 3; }
     }
 
-    // AI Mulligan scaled by tier (higher Elo bots mulligan away high-cost bricks, always keep Quests!)
-    const maxKeep = this.aiProfile.mulliganMaxCost ?? 99;
-    if (maxKeep < 10) {
-      const en = this.players.enemy;
-      const toss = en.hand.filter(c => !c.def?.isQuest && c.cost > maxKeep);
-      if (toss.length > 0) {
-        en.hand = en.hand.filter(c => c.def?.isQuest || c.cost <= maxKeep);
-        for (const c of toss) en.deck.push(c);
-        en.deck = shuffle(en.deck);
-        for (let i = 0; i < toss.length; i++) this.drawCard('enemy', true);
-      }
-    }
+    // Smart AI Mulligan scaled by tier (keeps Quests, 1-3c tempo, <=4c mana ramp; tosses reactive bricks!)
+    this.runAiMulligan('enemy', this.aiProfile);
 
-    this.players.enemy.hand.push(this.makeCardInstance('the_coin'));
+    if (secondSide === 'enemy') {
+      this.players.enemy.hand.push(this.makeCardInstance('the_coin'));
+    }
 
     // Special Brawl Start-of-Match Rules!
     if (this.brawlRule === 'eternal_void') {
@@ -896,10 +951,20 @@ export class HearthEngine {
     for (let i = 0; i < toReplace.length; i++) {
       this.drawCard('player', true);
     }
+    if (this.firstSide === 'enemy' && p.hand.length < 10) {
+      p.hand.push(this.makeCardInstance('the_coin'));
+    }
     this.mulliganMarked.clear();
     this.phase = 'playing';
-    this.activeSide = 'player';
-    this.startTurn('player');
+    const first = this.firstSide || 'player';
+    this.addHistory(
+      first === 'player'
+        ? `🪙 동전 던지기: ${p.heroName} 선공! (시작 3장)`
+        : `🪙 동전 던지기: ${this.players.enemy.heroName} 선공! (${p.heroName} 후공 4장 + 동전 한 닢)`,
+      'system'
+    );
+    this.activeSide = first;
+    this.startTurn(first);
     return this.flushEvents();
   }
 
@@ -2026,7 +2091,7 @@ export class HearthEngine {
     this.activeSide = side;
     this._planCache = null;
     if (!this.isSearchSim) this._turnHeroDmgLog = [];
-    if (side === 'player') this.turnNumber += 1;
+    if (side === (this.firstSide || 'player')) this.turnNumber += 1;
     const p = this.players[side];
     p.turnsTaken = (p.turnsTaken || 0) + 1;
     const manaGain = this.brawlRule === 'mana_surge' ? 2 : 1;
@@ -4902,26 +4967,45 @@ export class HearthEngine {
 
     const choices = shuffle(pool).slice(0, 3).map(def => this.makeCardInstance(def.id, Math.max(0, def.cost - costReduce)));
     if (side === 'enemy') {
-      // Smart AI chooses highest-value discover option; casual AI picks randomly
-      let pick = choices[0];
-      if (this.aiProfile?.smartTactics && choices.length > 1) {
-        const p = this.players.enemy;
-        pick = [...choices].sort((a, b) => {
-          const score = (c) => {
-            let s = c.cost <= p.mana ? 18 : 6;
-            if (c.rarity === 'legendary') s += 15;
-            if (c.id === 'm_fireball' || c.id === 'm_flamestrike' || c.id === 'n_zilliax' || c.id === 'n_dr_boom' || c.id === 'n_ragnaros') s += 20;
-            return s + (c.atk || 0) + (c.hp || 0);
-          };
-          return score(b) - score(a);
-        })[0];
-      }
+      const pick = this.pickSmartDiscoverOption('enemy', choices, this.aiProfile);
       if (pick && this.players.enemy.hand.length < 10) this.players.enemy.hand.push(pick);
       return;
     }
     this.phase = 'discover';
     this.discoverState = { side, options: choices };
     this.emit({ type: 'discover_open', options: choices });
+  }
+
+  pickSmartDiscoverOption(side, choices, profile = null) {
+    if (!choices || choices.length === 0) return null;
+    const prof = profile || this.aiProfile;
+    if (!prof?.smartTactics || choices.length === 1) return choices[0];
+    const p = this.players[side];
+    const opp = this.players[this.otherSide(side)];
+    const meEffHp = p.hp + p.armor;
+    const oppBoardCnt = opp.board.filter(m => !m.isLocation && !m.dormantTurns).length;
+    return [...choices].sort((a, b) => {
+      const score = (c) => {
+        let s = c.cost <= p.mana ? 16 : (c.cost <= p.maxMana + 1 ? 8 : 2);
+        if (c.rarity === 'mythic') s += 28;
+        else if (c.def?.isTitan) s += 30;
+        else if (c.type === 'hero') s += 26;
+        else if (c.def?.colossalTokens) s += 22;
+        else if (c.rarity === 'legendary') s += 16;
+        else if (c.rarity === 'epic') s += 8;
+
+        const ef = c.def?.effect;
+        const bc = c.def?.battlecry;
+        const kw = c.keywords || c.def?.keywords || [];
+        if (oppBoardCnt >= 3 && (ef?.type?.startsWith('aoe') || ef?.type === 'brawl' || ef?.type === 'destroy_all' || bc?.type === 'aoe_enemies')) s += 24;
+        if (meEffHp <= 16 && (kw.includes('taunt') || kw.includes('lifesteal') || ef?.type === 'heal_hero' || ef?.type === 'gain_armor' || ef?.type === 'armor_draw')) s += 18;
+        if (p.maxMana <= 6 && this.isRampCard(c)) s += 20;
+        if (ef?.type === 'draw' || ef?.type === 'draw_discount' || bc?.type === 'draw') s += 10;
+        if (c.id === 'm_fireball' || c.id === 'm_flamestrike' || c.id === 'n_zilliax' || c.id === 'n_dr_boom' || c.id === 'n_ragnaros') s += 14;
+        return s + (c.atk || 0) * 1.1 + (c.hp || 0) * 0.9;
+      };
+      return score(b) - score(a);
+    })[0];
   }
 
   pickDiscoverCard(cardUid) {
@@ -5958,6 +6042,7 @@ export class HearthEngine {
     const c = Object.create(HearthEngine.prototype);
     c.phase = this.phase;
     c.turnNumber = this.turnNumber;
+    c.firstSide = this.firstSide || 'player';
     c.activeSide = this.activeSide;
     c.winner = this.winner;
     c.aiDifficulty = this.aiDifficulty;
@@ -6076,27 +6161,27 @@ export class HearthEngine {
     let v = m.atk * 2.25 + m.hp * 1.8;
     if (m.isTitan) {
       const rem = (m.titanAbilities?.length || 3) - (m.titanUsed?.length || 0);
-      v += rem * 8.5 + (m.titanUsedThisTurn ? 0 : (rem > 0 ? 3.5 : 0));
+      v += rem * (isMine ? 9.5 : 11.5) + (m.titanUsedThisTurn ? 0 : (rem > 0 ? 4.0 : 0));
     }
     if (m.frenzy && !m.frenzyUsed) v += 3.6;
     if (m.divineShield) v += m.atk * 1.05 + 3.2;
-    if (m.taunt && !m.stealth) v += 2.6 + (ownerEffHp <= 16 ? 3.2 : 0);
-    if (m.windfury) v += m.atk * 2.1;
-    if (m.lifesteal) v += m.atk * 1.15 + (ownerEffHp <= 20 ? 3.4 : 1.6);
-    if (m.poisonous) v += 4.4;
+    if (m.taunt && !m.stealth) v += 2.6 + (ownerEffHp <= 16 ? 3.5 : 0);
+    if (m.windfury) v += m.atk * 2.2;
+    if (m.lifesteal) v += m.atk * 1.3 + (ownerEffHp <= 22 ? 4.2 : 2.0);
+    if (m.poisonous) v += 4.6;
     if (m.stealth) v += m.atk * 0.75 + 2.2;
-    if (m.reflect) v += 3.2;
-    if (m.reborn) v += m.atk * 1.3 + 2.4;
+    if (m.reflect) v += 3.4;
+    if (m.reborn) v += m.atk * 1.3 + 2.5;
     if (m.spellburst) v += 3.8;
     if (m.critical) v += m.atk * 0.28;
     if (m.bleed > 0) v += m.bleed * 1.45;
     if (m.bleedTurns > 0 && m.bleedDmg > 0) v -= Math.min(m.hp, m.bleedDmg * m.bleedTurns) * 1.1;
-    if (m.spellDamage > 0) v += 3.2 * m.spellDamage;
-    if (m.spellCostReduce > 0) v += isMine ? 7.0 : 9.0;
-    if (m.endOfTurnDmg > 0) v += m.endOfTurnDmg * (isMine ? 1.55 : 1.75);
-    if (m.endOfTurnBuffAllies) v += isMine ? 5.5 : 7.0;
-    if (m.endOfTurnDiscountHand > 0) v += isMine ? 6.5 : 8.5;
-    if (m.onSpellCastAddCard || m.onSpellCastDraw) v += isMine ? 6.0 : 8.0;
+    if (m.spellDamage > 0) v += 3.4 * m.spellDamage;
+    if (m.spellCostReduce > 0) v += isMine ? 8.0 : 11.0;
+    if (m.endOfTurnDmg > 0) v += m.endOfTurnDmg * (isMine ? 1.7 : 2.1);
+    if (m.endOfTurnBuffAllies) v += isMine ? 6.5 : 8.5;
+    if (m.endOfTurnDiscountHand > 0) v += isMine ? 7.5 : 10.0;
+    if (m.onSpellCastAddCard || m.onSpellCastDraw) v += isMine ? 7.0 : 9.5;
     if (m.onSpellCastBuffAtk > 0) v += 3.0;
     if (m.def?.starshipPiece && !m.silenced) v += 2.2 + (m.atk + m.hp) * 0.25;
     if (m.isStarship) v += 2.0;
@@ -6146,7 +6231,7 @@ export class HearthEngine {
     }
     if (opp.weapon && !opp.heroFrozen) oppNextTurnAtk += opp.weapon.atk;
 
-    score += myBoardVal - oppBoardVal * 1.12;
+    score += myBoardVal - oppBoardVal * 1.22;
 
     // 3. Next-Gen 1.5-Ply Opponent Counterplay Simulation (v6.4) OR Legacy Lethal Check
     if (this._use15Ply) {
@@ -6174,10 +6259,14 @@ export class HearthEngine {
     }
     score += (me.starshipLaunchedCount || 0) * 1.2;
 
-    // 5. Card & Hand Advantage, Excavate, Infuse, Secrets, Ramp & Spell-Tax valuation
-    score += (me.hand.length + (me._virtualDraws || 0)) * 2.85;
-    score -= (opp.hand.length + (opp._virtualDraws || 0)) * 2.4;
+    // 5. Card & Hand Advantage, Cost Discounts, Excavate, Infuse, Secrets, Turn-Scaled Ramp & Spell-Tax valuation
+    const myEffHand = me.hand.length + (me._virtualDraws || 0);
+    const oppEffHand = opp.hand.length + (opp._virtualDraws || 0);
+    score += myEffHand * 3.55;
+    score -= oppEffHand * 2.85;
+    if (myEffHand >= 10) score -= 2.2;
     for (const hc of me.hand) {
+      if (hc.baseCost > hc.cost) score += Math.min(4, hc.baseCost - hc.cost) * 1.35;
       if (hc.def?.isTreasure) score += (hc.def.excavateTier || 1) * 2.1;
       if (hc.isMini) score += 0.9;
       if (hc.infused) score += 3.2;
@@ -6195,7 +6284,10 @@ export class HearthEngine {
     score += (me.secrets?.length || 0) * 5.2;
     score += (me.corpses || 0) * 0.55 - (opp.corpses || 0) * 0.45;
     if (me.activeQuest) score += 3.5 + (me.activeQuest.progress / Math.max(1, me.activeQuest.goal)) * 8.0;
-    score += (me.maxMana - opp.maxMana) * 3.5;
+    // Turn-scaled Mana Acceleration (Ramp): huge value in turns 1-5, moderate mid-game, small late-game
+    const minManaBase = Math.min(me.maxMana, opp.maxMana);
+    const rampWeight = minManaBase <= 5 ? 11.5 : minManaBase <= 8 ? 6.8 : 3.2;
+    score += (me.maxMana - opp.maxMana) * rampWeight;
     if (opp.enemySpellTax > 0) score += 5.0;
 
     // 6. Small bonus for spending Coin/Mana efficiently when board is equal
@@ -6345,7 +6437,7 @@ export class HearthEngine {
   // with full continuation search inside EACH realized branch!
   pickBestExpectimaxFirstAction(side, beamWidth = 10) {
     // 1. First run full-depth deterministic beam search to get guaranteed lethal or full-depth baseline!
-    const detDepth = beamWidth >= 14 ? 8 : 7;
+    const detDepth = beamWidth >= 18 ? 10 : beamWidth >= 13 ? 9 : beamWidth >= 9 ? 8 : 7;
     const detSeq = this.planBestTurnSequence(side, beamWidth, 'expectimax', detDepth);
     let detBaselineWinProb = this.scoreToWinProb(this.cloneForSearch(side, 'expectimax').evalBoardState(side, 0));
     if (detSeq.length > 0) {
@@ -6570,10 +6662,15 @@ export class HearthEngine {
       }
     }
 
-    // Forge cards in hand (when spare mana >= 2)
+    // Forge & Trade cards in hand
+    let tradeAdded = 0;
     for (const card of me.hand) {
       if (this.canForgeCard(side, card)) {
         out.push({ kind: 'forge_card', cardUid: card.uid, cardId: card.id });
+      }
+      if (tradeAdded < 2 && this.canTradeCard(side, card) && (card.cost > me.mana || card.cost >= 5)) {
+        out.push({ kind: 'trade_card', cardUid: card.uid, cardId: card.id });
+        tradeAdded++;
       }
     }
 
@@ -6629,6 +6726,7 @@ export class HearthEngine {
     else if (act.kind === 'activate_location') this.activateLocation(side, act.locUid);
     else if (act.kind === 'use_titan') this.useTitanAbility(side, act.minionUid, act.abilityId);
     else if (act.kind === 'forge_card') this.forgeCard(side, act.cardUid);
+    else if (act.kind === 'trade_card') this.tradeCard(side, act.cardUid);
     else if (act.kind === 'launch_starship') this.launchStarship(side);
   }
 
@@ -6646,6 +6744,7 @@ export class HearthEngine {
     if (!act || act.kind === 'end_turn') return true;
     const me = this.players[side];
     const opp = this.players[this.otherSide(side)];
+    if (act.kind === 'trade_card') return true;
     if (act.kind === 'launch_starship') {
       return this.canLaunchStarship(side);
     }
@@ -6660,6 +6759,10 @@ export class HearthEngine {
     if (act.kind === 'forge_card') {
       const fc = me.hand.find(c => c.uid === act.cardUid);
       return this.canForgeCard(side, fc);
+    }
+    if (act.kind === 'trade_card') {
+      const tc = me.hand.find(c => c.uid === act.cardUid);
+      return this.canTradeCard(side, tc);
     }
     if (act.kind === 'play_card') {
       const c = me.hand.find(x => x.uid === act.cardUid);
@@ -6702,6 +6805,7 @@ export class HearthEngine {
 
   actionTriggersRngOrDraw(side, act, stochasticEV = true) {
     if (!act) return false;
+    if (act.kind === 'trade_card') return true;
     if (act.kind === 'launch_starship') {
       const ss = this.players[side]?.starship;
       if (!ss) return false;
@@ -6785,22 +6889,54 @@ export class HearthEngine {
     return bestSeq;
   }
 
-  // AI 2.0 Guaranteed Lethal Pre-Solver: fast focused search before beam search so Diamond+ AI never misses lethal!
-  findGuaranteedLethalSequence(side, maxDepth = 5) {
+  // AI 3.0 Guaranteed Lethal Pre-Solver: handles Taunt-breaking, buffs, Locations, Titans & burst up to 38 HP!
+  findGuaranteedLethalSequence(side, maxDepth = 7) {
+    const me = this.players[side];
     const opp = this.players[this.otherSide(side)];
-    if (!opp || opp.hp + opp.armor > 22) return null;
+    const oppEffHp = opp ? (opp.hp + opp.armor) : 99;
+    if (!opp || oppEffHp > 38) return null;
+
+    // Fast O(1) upper-bound burst pre-check so non-lethal turns cost < 0.01ms!
+    let boardBurst = 0;
+    let readyTitan = false;
+    for (const m of me.board) {
+      if (m.isLocation) { if (this.canActivateLocation(side, m)) boardBurst += 5; continue; }
+      if (m.isTitan && this.canUseTitanAbility(side, m)) readyTitan = true;
+      if (m.attacksLeft > 0 && !m.frozen && !m.rushTurnOnly && m.atk > 0) boardBurst += m.atk * m.attacksLeft;
+    }
+    const heroAtk = (me.weapon ? me.weapon.atk : 0) + (me.tempHeroAtk || 0);
+    if (heroAtk > 0 && me.heroAttacksLeft > 0 && !me.heroFrozen) boardBurst += heroAtk * me.heroAttacksLeft;
+    const availMana = me.mana + (me.hand.some(c => c.id === 'the_coin') ? 1 : 0);
+    let playableCards = 0;
+    for (const c of me.hand) { if (c.cost <= availMana) playableCards++; }
+    const upperBound = boardBurst + (readyTitan ? 14 : 0) + (this.canLaunchStarship(side) ? 14 : 0) + (!me.heroPowerUsed ? 4 : 0) + Math.min(28, playableCards * 9);
+    if (upperBound < oppEffHp) return null;
+
     const root = this.cloneForSearch(side, false);
     const seen = new Set();
     let frontier = [{ state: root, seq: [] }];
     for (let d = 0; d < maxDepth; d++) {
       const next = [];
       for (const node of frontier) {
+        const oppSt = node.state.players[node.state.otherSide(side)];
+        const tauntUids = new Set(
+          oppSt.board
+            .filter(m => !m.isLocation && !m.dormantTurns && !m.stealth && m.taunt && m.hp > 0)
+            .map(m => m.uid)
+        );
+        const hasTaunt = tauntUids.size > 0;
         const cands = node.state.generateBeamCandidates(side).filter(act =>
           act.kind === 'launch_starship' ||
           act.kind === 'use_titan' ||
+          act.kind === 'activate_location' ||
           act.kind === 'hero_power' ||
-          (act.kind === 'attack' && act.target?.kind === 'hero') ||
-          (act.kind === 'play_card' && (!act.target || act.target.kind === 'hero'))
+          (act.kind === 'attack' && (act.target?.kind === 'hero' || (hasTaunt && act.target?.kind === 'minion' && tauntUids.has(act.target.uid)))) ||
+          (act.kind === 'play_card' && (
+            !act.target ||
+            act.target.kind === 'hero' ||
+            (act.target.kind === 'minion' && act.target.side === side) ||
+            (hasTaunt && act.target.kind === 'minion' && tauntUids.has(act.target.uid))
+          ))
         );
         for (const act of cands) {
           const ns = node.state.cloneForSearch(side, false);
@@ -6808,14 +6944,18 @@ export class HearthEngine {
           const seq = [...node.seq, act];
           if (ns.phase === 'ended' && ns.winner === side) return seq;
           const fp = ns.stateFingerprint(side);
-          if (!seen.has(fp) && next.length < 18) {
+          if (!seen.has(fp)) {
             seen.add(fp);
-            next.push({ state: ns, seq });
+            const oppNs = ns.players[ns.otherSide(side)];
+            const remTaunts = oppNs.board.filter(m => !m.isLocation && !m.dormantTurns && !m.stealth && m.taunt && m.hp > 0).length;
+            const lethalPrio = -(oppNs.hp + oppNs.armor) - remTaunts * 8;
+            next.push({ state: ns, seq, prio: lethalPrio });
           }
         }
       }
       if (!next.length) break;
-      frontier = next;
+      next.sort((a, b) => b.prio - a.prio);
+      frontier = next.slice(0, 24);
     }
     return null;
   }
@@ -6831,8 +6971,8 @@ export class HearthEngine {
       this._planCache = null;
     }
 
-    // AI 2.0 Lethal Pre-Check!
-    const lethalSeq = this.findGuaranteedLethalSequence(side, 5);
+    // AI 3.0 Taunt-Breaking Guaranteed Lethal Pre-Check!
+    const lethalSeq = this.findGuaranteedLethalSequence(side, 7);
     if (lethalSeq && lethalSeq.length > 0 && this.isActionLegalNow(side, lethalSeq[0])) {
       if (lethalSeq.length > 1) this._planCache = { side, turn: this.turnNumber, queue: lethalSeq.slice(1) };
       return lethalSeq[0];

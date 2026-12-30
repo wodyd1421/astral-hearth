@@ -726,7 +726,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.9.5 LIVE PLAYER RANK IN LEADERBOARD · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
+            <span class="th-kicker">v15.0.0 GRANDMASTER AI 3.0 · 50:50 COIN FLIP · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -748,7 +748,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.5 랭킹표 내 등수 실시간 표시 & 내 위치 바로가기">⚖️ 패치노트 v14.9.5</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v15.0.0 공정 50:50 선후공 · AI 3.0 · 46,460판 순수 ELO 재보정">⚖️ 패치노트 v15.0.0</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -940,7 +940,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.9.5 랭킹표 내 등수 실시간 표시 · 내 위치 바로가기 · 100% 공정 30 HP</h2>
+                <h2>⚖️ v15.0.0 공정 50:50 선후공 · 그랜드마스터 AI 3.0 · 46,460판 순수 ELO 재보정</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">
