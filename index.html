@@ -8,15 +8,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ASTRAL HEARTH" />
   <meta name="theme-color" content="#120b06" />
-  <title>ASTRAL HEARTH v15.0.0 GRANDMASTER AI 3.0 &amp; FAIR COIN FLIP — 별빛 여관의 하스스톤</title>
+  <title>ASTRAL HEARTH v15.0.1 GRANDMASTER AI 3.0 &amp; COMBAT VFX CLARITY — 별빛 여관의 하스스톤</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles/hearth.css?v=1500" />
+  <link rel="stylesheet" href="./styles/hearth.css?v=1501" />
 </head>
 <body>
   <div id="app-root"></div>
-  <script type="module" src="./src/main.js?v=1500"></script>
+  <script type="module" src="./src/main.js?v=1501"></script>
   <script>
     if ('serviceWorker' in navigator &&
         location.protocol === 'https:' &&
@@ -30,7 +30,7 @@
         }
       });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=1500', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=1501', { updateViaCache: 'none' })
           .then((reg) => reg.update().catch(() => {}))
           .catch(() => {});
       });

@@ -1673,6 +1673,7 @@ export class HearthEngine {
     }
     if (finaleSpec.gainArmor) {
       this.gainArmor(side, finaleSpec.gainArmor);
+      this.addHistory(`🎵 피날레 [${card?.name || ''}]: 🛡 방어도 +${finaleSpec.gainArmor}`, side);
     }
     if (finaleSpec.healHero) {
       this.healHero(side, finaleSpec.healHero);
@@ -1974,6 +1975,7 @@ export class HearthEngine {
           break;
         case 'gain_armor':
           this.gainArmor(sourceSide, spec.amount || 4);
+          this.addHistory(`💥 압살 [${sourceName}]: 🛡 방어도 +${spec.amount || 4}`, sourceSide);
           break;
         case 'buff_self':
           if (sourceObj && typeof sourceObj.dur === 'number') {
@@ -2860,7 +2862,11 @@ export class HearthEngine {
         p.heroAttacksLeft = Math.max(p.heroAttacksLeft, p.weapon.windfury ? 2 : 1);
       }
       this.emit({ type: 'weapon_equip', side, weapon: p.weapon });
+      const preWeaponArm = p.armor;
       if (card.def.battlecry) this.resolveBattlecry(side, null, card.def.battlecry, p.weapon.critical, card.name, target);
+      if (p.armor > preWeaponArm) {
+        this.addHistory(`⚔️ ${p.heroName}: [${card.name}] 장착 (${p.weapon.atk}/${p.weapon.dur}) · 🛡 방어도 +${p.armor - preWeaponArm}`, side);
+      }
       if (card.def?.miniaturize) this.createMiniCopy(side, card);
       if (card.def?.finale && finaleQualified) this.resolveFinale(side, card, null, card.def.finale, target);
       if (this.brawlRule === 'finale_mania' && finaleQualified && !p.finaleManiaUsedThisTurn) {
@@ -3029,7 +3035,7 @@ export class HearthEngine {
     if (card.def?.cataclysm) {
       const cat = card.def.cataclysm;
       this.emit({ type: 'banner', text: `🌋 대격변 발동: ${card.name}!`, subtext: '부서진 성좌의 충격파가 전장을 뒤흔듭니다!' });
-      this.addHistory(`🌋 대격변 발동! [${card.name}]`, side);
+      this.addHistory(`🌋 대격변 발동! [${card.name}]${cat.armor ? ` (🛡 방어도 +${cat.armor})` : ''}`, side);
       if (cat.aoeEnemy) {
         for (const em of [...opp.board]) {
           if (!em.isLocation && !em.dormantTurns) this.damageMinion(opp.side, em, cat.aoeEnemy, side, false);
@@ -5145,31 +5151,60 @@ export class HearthEngine {
       if (wCrit) {
         this.emit({ type: 'crit_cast', side: attackerSide, cardName: w.name });
       }
-      if (w?.onAttackHeal) this.healHero(attackerSide, this.critScale(w.onAttackHeal, wCrit));
-      if (w?.onAttackArmor) this.gainArmor(attackerSide, this.critScale(w.onAttackArmor, wCrit));
+      let gainedArm = 0;
+      let gainedHeal = 0;
+      if (w?.onAttackHeal) {
+        gainedHeal += this.healHero(attackerSide, this.critScale(w.onAttackHeal, wCrit));
+      }
+      if (w?.onAttackArmor) {
+        const amt = this.critScale(w.onAttackArmor, wCrit);
+        this.gainArmor(attackerSide, amt);
+        gainedArm += amt;
+      }
 
       if (effTarget.kind === 'hero') {
         const preHp = opp.hp;
         const preArm = opp.armor;
         this.damageHero(opp.side, strikeDmg, attackerSide, wLbl, false, wBleed, { source: w ? w.name : '영웅 공격', isAttack: true, skipHistory: true });
-        if (w?.lifesteal && !opp.immuneThisTurn) this.healHero(attackerSide, strikeDmg);
+        if (w?.lifesteal && !opp.immuneThisTurn) gainedHeal += this.healHero(attackerSide, strikeDmg);
         const abs = Math.max(0, preArm - opp.armor);
         const hpLost = Math.max(0, preHp - opp.hp);
         const dmgStr = (abs === 0 && hpLost === 0) ? '✨면역 무효' : abs > 0 ? (hpLost > 0 ? `🛡-${abs} · HP -${hpLost}` : `🛡-${abs} 방어`) : `-${hpLost}`;
-        this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}${dmgStr})`, attackerSide);
+        const bonusParts = [];
+        if (gainedArm > 0) bonusParts.push(`🛡+${gainedArm}`);
+        if (gainedHeal > 0) bonusParts.push(`💚+${gainedHeal}`);
+        const bonusStr = bonusParts.length ? ` · ${bonusParts.join(' · ')}` : '';
+        this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) → ${opp.heroName} (${wCrit ? '💥치명 ' : ''}${dmgStr}${bonusStr})`, attackerSide);
       } else {
         const defM = opp.board.find(m => m.uid === effTarget.uid);
         if (defM) {
+          const armBeforeHit = p.armor;
           const wDealt = this.damageMinion(opp.side, defM, strikeDmg, attackerSide, false, wLbl, wBleed, false, w?.overkill || null, w || null);
-          if (w?.lifesteal && wDealt > 0) this.healHero(attackerSide, wDealt);
+          if (p.armor > armBeforeHit) gainedArm += (p.armor - armBeforeHit);
+          if (w?.lifesteal && wDealt > 0) gainedHeal += this.healHero(attackerSide, wDealt);
+          let retStr = '';
           if (defM.atk > 0) {
+            const preRetHp = p.hp;
+            const preRetArm = p.armor;
             const defCrit = this.rollCritical(defM.critical);
             const defDmg = this.critScale(defM.atk, defCrit);
             const defBleed = this.critScale(defM.bleed || 0, defCrit);
             if (defCrit) this.emit({ type: 'crit_cast', side: opp.side, cardName: defM.name });
             this.damageHero(attackerSide, defDmg, opp.side, defCrit ? '💥 치명타' : null, false, defBleed, { source: defM.name, isAttack: true, skipHistory: true });
+            const retAbs = Math.max(0, preRetArm - p.armor);
+            const retHpLost = Math.max(0, preRetHp - p.hp);
+            const retDetail = (retAbs === 0 && retHpLost === 0)
+              ? '✨면역'
+              : retAbs > 0
+                ? (retHpLost > 0 ? `🛡-${retAbs} · HP -${retHpLost}` : `🛡-${retAbs} 방어`)
+                : `-${retHpLost}`;
+            retStr = ` / 반격 ${defCrit ? '💥치명 ' : ''}${retDetail}`;
           }
-          this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) ⚔ ${defM.name} (-${wDealt}딜${defM.atk > 0 ? ` / 반격 -${defM.atk}` : ''}${wCrit ? ' · 💥치명' : ''})`, attackerSide);
+          const bonusParts = [];
+          if (gainedArm > 0) bonusParts.push(`🛡+${gainedArm}`);
+          if (gainedHeal > 0) bonusParts.push(`💚+${gainedHeal}`);
+          const bonusStr = bonusParts.length ? ` · ${bonusParts.join(' · ')}` : '';
+          this.addHistory(`⚔️ ${p.heroName} (${w ? w.name : '변신'}) ⚔ ${defM.name} (-${wDealt}딜${bonusStr}${retStr}${wCrit ? ' · 💥치명' : ''})`, attackerSide);
         }
       }
       this.advanceQuest(attackerSide, 'outcast', 1);

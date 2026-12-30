@@ -752,7 +752,7 @@ export class BoardUI {
             </div>
 
             ${en.weapon ? `
-              <div class="hs-weapon-medallion ${en.weapon.critical ? 'is-crit' : ''} ${en.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${en.weapon.name} — 공격력 ${en.weapon.atk} / 남은 사용 횟수 ${en.weapon.dur}회${en.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${en.weapon.bleed > 0 ? ` · 🩸 출혈 ${en.weapon.bleed}` : ''}">
+              <div class="hs-weapon-medallion ${en.weapon.critical ? 'is-crit' : ''} ${en.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${en.weapon.name} — 공격력 ${en.weapon.atk} / 남은 사용 횟수 ${en.weapon.dur}회${en.weapon.onAttackArmor > 0 ? ` · 🛡 공격 시 방어도 +${en.weapon.onAttackArmor}` : ''}${en.weapon.onAttackHeal > 0 ? ` · 💚 공격 시 회복 +${en.weapon.onAttackHeal}` : ''}${en.weapon.lifesteal ? ' · 생명력 흡수' : ''}${en.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${en.weapon.bleed > 0 ? ` · 🩸 출혈 ${en.weapon.bleed}` : ''}">
                 <img src="${customArt.resolveCardArt(en.weapon.id, en.weapon.art)}" alt="${en.weapon.name}">
                 ${en.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
                 ${en.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${en.weapon.bleed}</span>` : ''}
@@ -866,7 +866,7 @@ export class BoardUI {
             </div>
 
             ${pl.weapon ? `
-              <div class="hs-weapon-medallion ${plHeroCanAttack ? 'can-attack' : ''} ${pl.weapon.critical ? 'is-crit' : ''} ${pl.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${pl.weapon.name} — 공격력 ${pl.weapon.atk} / 남은 사용 횟수 ${pl.weapon.dur}회${pl.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${pl.weapon.bleed > 0 ? ` · 🩸 출혈 ${pl.weapon.bleed}` : ''} — 영웅을 클릭해 공격!">
+              <div class="hs-weapon-medallion ${plHeroCanAttack ? 'can-attack' : ''} ${pl.weapon.critical ? 'is-crit' : ''} ${pl.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${pl.weapon.name} — 공격력 ${pl.weapon.atk} / 남은 사용 횟수 ${pl.weapon.dur}회${pl.weapon.onAttackArmor > 0 ? ` · 🛡 공격 시 방어도 +${pl.weapon.onAttackArmor}` : ''}${pl.weapon.onAttackHeal > 0 ? ` · 💚 공격 시 회복 +${pl.weapon.onAttackHeal}` : ''}${pl.weapon.lifesteal ? ' · 생명력 흡수' : ''}${pl.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${pl.weapon.bleed > 0 ? ` · 🩸 출혈 ${pl.weapon.bleed}` : ''} — 영웅을 클릭해 공격!">
                 <img src="${customArt.resolveCardArt(pl.weapon.id, pl.weapon.art)}" alt="${pl.weapon.name}">
                 ${pl.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
                 ${pl.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${pl.weapon.bleed}</span>` : ''}
@@ -1933,6 +1933,17 @@ export class BoardUI {
 
     const table = this.root.querySelector('#hs-tabletop');
     const beamedTargets = new Set();
+    const targetFloatSlot = new Map();
+    const activeView = this.getActiveViewSide();
+    const spawnStackedFloat = (targetKind, side, uid, pos, text, cls) => {
+      const fKey = `${targetKind}:${side}:${uid || ''}`;
+      const slot = targetFloatSlot.get(fKey) || 0;
+      targetFloatSlot.set(fKey, slot + 1);
+      const isTopHero = targetKind === 'hero' && side !== activeView;
+      const dy = isTopHero ? (slot * 26) : (-slot * 28);
+      const dx = slot === 0 ? 0 : (slot % 2 === 1 ? 22 : -22);
+      this.spawnFloatAt(pos.x + dx, pos.y + dy, text, cls, slot * 150);
+    };
     let lastPlayedCard = null;
     let lastSummonedMinion = null;
     let lastHitPos = null;
@@ -2081,14 +2092,14 @@ export class BoardUI {
           : partialBlocked
             ? `${ev.label ? `${ev.label} ` : ''}🛡-${ev.absorbed} · -${ev.hpDmg}`
             : (ev.label ? `${ev.label} -${ev.amount}` : `-${ev.amount}`);
-        this.spawnFloatAt(pos.x, pos.y, txt, cls);
+        spawnStackedFloat(ev.targetKind, ev.side, ev.uid, pos, txt, cls);
         this.vfx.burst(fullBlocked ? 'shield_pop' : ev.crit ? 'crit' : ev.label === '🩸 출혈' ? 'hemorrhage' : 'hit', pos.x, pos.y, ev.crit ? 34 : 18);
         if ((ev.amount >= 4 || ev.crit) && table) {
           this.vfx.shake(table, ev.amount >= 6 || ev.crit);
         }
       } else if (ev.type === 'bleed_apply') {
         const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
-        this.spawnFloatAt(pos.x, pos.y - 22, `🩸 출혈 -${ev.bleedDmg}/T`, 'bleed-apply');
+        spawnStackedFloat(ev.targetKind, ev.side, ev.uid, { x: pos.x, y: pos.y - 22 }, `🩸 출혈 -${ev.bleedDmg}/T`, 'bleed-apply');
         this.vfx.burst('hemorrhage', pos.x, pos.y, 16);
       } else if (ev.type === 'crit_cast') {
         this.audio.play('crit');
@@ -2116,21 +2127,21 @@ export class BoardUI {
       } else if (ev.type === 'heal') {
         this.audio.play('heal');
         const pos = this.findTargetCenter(ev.targetKind, ev.side, ev.uid, true);
-        this.spawnFloatAt(pos.x, pos.y, ev.reducedByBleed ? `+${ev.amount} (🩸치유½)` : `+${ev.amount}`, 'heal');
+        spawnStackedFloat(ev.targetKind, ev.side, ev.uid, pos, ev.reducedByBleed ? `💚 +${ev.amount} (🩸치유½)` : `💚 +${ev.amount}`, 'heal');
         this.vfx.burst('heal', pos.x, pos.y, 16);
       } else if (ev.type === 'armor') {
         this.audio.play('armor');
         const pos = this.findTargetCenter('hero', ev.side);
-        this.spawnFloatAt(pos.x, pos.y, `🛡 +${ev.amount}`, 'armor');
+        spawnStackedFloat('hero', ev.side, null, pos, `🛡 방어도 +${ev.amount}`, 'armor');
         this.vfx.burst('shield_pop', pos.x, pos.y, 14);
       } else if (ev.type === 'shield_pop') {
         this.audio.play('shield_pop');
         const pos = this.findTargetCenter('minion', ev.side, ev.uid, true);
-        this.spawnFloatAt(pos.x, pos.y, '보호막 파괴!', 'shield');
+        spawnStackedFloat('minion', ev.side, ev.uid, pos, '보호막 파괴!', 'shield');
         this.vfx.burst('shield_pop', pos.x, pos.y, 24);
       } else if (ev.type === 'buff') {
         const pos = this.findTargetCenter('minion', ev.side, ev.uid);
-        this.spawnFloatAt(pos.x, pos.y, ev.text, 'buff');
+        spawnStackedFloat('minion', ev.side, ev.uid, pos, ev.text, 'buff');
       } else if (ev.type === 'board_full_summon') {
         if (ev.side === this.getActiveViewSide()) {
           const pos = this.findTargetCenter('hero', ev.side);
@@ -2294,16 +2305,22 @@ export class BoardUI {
     return { x: window.innerWidth / 2, y: side === 'enemy' ? window.innerHeight * 0.16 : window.innerHeight * 0.80 };
   }
 
-  spawnFloatAt(x, y, text, cls) {
-    const layer = this.root.querySelector('#hs-fx-layer');
-    if (!layer) return;
-    const el = document.createElement('div');
-    el.className = `hs-float ${cls}`;
-    el.style.left = `${x + (Math.random() - 0.5) * 28}px`;
-    el.style.top = `${y}px`;
-    el.textContent = text;
-    layer.appendChild(el);
-    setTimeout(() => el.remove(), 1100);
+  spawnFloatAt(x, y, text, cls, delayMs = 0) {
+    const run = () => {
+      const layer = this.root.querySelector('#hs-fx-layer');
+      if (!layer) return;
+      const el = document.createElement('div');
+      el.className = `hs-float ${cls}`;
+      const clampedX = Math.max(70, Math.min(window.innerWidth - 70, x));
+      const clampedY = Math.max(44, Math.min(window.innerHeight - 44, y));
+      el.style.left = `${clampedX}px`;
+      el.style.top = `${clampedY}px`;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1350);
+    };
+    if (delayMs > 0) setTimeout(run, delayMs);
+    else run();
   }
 
   showTurnBanner(title, sub = '') {
@@ -2724,9 +2741,14 @@ export class BoardUI {
           atk: w.atk, dur: w.dur, art: w.art, desc: def.desc || '', keywords: w.critical ? ['critical'] : [], bleed: w.bleed || 0, def
         };
         const kws = [];
+        if (w.lifesteal) kws.push('lifesteal');
         if (w.critical) kws.push('critical');
         if (w.bleed > 0) kws.push('bleed');
-        return { card, keywords: kws, extraNote: `⚔️ 장착 중인 영웅 무기 · 공격력 ${w.atk} / 남은 사용 횟수 ${w.dur}회 (공격 시 1회 소모)` };
+        if (w.overkill) kws.push('overkill');
+        const extras = [`⚔️ 장착 중인 영웅 무기 · 공격력 ${w.atk} / 남은 사용 횟수 ${w.dur}회 (공격 시 1회 소모)`];
+        if (w.onAttackArmor > 0) extras.push(`🛡 공격 시 방어도 +${w.onAttackArmor}`);
+        if (w.onAttackHeal > 0) extras.push(`💚 공격 시 생명력 +${w.onAttackHeal} 회복`);
+        return { card, keywords: kws, extraNote: extras.join(' · ') };
       }, true);
     });
   }
