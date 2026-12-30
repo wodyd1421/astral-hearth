@@ -256,7 +256,7 @@ const LIST = [
     { type: 'corpse_aoe', corpseCost: 3, amount: 3, bonusAmount: 7 },
     { overkill: { type: 'gain_armor', amount: 5 } }),
   LSP('ss60_ls_dk2', '아이스크라운 종말 서리 Ω', 'deathknight', 8, 'citadel',
-    '<b class="kw-crit">치명</b>. 적 영웅 피해 $8, 모든 적 하수인 <b>빙결</b> & 5/5 서리고룡 소환! 🎵 <b>피날레:</b> 방어도 +8!',
+    '<b class="kw-crit">치명</b>. 적 영웅 피해 $8, 모든 적 하수인 <b>빙결</b> & 5/5 구울 소환! 🎵 <b>피날레:</b> 방어도 +8!',
     { type: 'dk_frostwyrm_fury', amount: 8 },
     { keywords: ['critical'], finale: { gainArmor: 8 } }),
 

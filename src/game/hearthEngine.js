@@ -1243,7 +1243,7 @@ export class HearthEngine {
         break;
       case 'titan_draw_discount':
         for (let i = 0; i < (ef.draw || 2); i++) this.drawCard(side, false);
-        for (const hc of p.hand) hc.cost = Math.max(0, hc.cost - (ef.discount || 1));
+        for (const hc of p.hand) hc.cost = Math.max(0, hc.cost - (ef.discount ?? 1));
         break;
       case 'titan_snipe_heal': {
         const pool = [{ kind: 'hero' }, ...oppMins().map(x => ({ kind: 'minion', m: x }))];

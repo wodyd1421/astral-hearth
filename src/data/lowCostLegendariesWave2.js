@@ -75,7 +75,7 @@ const LIST = [
   LM('lw2_p2', '성광 방패지기 아우로라', 'paladin', 2, 2, 3, 'sera', '<b>도발</b>, <b>천상의 보호막</b>, <b>✨ 마법폭주:</b> 방어도 +3!', {
     keywords: ['taunt', 'divineShield', 'spellburst'], spellburst: { type: 'armor', amount: 3 }
   }),
-  LM('lw2_p3', '황금 성좌 기병대장', 'paladin', 3, 2, 3, 'dkPal', '<b>속공</b>, <b>천상의 보호막</b>. <b>함성:</b> 모든 아군 +1/+1!', {
+  LM('lw2_p3', '황금 성좌 기병대장', 'paladin', 3, 2, 3, 'dkPal', '<b>속공</b>, <b>천상의 보호막</b>. <b>함성:</b> 다른 모든 아군 하수인 +1/+1!', {
     keywords: ['rush', 'divineShield'], battlecry: { type: 'buff_all_allies', atk: 1, hp: 1 }
   }),
 

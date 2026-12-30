@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v14.9.1 DRUID SKILL POLISH — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1491';
+// ASTRAL HEARTH PWA Service Worker (v14.9.2 ALL-CLASS SKILL TEXT AUDIT — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1492';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1491',
-  './src/main.js?v=1491',
+  './styles/hearth.css?v=1492',
+  './src/main.js?v=1492',
   './src/data/rankedDecks1000.js',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',

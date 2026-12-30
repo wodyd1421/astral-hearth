@@ -35,7 +35,7 @@ export const DEMONHUNTER_CLASS = {
       name: '악마의 발톱',
       cost: 1,
       needsTarget: false,
-      desc: '이번 턴에 내 영웅에게 공격력 +1을 부여합니다. (1마나 고속 영웅 능력!)',
+      desc: '내 영웅이 이번 턴 공격력 +1을 얻습니다. (1마나 고속 영웅 능력!)',
       effect: { type: 'dh_claws', atk: 1 }
     }
   }
@@ -95,7 +95,7 @@ const LIST = [
   {
     id: 'dh_loc_black_temple', name: '검은 사원 첨탑', classId: 'demonhunter', type: 'location', rarity: 'legendary', cost: 2, dur: 3,
     art: ART.dhLoc, isExpansion: true, set: 'low_leg',
-    desc: '<b>🏛️ 전설 장소 (내구도 3)</b>. 발동: 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!',
+    desc: '<b>🏛️ 전설 장소 (내구도 3)</b>. 발동: 이번 턴 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!',
     locEffect: { type: 'loc_black_temple' }
   },
   M('dh_leg_kayn_mini', '선봉대장 케인 선퓨리', 'legendary', 3, 3, 2, 'dhHero', '<b>돌진</b>. <b>추방자:</b> 카드 1장 드로우!', { keywords: ['charge'], isExpansion: true, set: 'low_leg', outcast: { draw: 1 } }),
@@ -124,7 +124,7 @@ const LIST = [
   {
     id: 'dk_demonhunter', name: '악마변신 일리아나', classId: 'demonhunter', type: 'hero', rarity: 'legendary', cost: 7,
     art: ART.dhDk, armorGain: 6, isExpansion: true, set: 'hero_dk',
-    desc: '<b>👑 전설 영웅 교체 (+방어도 6)</b>. <b>함성:</b> 모든 적 하수인에게 피해 4 & 4/4 지옥불 악마 소환! 영웅 능력이 <b>[지옥불 탈태]</b>로 강화!',
+    desc: '<b>👑 전설 영웅 교체 (+방어도 6)</b>. <b>함성:</b> 모든 적 하수인에게 피해 4 & 4/4 도발·생흡 지옥불 수호악마 소환! 영능: <b>지옥불 탈태</b>(1마나 · 이번 턴 공격력 +3 & 생명력 2 회복)!',
     battlecry: { type: 'dh_hero_awake' },
     heroPower: {
       id: 'hp_dk_demonhunter', name: '지옥불 탈태', cost: 1, needsTarget: false,

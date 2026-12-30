@@ -654,7 +654,7 @@ export class TavernHubUI {
         <div class="tavern-bg-glow"></div>
         <div class="tavern-header">
           <div class="th-brand">
-            <span class="th-kicker">v14.9.1 DRUID SKILL TEXT ACCURACY · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
+            <span class="th-kicker">v14.9.2 ALL 11 CLASSES SKILL TEXT AUDIT · ALL ${colProg.totalAll} CARDS · 100% FAIR 30-HP RANKED</span>
             <h1>ASTRAL HEARTH <small>${curTitleObj.label}</small></h1>
           </div>
           <div class="th-right">
@@ -675,7 +675,7 @@ export class TavernHubUI {
 
         <!-- Secondary Utility Dock (keeps primary header crisp and uncluttered!) -->
         <div class="lobby-utility-strip">
-          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.1 드루이드 영웅 능력 & 전 카드 스킬 설명 전수 정밀 교정">⚖️ 패치노트 v14.9.1</button>
+          <button class="tavern-chip sm gold" id="btn-go-patchnotes" title="v14.9.2 전 11직업 + 중립 3,671장 스킬 설명 전수 정밀 교정">⚖️ 패치노트 v14.9.2</button>
           <button class="tavern-chip sm" id="btn-go-glossary" title="우주선·주입·압살·티탄·추방자·합체·광폭·휴면·제련 등 모든 용어 설명 사전">📖 용어 사전</button>
           <button class="tavern-chip sm" id="btn-go-cosmetics">📚 도감·뒷면</button>
           <button class="tavern-chip sm art-btn" id="btn-go-art">🎨 일러스트</button>
@@ -838,7 +838,7 @@ export class TavernHubUI {
           <div class="hs-modal-backdrop" id="patch-notes-backdrop">
             <div class="patch-notes-modal">
               <div class="pn-head">
-                <h2>⚖️ v14.9.1 드루이드 스킬 설명 전수 교정 · 전 3,605종 카드 100% 공정 30 HP</h2>
+                <h2>⚖️ v14.9.2 전 11직업 + 중립 스킬 설명 전수 교정 · 전 3,605종 카드 100% 공정 30 HP</h2>
                 <button type="button" class="tavern-chip sm" id="btn-close-patchnotes">✕ 닫기</button>
               </div>
               <div class="pn-body">

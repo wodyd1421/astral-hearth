@@ -48,7 +48,7 @@ const LIST = [
     '<b>⚜️ 티탄</b>. 강철 방어도·티탄 무기·거신 강화를 자유자재로 발동합니다!',
     [
       { id: 'tw_1', icon: '🛡️', name: '티탄 강철 주조', desc: '방어도 +6 획득 & 카드 1장 드로우!', effect: { type: 'titan_armor_draw', armor: 6, draw: 1 } },
-      { id: 'tw_2', icon: '🔨', name: '화염의 모루', desc: '4/2 티탄 대망치 무기 장착!', effect: { type: 'titan_equip_weapon', name: '티탄 대망치', atk: 4, dur: 2, bleed: 1 } },
+      { id: 'tw_2', icon: '🔨', name: '화염의 모루', desc: '4/2 출혈 1 티탄 대망치 무기 장착!', effect: { type: 'titan_equip_weapon', name: '티탄 대망치', atk: 4, dur: 2, bleed: 1 } },
       { id: 'tw_3', icon: '🪞', name: '거신의 단련', desc: '이 티탄에게 +3/+3, 도발 부여!', effect: { type: 'titan_buff_self', atk: 3, hp: 3, taunt: true } }
     ]),
 
@@ -102,15 +102,15 @@ const LIST = [
     '정령. <b>⚜️ 티탄</b>. 폭풍의 심판·8피해 우레·천둥 토템 군단을 소환합니다!',
     [
       { id: 'ts_1', icon: '⛈️', name: '폭풍의 심판', desc: '모든 적 하수인에게 피해 2 & 내 영웅 3 회복!', effect: { type: 'titan_aoe_heal', dmg: 2, heal: 3 } },
-      { id: 'ts_2', icon: '⚡', name: '우레의 일격', desc: '가장 강한 적 하수인 피해 8 & 카드 1장 드로우!', effect: { type: 'titan_smite_strongest', dmg: 8, draw: 1 } },
-      { id: 'ts_3', icon: '🗿', name: '천둥 토템 군단', desc: '2/2 도발 토템 2기 소환 & 주문 공격력 +1!', effect: { type: 'titan_summon_totems', count: 2, hp: 2 } }
+      { id: 'ts_2', icon: '⚡', name: '우레의 일격', desc: '가장 강한 적 하수인 피해 8(하수인 없으면 적 영웅 피해 4) & 카드 1장 드로우!', effect: { type: 'titan_smite_strongest', dmg: 8, draw: 1 } },
+      { id: 'ts_3', icon: '🗿', name: '천둥 토템 군단', desc: '2/2 도발 토템 2기 소환 & 이 티탄에 주문 공격력 +1!', effect: { type: 'titan_summon_totems', count: 2, hp: 2 } }
     ], { tribe: 'elemental' }),
 
   // 10. Death Knight
   T('titan_deathknight', '시초자 프리머스 Ω', 'deathknight', 8, 6, 8, 'dk',
     '언데드. <b>⚜️ 티탄</b>. 혈기·부정·냉기 3대 룬 권능을 지배합니다!',
     [
-      { id: 'tdk_1', icon: '🩸', name: '혈기의 룬', desc: '가장 강한 적 하수인 처치 후 +3/+3 흡수!', effect: { type: 'titan_absorb_strongest', cap: 3 } },
+      { id: 'tdk_1', icon: '🩸', name: '혈기의 룬', desc: '가장 강한 적 하수인 처치 후 그 공/체(최대 +3/+3) 흡수!', effect: { type: 'titan_absorb_strongest', cap: 3 } },
       { id: 'tdk_2', icon: '💀', name: '부정의 룬', desc: '💀 시체 +3 & 2/2 속공 죽음기사 2기 소환!', effect: { type: 'titan_dk_unholy', corpses: 3, count: 2 } },
       { id: 'tdk_3', icon: '❄️', name: '냉기의 룬', desc: '모든 적 빙결 + 적 영웅 피해 3 + 카드 1장 드로우!', effect: { type: 'titan_dk_frost', dmg: 3, draw: 1 } }
     ], { tribe: 'undead' }),
@@ -120,7 +120,7 @@ const LIST = [
     '<b>⚜️ 티탄</b>. 에메랄드 결계·지옥불 폭풍·별의 추방을 지휘합니다!',
     [
       { id: 'tdh_1', icon: '💚', name: '에메랄드 결계', desc: '모든 아군에게 도발 & 생명력 흡수 부여 + 3 회복!', effect: { type: 'titan_dh_ward', heal: 3 } },
-      { id: 'tdh_2', icon: '⚔️', name: '지옥불 폭풍', desc: '영웅 공격력 +3 & 1/1 속공 일리다리 2기 소환!', effect: { type: 'titan_dh_storm', heroAtk: 3, count: 2 } },
+      { id: 'tdh_2', icon: '⚔️', name: '지옥불 폭풍', desc: '이번 턴 내 영웅 공격력 +3 & 1/1 속공 일리다리 2기 소환!', effect: { type: 'titan_dh_storm', heroAtk: 3, count: 2 } },
       { id: 'tdh_3', icon: '✨', name: '별의 추방', desc: '카드 2장 드로우!', effect: { type: 'titan_draw_discount', draw: 2, discount: 0 } }
     ]),
 

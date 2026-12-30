@@ -82,7 +82,7 @@ const LIST = [
   LM('lc_r1', '그림자 단검수 카구라', 'rogue', 1, 2, 1, 'kagura', '<b>은신</b>. <b>함성:</b> 0코 그림자 단검 1장 생성!', {
     keywords: ['stealth'], battlecry: { type: 'add_card', cardId: 'tok_dk_shadow_dagger' }
   }),
-  LM('lc_r2', '밤안개 괴도 에드윈', 'rogue', 3, 2, 2, 'dkRog', '<b>교환성</b>. <b>연계:</b> 이번 턴에 낸 카드당 +2/+2 & 2/1 그림자 소환!', {
+  LM('lc_r2', '밤안개 괴도 에드윈', 'rogue', 3, 2, 2, 'dkRog', '<b>교환성</b>. <b>연계:</b> 이번 턴에 낸 카드당 +2/+2 & 3/2 속공 양자 분신 소환!', {
     tradeable: true, comboBattlecry: { type: 'vancleef_combo' }
   }),
 

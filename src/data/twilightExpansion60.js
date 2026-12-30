@@ -60,7 +60,7 @@ const LIST = [
 
   // ==================== WARRIOR (4) ====================
   M('tw_w1', '강철 가시 검투사', 'warrior', 'common', 3, 3, 4, 'kael', '<b>속공</b>, <b>반사</b>', { keywords: ['rush', 'reflect'] }),
-  S('tw_w2', '선혈 쇄도', 'warrior', 'rare', 2, 'axe', '<b>교환성</b>, <b class="kw-bleed">출혈 2</b>. 대상에게 피해 $2, 방어도 +4.', { type: 'damage_and_armor', amount: 2, armor: 4 }, { needsTarget: true, targetFilter: 'enemy_any', bleed: 2, tradeable: true }),
+  S('tw_w2', '선혈 쇄도', 'warrior', 'rare', 2, 'axe', '<b>교환성</b>, <b class="kw-bleed">출혈 2</b>. 적 하나에게 피해 $2, 방어도 +4.', { type: 'damage_and_armor', amount: 2, armor: 4 }, { needsTarget: true, targetFilter: 'enemy_any', bleed: 2, tradeable: true }),
   M('tw_w3', '불굴의 황혼 거신', 'warrior', 'epic', 6, 5, 8, 'citadel', '<b>도발</b>, <b>반사</b>, <b>환생</b>', { keywords: ['taunt', 'reflect', 'reborn'] }),
   M('tw_w4', '전쟁군주 크로노스', 'warrior', 'legendary', 8, 6, 7, 'helios', '<b>속공</b>, <b class="kw-crit">치명</b>, <b class="kw-bleed">출혈 2</b>. <b>함성:</b> 방어도 +6!', { keywords: ['rush', 'critical'], bleed: 2, battlecry: { type: 'gain_armor', amount: 6 } }),
 
@@ -74,11 +74,11 @@ const LIST = [
   M('tw_h1', '별빛 숲 표범', 'hunter', 'common', 2, 3, 2, 'ignis', '야수. <b>은신</b>, <b>속공</b>', { tribe: 'beast', keywords: ['stealth', 'rush'] }),
   S('tw_h2', '황혼의 화살비', 'hunter', 'rare', 3, 'starfall', '<b>교환성</b>. 적 전체 피해 $2 (영웅 포함)!', { type: 'aoe_all_enemies', amount: 2 }, { tradeable: true }),
   M('tw_h3', '불사조 천둥매', 'hunter', 'epic', 5, 5, 4, 'helios', '야수. <b>돌진</b>, <b>환생</b>', { tribe: 'beast', keywords: ['charge', 'reborn'] }),
-  M('tw_h4', '성계 야수왕 레오니다스', 'hunter', 'legendary', 7, 7, 7, 'colBeh', '야수. <b>돌진</b>, <b class="kw-crit">치명</b>, <b>✨ 마법폭주:</b> 2/1 사냥개 2마리 소환!', { tribe: 'beast', keywords: ['charge', 'critical', 'spellburst'], spellburst: { type: 'summon', tokenId: 'tok_hound' } }),
+  M('tw_h4', '성계 야수왕 레오니다스', 'hunter', 'legendary', 7, 7, 7, 'colBeh', '야수. <b>돌진</b>, <b class="kw-crit">치명</b>, <b>✨ 마법폭주:</b> 1/1 돌진 사냥개 1마리 소환!', { tribe: 'beast', keywords: ['charge', 'critical', 'spellburst'], spellburst: { type: 'summon', tokenId: 'tok_hound' } }),
 
   // ==================== PRIEST (4) ====================
   M('tw_pr1', '황혼 성직자', 'priest', 'common', 2, 2, 4, 'lunaria', '<b>✨ 마법폭주:</b> 내 영웅 생명력 5 회복!', { keywords: ['spellburst'], spellburst: { type: 'heal_hero', amount: 5 } }),
-  S('tw_pr2', '별빛의 정화', 'priest', 'rare', 4, 'sanctum', '<b>교환성</b>. 모든 적 하수인에게 피해 $3 & 내 영웅 회복 4!', { type: 'holy_nova', dmg: 3, heal: 4 }, { tradeable: true }),
+  S('tw_pr2', '별빛의 정화', 'priest', 'rare', 4, 'sanctum', '<b>교환성</b>. 모든 적 하수인에게 피해 $3 & 모든 아군 생명력 4 회복!', { type: 'holy_nova', dmg: 3, heal: 4 }, { tradeable: true }),
   M('tw_pr3', '영원의 빛 수호천사', 'priest', 'epic', 6, 4, 8, 'sera', '<b>도발</b>, <b>생명력 흡수</b>, <b>반사</b>, <b>환생</b>', { keywords: ['taunt', 'lifesteal', 'reflect', 'reborn'] }),
   M('tw_pr4', '성좌 대천사 루나리아', 'priest', 'legendary', 8, 5, 7, 'lunaria', '<b>생흡</b>. <b>함성:</b> 내 영웅 생명력 6 회복 & 카드 1장 드로우!', { keywords: ['lifesteal'], battlecry: { type: 'heal_and_draw', heal: 6, draw: 1 } }),
 
@@ -104,7 +104,7 @@ const LIST = [
   M('tw_dk1', '서리 룬 강령술사', 'deathknight', 'common', 2, 2, 3, 'dkHero', '<b>환생</b>. <b>함성:</b> 💀 <b>시체 +2</b>!', { keywords: ['reborn'], battlecry: { type: 'gain_corpses', amount: 2 } }),
   S('tw_dk2', '얼음왕관의 심판', 'deathknight', 'rare', 3, 'citadel', '<b>교환성</b>. 💀 시체 2 소모 시 모든 적 하수인에게 피해 $3 (부족 시 $1)!', { type: 'corpse_aoe', corpseCost: 2, amount: 1, bonusAmount: 3 }, { tradeable: true }),
   M('tw_dk3', '선혈 룬 기사단장', 'deathknight', 'epic', 5, 4, 4, 'dkHero', '<b>생흡</b>, <b class="kw-bleed">출혈 1</b>. <b>함성:</b> 💀 시체 2 소모 시 +2/+2!', { keywords: ['lifesteal'], bleed: 1, battlecry: { type: 'corpse_buff_self', corpseCost: 2, atk: 2, hp: 2 } }),
-  M('tw_dk4', '죽음의 대군주 볼바르', 'deathknight', 'legendary', 7, 6, 8, 'citadel', '<b>도발</b>, <b>환생</b>, <b>반사</b>. <b>함성:</b> 💀 시체 3 소모 시 2/2 속공 기사 3마리 소환!', { keywords: ['taunt', 'reborn', 'reflect'], battlecry: { type: 'corpse_marrowgar' } }),
+  M('tw_dk4', '죽음의 대군주 볼바르', 'deathknight', 'legendary', 7, 6, 8, 'citadel', '<b>도발</b>, <b>환생</b>, <b>반사</b>. <b>함성:</b> 💀 시체 3 소모 시 2/2 속공 기사 3마리 소환 & 자신 +2/+2!', { keywords: ['taunt', 'reborn', 'reflect'], battlecry: { type: 'corpse_marrowgar' } }),
 
   // ==================== NEUTRAL (20) ====================
   M('tw_n01', '황혼 정찰병', 'neutral', 'common', 1, 2, 1, 'night', '<b>은신</b>, <b>교환성</b>', { keywords: ['stealth'], tradeable: true }),
@@ -118,7 +118,7 @@ const LIST = [
   M('tw_n09', '유령 암살 검사', 'neutral', 'rare', 4, 5, 3, 'night', '<b>은신</b>, <b>독성</b>', { keywords: ['stealth', 'poisonous'] }),
   M('tw_n10', '성광 반사 기사', 'neutral', 'rare', 5, 4, 6, 'sera', '<b>도발</b>, <b>반사</b>, <b>생명력 흡수</b>', { keywords: ['taunt', 'reflect', 'lifesteal'] }),
   M('tw_n11', '불사조 선봉대', 'neutral', 'rare', 5, 5, 4, 'ignis', '<b>속공</b>, <b>환생</b>, <b class="kw-crit">치명</b>', { keywords: ['rush', 'reborn', 'critical'] }),
-  M('tw_n12', '공허 촉매 대현자', 'neutral', 'rare', 5, 4, 5, 'void', '<b>✨ 마법폭주:</b> 카드를 2장 뽑고 방어도 +4!', { keywords: ['spellburst'], spellburst: { type: 'draw', amount: 2, armor: 4 } }),
+  M('tw_n12', '공허 촉매 대현자', 'neutral', 'rare', 5, 4, 5, 'void', '<b>✨ 마법폭주:</b> 카드를 2장 뽑습니다!', { keywords: ['spellburst'], spellburst: { type: 'draw', amount: 2, armor: 4 } }),
   M('tw_n13', '황혼 가시 히드라', 'neutral', 'epic', 6, 6, 6, 'colHyd', '야수. <b>반사</b>, <b class="kw-bleed">출혈 2</b>, <b>교환성</b>', { tribe: 'beast', keywords: ['reflect'], bleed: 2, tradeable: true }),
   M('tw_n14', '별빛 은신 용기사', 'neutral', 'epic', 6, 6, 5, 'dragon', '용족. <b>은신</b>, <b class="kw-crit">치명</b>, <b>환생</b>', { tribe: 'dragon', keywords: ['stealth', 'critical', 'reborn'] }),
   M('tw_n15', '성계 심판 골렘', 'neutral', 'epic', 7, 6, 8, 'helios', '<b>도발</b>, <b>반사</b>, <b>천상의 보호막</b>', { keywords: ['taunt', 'reflect', 'divineShield'] }),

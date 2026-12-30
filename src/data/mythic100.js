@@ -58,7 +58,7 @@ const A = {
 function getExactLocationDesc(locType, amount = 2) {
   switch (locType) {
     case 'loc_freeze_draw': return `무작위 적에게 피해 ${amount}·<b>빙결</b> & 카드 1장 드로우!`;
-    case 'loc_buff_shield': return '아군 1기 +2/+2 & <b>천상의 보호막</b> (아군 없으면 2/2 도발·환생 소환)!';
+    case 'loc_buff_shield': return '아군 1기 +2/+2 & <b>천상의 보호막</b> (아군 없으면 2/2 속공 죽음기사 소환)!';
     case 'loc_forge_armor': return '방어도 +4 & 내 무기 공격력 +1 (무기 없으면 2/2 선혈 도끼 장착)!';
     case 'loc_shadow_guild': return '0코 [그림자 단검] 1장 획득 & 아군 1기 <b>은신</b>!';
     case 'loc_beast_nest': return '2/1 <b>돌진</b> 사냥개 소환 & 적 영웅에게 피해 2!';
@@ -66,7 +66,7 @@ function getExactLocationDesc(locType, amount = 2) {
     case 'loc_void_portal': return '3/2 임프 소환, 내 영웅 피해 1 & 카드 1장 드로우!';
     case 'loc_world_tree': return '빈 마나 수정 +1 (10 초과 가능), 방어도 +3 & <b>비취 골렘</b> 소환!';
     case 'loc_storm_altar': return '모든 적 하수인에게 피해 1 & 아군 1기 +2/+1!';
-    case 'loc_icecrown_spire': return '💀 시체 +2 획득 & 2/2 <b>도발</b>·<b>환생</b> 해골 기사 소환!';
+    case 'loc_icecrown_spire': return '💀 시체 +2 획득 & 2/2 <b>속공</b> 죽음기사 소환!';
     case 'loc_black_temple': return '이번 턴 내 영웅 공격력 +2 & 1/1 <b>속공</b> 일리다리 2기 소환!';
     default: return '장소 특수 효과 발동!';
   }
@@ -241,7 +241,7 @@ const CLASS_MYTHIC_CONFIG = {
       '창세 리치왕 아서스 PRIME ❖'
     ],
     tempoSpell: { cost: 4, desc: '모든 적 하수인 피해 $2 (시체 3 소모 시: 피해 $5)! 💥 <b>압살:</b> 방어도 +4!', effect: { type: 'corpse_aoe', corpseCost: 3, amount: 2, bonusAmount: 5 }, overkill: { type: 'gain_armor', amount: 4 } },
-    finisherSpell: { cost: 7, desc: '적 영웅 피해 $6, 모든 적 하수인 <b>빙결</b> & 5/5 서리고룡 소환! 🎵 <b>피날레:</b> 방어도 +6!', effect: { type: 'dk_frostwyrm_fury', amount: 6 }, finale: { gainArmor: 6 } }
+    finisherSpell: { cost: 7, desc: '적 영웅 피해 $6, 모든 적 하수인 <b>빙결</b> & 5/5 구울 소환! 🎵 <b>피날레:</b> 방어도 +6!', effect: { type: 'dk_frostwyrm_fury', amount: 6 }, finale: { gainArmor: 6 } }
   },
   demonhunter: {
     code: 'dh', isWeaponClass: true, locType: 'loc_black_temple', tribe: 'demon',
@@ -341,7 +341,7 @@ for (const [clsId, cfg] of Object.entries(CLASS_MYTHIC_CONFIG)) {
     starshipPiece: true,
     starshipBonus: { type: 'aoe_enemies', amount: 2 },
     battlecry: { type: 'build_starship', name: `${cfg.names[6]} 추진체`, atk: 2, hp: 2, keywords: ['lifesteal'], armor: 3 },
-    desc: '기계. <b>도발</b>. 🚀 <b>우주선 부품</b>(발사 시 적 전체 피해 2). <b>함성:</b> 2/2 생흡 부품 적재 & 방어도 +3!',
+    desc: '기계. <b>도발</b>. 🚀 <b>우주선 부품</b>(발사 시 적 하수인 전체 피해 2). <b>함성:</b> 2/2 생흡 부품 적재 & 방어도 +3!',
     isExpansion: true, set: 'mythic100'
   });
 

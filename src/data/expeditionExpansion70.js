@@ -153,7 +153,7 @@ export const EXPEDITION_TREASURES = {
     id: 'tre_t4_chalice', name: '아제라이트 성배수호자', classId: 'neutral', type: 'minion', rarity: 'legendary',
     cost: 4, atk: 6, hp: 6, uncollectible: true, isTreasure: true, excavateTier: 4,
     keywords: ['taunt', 'lifesteal', 'critical'],
-    art: A.eonar, desc: '<b>발굴 4단계 전설!</b> <b>도발</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 아군 전체 +2/+2 & 영웅 6 회복!',
+    art: A.eonar, desc: '<b>발굴 4단계 전설!</b> <b>도발</b>, <b>생명력 흡수</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 다른 모든 아군 하수인 +2/+2 & 내 영웅 생명력 6 회복!',
     battlecry: { type: 'buff_all_and_heal', atk: 2, hp: 2, heal: 6 }
   },
   tre_t4_dragon: {

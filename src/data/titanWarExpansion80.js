@@ -62,9 +62,9 @@ const LIST = [
 
   // ==================== 2. PALADIN (6) ====================
   M('twar_p1', '성광 꼬마 기계기사', 'paladin', 'common', 1, 1, 2, 'paladin', '기계. <b>천상의 보호막</b>, <b>도발</b>.', { tribe: 'mech', keywords: ['divineShield', 'taunt'] }),
-  M('twar_p2', '아미투스의 전령 루미', 'paladin', 'legendary', 2, 2, 3, 'amitus', '<b>천상의 보호막</b>, <b>반사</b>. <b>함성:</b> 아군 전체 +1/+1!', { set: 'low_leg', keywords: ['divineShield', 'reflect'], battlecry: { type: 'buff_all_allies', atk: 1, hp: 1 } }),
+  M('twar_p2', '아미투스의 전령 루미', 'paladin', 'legendary', 2, 2, 3, 'amitus', '<b>천상의 보호막</b>, <b>반사</b>. <b>함성:</b> 다른 모든 아군 하수인 +1/+1!', { set: 'low_leg', keywords: ['divineShield', 'reflect'], battlecry: { type: 'buff_all_allies', atk: 1, hp: 1 } }),
   S('twar_p3', '여명의 기계 축복', 'paladin', 'common', 2, 'sera', '대상 아군에게 +2/+3과 <b>천상의 보호막</b>을 부여합니다!', { type: 'buff_shield', atk: 2, hp: 3 }, { needsTarget: true, targetFilter: 'friendly_minion' }),
-  M('twar_p4', '태양검 수호자', 'paladin', 'rare', 3, 3, 4, 'helios', '<b>🔥 광폭:</b> 내 영웅 생명력 5 회복 & 2/2 성기사 소환!', { frenzy: { type: 'heal_hero', amount: 5 } }),
+  M('twar_p4', '태양검 수호자', 'paladin', 'rare', 3, 3, 4, 'helios', '<b>🔥 광폭:</b> 내 영웅 생명력 5 회복!', { frenzy: { type: 'heal_hero', amount: 5 } }),
   W('twar_p5', '평화수호자의 성창', 'paladin', 'epic', 4, 4, 3, 'amitus', '<b class="kw-crit">치명</b>. 공격 시 영웅 생명력 +3 회복! <b>함성:</b> 아군 전체 보호막!', { keywords: ['critical'], onAttackHeal: 3, battlecry: { type: 'grant_shield_allies' } }),
   M('twar_p6', '황금 성전 거신', 'paladin', 'legendary', 7, 6, 8, 'amitus', '기계. <b>🧲 합체</b>, <b>도발</b>, <b>천상의 보호막</b>, <b>환생</b>.', { tribe: 'mech', magnetic: true, keywords: ['taunt', 'divineShield', 'reborn'] }),
 
@@ -88,13 +88,13 @@ const LIST = [
   M('twar_h1', '태엽 사냥개 봇', 'hunter', 'common', 1, 2, 1, 'voltron', '기계. <b>돌진</b>, <b class="kw-crit">치명</b>.', { tribe: 'mech', keywords: ['charge', 'critical'] }),
   M('twar_h2', '아그라마르의 새끼 늑대', 'hunter', 'legendary', 2, 2, 2, 'kagura', '야수. <b>속공</b>, <b>환생</b>!', { tribe: 'beast', set: 'low_leg', keywords: ['rush', 'reborn'] }),
   S('twar_h3', '티탄 사냥 화살', 'hunter', 'common', 2, 'edge', '<b class="kw-crit">치명</b>. 대상에게 피해 $3 & 적 영웅에게 피해 $2!', { type: 'damage_and_face', amount: 3, face: 2 }, { needsTarget: true, targetFilter: 'any', keywords: ['critical'] }),
-  M('twar_h4', '화염 갈기 사자', 'hunter', 'rare', 3, 4, 3, 'helios', '야수. <b>속공</b>, <b>🔥 광폭:</b> 적 영웅에게 피해 3!', { tribe: 'beast', keywords: ['rush'], frenzy: { type: 'snipe_and_stealth', dmg: 3 } }),
+  M('twar_h4', '화염 갈기 사자', 'hunter', 'rare', 3, 4, 3, 'helios', '야수. <b>속공</b>, <b>🔥 광폭:</b> 무작위 적에게 피해 3 & 은신!', { tribe: 'beast', keywords: ['rush'], frenzy: { type: 'snipe_and_stealth', dmg: 3 } }),
   M('twar_h5', '기계 야수 폭격룡', 'hunter', 'epic', 5, 5, 5, 'dragon', '기계. <b>🧲 합체</b>, <b>돌진</b>, <b class="kw-crit">치명</b>.', { tribe: 'mech', magnetic: true, keywords: ['charge', 'critical'] }),
   M('twar_h6', '원시 티탄 히드라 렉스', 'hunter', 'legendary', 7, 6, 6, 'hydra', '야수. <b>돌진</b>, <b class="kw-bleed">출혈 1</b>!', { tribe: 'beast', keywords: ['charge'], bleed: 1 }),
 
   // ==================== 6. PRIEST (6) ====================
   M('twar_pr1', '성좌 빛의 정령', 'priest', 'common', 1, 1, 3, 'lunaria', '정령. <b>생명력 흡수</b>. <b>정령 연쇄:</b> 영웅 생명력 4 회복!', { tribe: 'elemental', keywords: ['lifesteal'], elementalChain: { healHero: 4 } }),
-  M('twar_pr2', '아만툴의 축복 사제', 'priest', 'legendary', 2, 2, 4, 'lunaria', '<b>생명력 흡수</b>, <b>환생</b>. <b>✨ 마법폭주:</b> 영웅 5 회복 & 1드로우!', { set: 'low_leg', keywords: ['lifesteal', 'reborn', 'spellburst'], spellburst: { type: 'heal_hero', amount: 5 } }),
+  M('twar_pr2', '아만툴의 축복 사제', 'priest', 'legendary', 2, 2, 4, 'lunaria', '<b>생명력 흡수</b>, <b>환생</b>. <b>✨ 마법폭주:</b> 내 영웅 생명력 5 회복!', { set: 'low_leg', keywords: ['lifesteal', 'reborn', 'spellburst'], spellburst: { type: 'heal_hero', amount: 5 } }),
   S('twar_pr3', '시간의 정화 빛', 'priest', 'common', 2, 'sanctum', '<b>교환성</b>. 영웅 생명력 5 회복 & 카드 1장 드로우!', { type: 'heal_and_draw', heal: 5, draw: 1 }, { tradeable: true }),
   M('twar_pr4', '성광 부활 언데드', 'priest', 'rare', 3, 3, 4, 'dk', '언데드. <b>도발</b>, <b>환생</b>, <b>생명력 흡수</b>.', { tribe: 'undead', keywords: ['taunt', 'reborn', 'lifesteal'] }),
   S('twar_pr5', '성좌의 어둠 파동', 'priest', 'epic', 4, 'void', '<b class="kw-crit">치명</b>. 모든 적 하수인에게 피해 $3 & 피해량만큼 회복!', { type: 'aoe_lifesteal', amount: 3 }, { keywords: ['critical'] }),
@@ -121,7 +121,7 @@ const LIST = [
   M('twar_s2', '골가네스의 폭풍 꼬마령', 'shaman', 'legendary', 2, 2, 3, 'lev', '정령. <b>주문 공격력 +1</b>, <b>질풍</b>. <b>정령 연쇄:</b> 카드 2장 드로우!', { tribe: 'elemental', set: 'low_leg', spellDamage: 1, keywords: ['windfury'], elementalChain: { draw: 2 } }),
   S('twar_s3', '천둥 연쇄 번개', 'shaman', 'common', 2, 'lev', '<b class="kw-crit">치명</b>. 대상에게 피해 $3 & 적 전체 하수인 피해 $1!', { type: 'damage_and_aoe', amount: 3, aoe: 1 }, { needsTarget: true, targetFilter: 'any', keywords: ['critical'] }),
   M('twar_s4', '폭풍우 거대 정령', 'shaman', 'rare', 4, 4, 5, 'lev', '정령. <b>도발</b>, <b>정령 연쇄:</b> 모든 적 하수인에게 피해 2!', { tribe: 'elemental', keywords: ['taunt'], elementalChain: { aoe: 2 } }),
-  W('twar_s5', '골가네스의 번개 창', 'shaman', 'epic', 3, 3, 3, 'lev', '<b class="kw-crit">치명</b>. <b>함성:</b> 2/2 비취 골렘 소환!', { keywords: ['critical'], battlecry: { type: 'summon_jade' } }),
+  W('twar_s5', '골가네스의 번개 창', 'shaman', 'epic', 3, 3, 3, 'lev', '<b class="kw-crit">치명</b>. <b>함성:</b> <b>비취 골렘</b>을 소환합니다!', { keywords: ['critical'], battlecry: { type: 'summon_jade' } }),
   M('twar_s6', '폭풍의 군주 알라키르 Ω', 'shaman', 'legendary', 8, 4, 6, 'lev', '정령. <b>돌진</b>, <b>질풍</b>, <b>천상의 보호막</b>, <b>도발</b>!', { tribe: 'elemental', keywords: ['charge', 'windfury', 'divineShield', 'taunt'] }),
 
   // ==================== 10. DEATH KNIGHT (6) ====================

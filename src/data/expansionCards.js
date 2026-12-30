@@ -80,7 +80,7 @@ export const EXPANSION_CLASSES = {
       name: '토템 소환',
       cost: 2,
       needsTarget: false,
-      desc: '무작위 기본 토템(도발/주공+1/치유/1-1)을 소환합니다.',
+      desc: '무작위 기본 토템(0/3 도발 · 0/3 주문 공격력 +1 · 0/3 치유 · 1/2 불타는 토템)을 소환합니다.',
       effect: { type: 'summon_totem' }
     }
   }
@@ -333,7 +333,7 @@ export const EXPANSION_CARDS = {
   h_alleycat: {
     id: 'h_alleycat', name: '길고양이', classId: 'hunter', type: 'minion', rarity: 'common', cost: 1, atk: 2, hp: 1, tribe: 'beast',
     art: './assets/art/char_vesper.jpg',
-    desc: '야수. <b>전투의 함성:</b> 1/1 야수 1마리를 추가로 소환합니다.',
+    desc: '야수. <b>전투의 함성:</b> 1/1 <b>돌진</b> 사냥개 1마리를 추가로 소환합니다.',
     battlecry: { type: 'summon_multiple', tokenId: 'tok_hound', count: 1 }
   },
   h_explosive_trap: {
@@ -810,7 +810,7 @@ export const EXPANSION_CARDS = {
   n_ysera: {
     id: 'n_ysera', name: '이세라', classId: 'neutral', type: 'minion', rarity: 'legendary', cost: 9, atk: 4, hp: 12, tribe: 'dragon', isExpansion: true,
     art: './assets/art/card_dragon.jpg',
-    desc: '용족. <b>내 턴 종료 시:</b> 비용 0 전설급 꿈의 카드(화염구/발견)를 생성합니다.',
+    desc: '용족. <b>내 턴 종료 시:</b> 0코 꿈의 카드(화염구/얼음 화살/하늘빛 비룡 중 1장)를 손에 추가합니다.',
     endOfTurnDream: true
   },
   n_dq_alex: {

@@ -35,11 +35,11 @@ export const HERO_CARDS = {
     id: 'dk_mage', name: '서리 리치 아스트라', classId: 'mage', type: 'hero', rarity: 'legendary', cost: 9,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_mage.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 3/6 <b>서리 정령</b> 소환 & 이번 게임 내내 아군 하수인에게 <b>생명력 흡수</b> 부여! 영능: <b>얼음 손길</b>(피해 1, 처치 시 서리 정령 소환).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 4/7 <b>서리 정령</b> 소환 & 이번 게임 내내 아군 하수인에게 <b>생명력 흡수</b> 부여! 영능: <b>얼음 손길</b>(피해 1, 처치 시 4/7 서리 정령 소환).',
     battlecry: { type: 'dk_mage_lich' },
     heroPower: {
       id: 'hp_dk_mage', name: '얼음 손길', cost: 2, needsTarget: true, targetFilter: 'any',
-      desc: '대상에게 피해 1을 줍니다. 처치 시 3/6 서리 정령을 소환합니다!',
+      desc: '대상에게 피해 1을 줍니다. 처치 시 4/7 서리 정령을 소환합니다!',
       effect: { type: 'dk_icy_touch', amount: 1 }
     }
   },
@@ -47,7 +47,7 @@ export const HERO_CARDS = {
     id: 'dk_paladin', name: '칠흑의 기사 세라피나', classId: 'paladin', type: 'hero', rarity: 'legendary', cost: 8,
     armorGain: 5, isExpansion: true, set: 'hero_dk',
     art: './assets/art/dk_paladin.jpg',
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 5/3 <b>생명력 흡수</b> 칠흑 대검 장착! 영능: <b>종말의 기수</b>(2/2 천보 소환).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>전투의 함성:</b> 5/3 <b>칠흑의 룬검</b>(공격 시 생명력 +5 회복) 장착! 영능: <b>종말의 기수</b>(2/2 천보 소환).',
     battlecry: { type: 'dk_paladin_blade' },
     heroPower: {
       id: 'hp_dk_paladin', name: '종말의 기수', cost: 2, needsTarget: false,

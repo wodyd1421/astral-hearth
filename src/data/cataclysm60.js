@@ -148,7 +148,7 @@ const NEUTRAL_CAT_CARDS = [
     cost: 3, dur: 3, art: A.sanctum,
     locEffect: { type: 'loc_forge_armor', armor: 3 },
     cataclysm: { armor: 2 },
-    desc: '<b>🏛️ 장소 (내구도 3):</b> 방어도 +3 & 내 무기 공격력 +1! 🌋 <b>대격변:</b> 방어도 +2!',
+    desc: '<b>🏛️ 장소 (내구도 3):</b> 방어도 +3 & 내 무기 공격력 +1 (없으면 2/2 선혈 도끼 장착)! 🌋 <b>대격변:</b> 방어도 +2!',
     isExpansion: true, set: 'cataclysm60'
   },
   {
@@ -191,7 +191,7 @@ const NEUTRAL_CAT_CARDS = [
     cost: 8, atk: 6, hp: 6, tribe: 'dragon', art: A.titanNorg,
     keywords: ['taunt'],
     cataclysm: { gainMana: 1, draw: 1, armor: 4 },
-    desc: '용족. <b>도발</b>. 🌋 <b>대격변:</b> 빈 마나 수정 +1 · 카드 1장 드로우 & 방어도 +4!',
+    desc: '용족. <b>도발</b>. 🌋 <b>대격변:</b> 빈 마나 수정 +1 (최대 12) · 카드 1장 드로우 & 방어도 +4!',
     isExpansion: true, set: 'cataclysm60'
   },
   {
@@ -233,7 +233,7 @@ const NEUTRAL_CAT_CARDS = [
     cost: 4, art: A.blackHole,
     effect: { type: 'draw_discount', amount: 2, discount: 1 },
     cataclysm: { gainMana: 1, armor: 4 },
-    desc: '카드 2장 드로우 (뽑은 카드 비용 -1)! 🌋 <b>대격변:</b> 빈 마나 수정 +1 & 방어도 +4!',
+    desc: '카드 2장 드로우 (뽑은 카드 비용 -1)! 🌋 <b>대격변:</b> 빈 마나 수정 +1 (최대 12) & 방어도 +4!',
     isExpansion: true, set: 'cataclysm60'
   },
   {

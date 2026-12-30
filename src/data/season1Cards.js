@@ -119,7 +119,7 @@ export const SEASON1_TOKENS = {
   qr_paladin: {
     id: 'qr_paladin', name: '여명의 대원수 세라피나', classId: 'paladin', type: 'minion', rarity: 'legendary', cost: 5, atk: 6, hp: 8,
     keywords: ['taunt', 'divineShield', 'reflect'], uncollectible: true, art: ART.paladin,
-    desc: '<b>퀘스트 보상!</b> <b>도발</b>, <b>천보</b>, <b>반사</b>. <b>함성:</b> 모든 아군 +3/+3 및 보호막!',
+    desc: '<b>퀘스트 보상!</b> <b>도발</b>, <b>천보</b>, <b>반사</b>. <b>함성:</b> 다른 모든 아군 하수인 +3/+3!',
     battlecry: { type: 'buff_all_allies', atk: 3, hp: 3 }
   },
   qr_warrior: {
@@ -276,7 +276,7 @@ export const SEASON1_CARDS = {
   dk_deathknight: {
     id: 'dk_deathknight', name: '절대 영주 리치 아서', classId: 'deathknight', type: 'hero', rarity: 'legendary', cost: 8,
     armorGain: 5, isExpansion: true, set: 'hero_dk', art: ART.dkHero,
-    desc: '<b>영웅 교체 (+방어도 5).</b> <b>함성:</b> 💀 시체 +4 & 4/3 생흡 서리한 장착! 영능: <b>망자의 군대</b>(2/2 속공 기사 소환).',
+    desc: '<b>영웅 교체 (+방어도 5).</b> <b>함성:</b> 💀 시체 +4 & 4/3 서리한(공격 시 생명력 +4 회복) 장착! 영능: <b>망자의 군대</b>(2/2 속공 죽음기사 소환 & 💀 시체 +1).',
     battlecry: { type: 'dk_arthas_awake' },
     heroPower: {
       id: 'hp_dk_deathknight', name: '망자의 군대', cost: 2, needsTarget: false,
@@ -295,7 +295,7 @@ export const SEASON1_CARDS = {
   loc_paladin: {
     id: 'loc_paladin', name: '성광 대성당', classId: 'paladin', type: 'location', rarity: 'rare', cost: 3, dur: 3,
     isExpansion: true, set: 'season1', art: ART.paladin,
-    desc: '<b>🏛️ 장소 (내구도 3)</b>. 발동: 아군 하수인에게 +2/+2와 <b>천상의 보호막</b> (없으면 2/2 소환).',
+    desc: '<b>🏛️ 장소 (내구도 3)</b>. 발동: 아군 하수인에게 +2/+2와 <b>천상의 보호막</b> (없으면 2/2 속공 죽음기사 소환).',
     locEffect: { type: 'loc_buff_shield', atk: 2, hp: 2 }
   },
   loc_warrior: {
