@@ -1851,6 +1851,34 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   border-color: #ff7890;
   color: #ffe2e8;
 }
+.hs-hidden-secret-card {
+  position: relative;
+  width: 158px; height: 220px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 35%, #5f1882, #230936 72%, #13051f);
+  border: 2.5px solid #eb96ff;
+  box-shadow: 0 10px 30px rgba(170, 48, 220, 0.65), inset 0 0 22px rgba(240, 150, 255, 0.28);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 14px; text-align: center; gap: 8px;
+}
+.hsc-cost {
+  position: absolute; top: -8px; left: -8px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #66cfff, #145cc9);
+  border: 2px solid #d4f2ff; color: #fff;
+  font-size: 0.96rem; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+.hsc-orb {
+  width: 66px; height: 66px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9ef0, #9d1ec9);
+  border: 3px solid #ffe8ff; color: #fff;
+  font-size: 2.3rem; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 22px rgba(255, 130, 230, 0.85);
+}
+.hsc-title { font-size: 0.94rem; font-weight: 900; color: #ffe6ff; }
+.hsc-desc { font-size: 0.72rem; color: #e2c2f5; line-height: 1.3; }
 
 .hs-proj-svg {
   position: fixed;

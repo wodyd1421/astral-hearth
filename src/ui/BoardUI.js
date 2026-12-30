@@ -118,6 +118,7 @@ export class BoardUI {
     this.vfx = new VfxEngine();
     this.dragState = null;
     this._suppressClickUntil = 0;
+    this._consumedPointerAction = false;
     this._hoverTimer = null;
     this._hoverEl = null;
     this._longPressTimer = null;
@@ -213,6 +214,13 @@ export class BoardUI {
       clearTimeout(this._longPressTimer);
       this._longPressTimer = null;
       this._longPressStart = null;
+      if (this._consumedPointerAction) {
+        this._consumedPointerAction = false;
+        this._suppressClickUntil = Date.now() + 450;
+        this.dragState = null;
+        this.clearArrow();
+        return;
+      }
       if (this._longPressTriggered) {
         this._longPressTriggered = false;
         this._suppressClickUntil = Date.now() + 350;
@@ -228,9 +236,17 @@ export class BoardUI {
       this._suppressClickUntil = Date.now() + 180;
       const viewSide = this.getActiveViewSide();
       if (ds.kind === 'card') {
-        // Drag Forgeable or Tradeable card onto your Deck Pile (just like real Hearthstone!)
+        // Drag Forgeable or Tradeable card onto your Deck Pile (generous ±36px hit area so near-misses never accidentally play the card for full cost!)
         const dropEl0 = document.elementFromPoint(e.clientX, e.clientY);
-        const onMyDeck = !!dropEl0?.closest('.hs-player-zone .hs-deck-pile');
+        const deckEl = this.root.querySelector('.hs-player-zone .hs-deck-pile');
+        let onMyDeck = !!dropEl0?.closest('.hs-player-zone .hs-deck-pile');
+        if (!onMyDeck && deckEl) {
+          const dr = deckEl.getBoundingClientRect();
+          const pad = 36;
+          if (e.clientX >= dr.left - pad && e.clientX <= dr.right + pad && e.clientY >= dr.top - pad && e.clientY <= dr.bottom + pad) {
+            onMyDeck = true;
+          }
+        }
         if (onMyDeck) {
           this.clearArrow();
           this.targeting = null;
@@ -251,6 +267,8 @@ export class BoardUI {
             this.playVisualEvents(evs);
             return;
           }
+          // Dropped on deck pile when neither forge nor trade is available -> cancel cleanly without playing card!
+          return;
         }
       }
       if (ds.kind === 'card' && !ds.needsTarget) {
@@ -1446,7 +1464,7 @@ export class BoardUI {
       }
     });
 
-    // Tradeable 1-Mana Cycle Button on Hand Cards (instant pointerdown trigger so hover animation never drops clicks!)
+    // Tradeable 1-Mana Cycle Button on Hand Cards (instant pointerdown trigger + full release-click guard so shifted neighbor cards NEVER fire!)
     this.root.querySelectorAll('.hs-trade-btn').forEach(btn => {
       const doTrade = (ev) => {
         ev.stopPropagation();
@@ -1454,9 +1472,16 @@ export class BoardUI {
         if (!isPlayerTurn) return;
         const uid = btn.dataset.tradeUid;
         if (!uid) return;
-        this._suppressClickUntil = Date.now() + 260;
+        clearTimeout(this._longPressTimer);
+        clearTimeout(this._hoverTimer);
+        this._longPressTimer = null;
+        this._longPressStart = null;
+        this.hideHoverInspector();
+        this._consumedPointerAction = true;
+        this._suppressClickUntil = Date.now() + 550;
         this.targeting = null;
         this.dragState = null;
+        this.coachSuggestion = null;
         this.audio.play('card_draw');
         const evs = e.tradeCard(viewSide, uid);
         this.render();
@@ -1474,7 +1499,13 @@ export class BoardUI {
         if (!isPlayerTurn) return;
         const uid = btn.dataset.forgeUid;
         if (!uid) return;
-        this._suppressClickUntil = Date.now() + 260;
+        clearTimeout(this._longPressTimer);
+        clearTimeout(this._hoverTimer);
+        this._longPressTimer = null;
+        this._longPressStart = null;
+        this.hideHoverInspector();
+        this._consumedPointerAction = true;
+        this._suppressClickUntil = Date.now() + 550;
         this.targeting = null;
         this.dragState = null;
         this.coachSuggestion = null;
@@ -1510,19 +1541,24 @@ export class BoardUI {
         if (!isPlayerTurn || ev.button !== 0 || ev.target.closest('.hs-trade-btn') || ev.target.closest('.hs-forge-btn')) return;
         const uid = cardEl.dataset.cardUid;
         const card = e.players[viewSide].hand.find(c => c.uid === uid);
-        if (!card || (!e.canPlayCard(viewSide, card) && !e.canForgeCard(viewSide, card) && !e.canTradeCard(viewSide, card))) return;
-        const mechTargets = (card.type === 'minion' && card.def?.magnetic)
+        const canPlayNow = !!(card && e.canPlayCard(viewSide, card));
+        const canForgeNow = !!(card && e.canForgeCard(viewSide, card));
+        const canTradeNow = !!(card && e.canTradeCard(viewSide, card));
+        if (!card || (!canPlayNow && !canForgeNow && !canTradeNow)) return;
+        const mechTargets = (canPlayNow && card.type === 'minion' && card.def?.magnetic)
           ? e.players[viewSide].board
               .filter(m => !m.isLocation && !m.dormantTurns && m.tribe === 'mech')
               .map(m => ({ kind: 'minion', side: viewSide, uid: m.uid }))
           : [];
-        const fullBoardMagnetic = e.players[viewSide].board.length >= 7 && mechTargets.length > 0;
-        const validTargets = card.def?.needsTarget
+        const fullBoardMagnetic = canPlayNow && e.players[viewSide].board.length >= 7 && mechTargets.length > 0;
+        const validTargets = (canPlayNow && card.def?.needsTarget)
           ? e.getValidSpellTargets(viewSide, card.def.targetFilter)
           : (fullBoardMagnetic ? mechTargets : []);
         const requiresTarget = !!(
-          (card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0)) ||
-          fullBoardMagnetic
+          canPlayNow && (
+            (card.def?.needsTarget && (card.type !== 'minion' || validTargets.length > 0)) ||
+            fullBoardMagnetic
+          )
         );
         this.dragState = {
           kind: 'card', uid: card.uid, startX: ev.clientX, startY: ev.clientY, active: false,
@@ -1972,9 +2008,16 @@ export class BoardUI {
           }
         }
         lastPlayedCard = { side: ev.side, card: ev.card, summonedUid };
-        this.showPlayedCardSplash(ev.side, ev.card);
-        if (ev.card.rarity === 'mythic' || ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
-          this.showCinematicCutin(ev.card, ev.card.rarity === 'mythic' ? '❖ MYTHIC AWAKENS ❖' : ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
+        const isHiddenSecret = !!(ev.isSecret || ev.card.def?.effect?.type === 'secret' || ev.card.def?.isSecret)
+          && (ev.hideSecret || ev.side !== activeView);
+        if (isHiddenSecret) {
+          this.audio.play('secret');
+          this.showHiddenSecretSplash(ev.side, ev.card.cost ?? ev.card.baseCost ?? 2);
+        } else {
+          this.showPlayedCardSplash(ev.side, ev.card);
+          if (ev.card.rarity === 'mythic' || ev.card.def?.isTitan || (ev.card.rarity === 'legendary' && ev.card.cost >= 5)) {
+            this.showCinematicCutin(ev.card, ev.card.rarity === 'mythic' ? '❖ MYTHIC AWAKENS ❖' : ev.card.def?.isTitan ? '⚜️ TITAN AWAKENS' : '✦ LEGENDARY');
+          }
         }
         if ((ev.card.type === 'spell' || ev.card.type === 'minion') && ev.target) {
           this.playSpellProjectile(ev.side, ev.card, ev.target, summonedUid);
@@ -2017,6 +2060,14 @@ export class BoardUI {
         const pos = this.findTargetCenter('hero', ev.side);
         this.vfx.burst('crit', pos.x, pos.y - 30, 26);
         this.spawnFloatAt(window.innerWidth / 2, window.innerHeight * 0.56, `🎵 피날레 발동! [${ev.cardName || ''}]`, 'crit-banner');
+      } else if (ev.type === 'trade_card') {
+        const pos = this.findTargetCenter('hero', ev.side);
+        spawnStackedFloat('hero', ev.side, null, pos, '🔄 1코 교환! (-1 마나)', 'buff');
+      } else if (ev.type === 'secret_cast') {
+        this.audio.play('secret');
+        const pos = this.findTargetCenter('hero', ev.side);
+        this.vfx.burst('outcast', pos.x, pos.y, 18);
+        spawnStackedFloat('hero', ev.side, null, pos, '❓ 비밀 시전!', 'shield');
       } else if (ev.type === 'secret_trigger') {
         this.audio.play('secret');
         const pos = this.findTargetCenter('hero', ev.side);
@@ -2364,6 +2415,24 @@ export class BoardUI {
     wrap.innerHTML = `
       <div class="hps-tag">${side === 'enemy' ? '상대 카드 발동!' : '카드 발동!'}</div>
       ${renderFullCardHTML(card, { playable: false, descHTML: this.engine.getDynamicCardDesc(card, side) })}
+    `;
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.classList.add('fade-out'), 1050);
+    setTimeout(() => wrap.remove(), 1450);
+  }
+
+  showHiddenSecretSplash(side, cost) {
+    document.querySelectorAll('.hs-played-splash').forEach(el => el.remove());
+    const wrap = document.createElement('div');
+    wrap.className = `hs-played-splash from-${side}`;
+    wrap.innerHTML = `
+      <div class="hps-tag">${side === 'enemy' ? '❓ 상대 비밀 시전!' : '❓ 비밀 시전!'}</div>
+      <div class="hs-hidden-secret-card">
+        <div class="hsc-cost">${cost}</div>
+        <div class="hsc-orb">?</div>
+        <div class="hsc-title">비밀 (비공개)</div>
+        <div class="hsc-desc">조건 충족 시 발동하며 정체가 공개됩니다!</div>
+      </div>
     `;
     document.body.appendChild(wrap);
     setTimeout(() => wrap.classList.add('fade-out'), 1050);
@@ -2808,7 +2877,11 @@ export class BoardUI {
       }
     }
     if (effCost > p.mana) {
-      this.showBoardToast(`💎 마나가 부족합니다 (필요 ${effCost} / 현재 ${p.mana})`, 'warn');
+      if (this.engine.canTradeCard(side, card)) {
+        this.showBoardToast(`💎 발동 마나 부족 (발동 ${effCost}코 / 현재 ${p.mana}) · 우측 상단 [🔄 1코 교환] 또는 덱으로 드래그해 1마나 교환 가능!`, 'warn');
+      } else {
+        this.showBoardToast(`💎 마나가 부족합니다 (필요 ${effCost} / 현재 ${p.mana})`, 'warn');
+      }
       return;
     }
     if ((card.type === 'minion' || card.type === 'location') && p.board.length >= 7) {

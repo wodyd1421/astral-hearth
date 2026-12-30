@@ -1091,7 +1091,13 @@ export class HearthEngine {
       p._deckLeft += 1;
     }
     this.emit({ type: 'trade_card', side, card, drawn });
-    this.addHistory(`🔄 교환성: [${card.name}] 덱에 섞고 1장 드로우 (1마나)`, side);
+    const hideTradeName = (side === 'enemy' || this.local2P);
+    this.addHistory(
+      hideTradeName
+        ? `🔄 ${p.heroName}: 교환성 — 카드 1장 교체 (1마나)`
+        : `🔄 ${p.heroName}: 교환성 [${card.name}] 덱에 섞고 1장 드로우 (1마나)`,
+      side
+    );
     this.checkGameOver();
     return this.flushEvents();
   }
@@ -2059,7 +2065,7 @@ export class HearthEngine {
     const secretName = SECRET_NAMES[secretId] || secretId;
     if (!this.isSearchSim) {
       this.matchStats.secretsTriggered += 1;
-      this.addHistory(`❓ 비밀 발동! [${secretName}]${bannerSubtext ? ` — ${bannerSubtext}` : ''}`, ownerSide);
+      this.addHistory(`❓ ${p.heroName}의 비밀 발동! [${secretName}]${bannerSubtext ? ` — ${bannerSubtext}` : ''}`, ownerSide);
     }
     this.emit({ type: 'secret_trigger', side: ownerSide, secretId, secretName });
     if (bannerSubtext !== null) {
@@ -2612,14 +2618,25 @@ export class HearthEngine {
       this.matchStats.cataclysmsPlayed = (this.matchStats.cataclysmsPlayed || 0) + 1;
     }
 
-    this.emit({ type: 'play_card', side, card, target });
+    const isSecretCard = card.def?.effect?.type === 'secret' || !!card.def?.isSecret;
+    const hideSecretInfo = isSecretCard && (side === 'enemy' || this.local2P);
+    this.emit({ type: 'play_card', side, card, target, isSecret: isSecretCard, hideSecret: hideSecretInfo });
     const playTgtTxt = (() => {
       if (!target) return '';
       if (target.kind === 'hero') return ` → ${this.players[target.side]?.heroName || '영웅'}`;
       const tm = this.players[target.side]?.board.find(x => x.uid === target.uid);
       return tm ? ` → [${tm.name}]` : '';
     })();
-    this.addHistory(`🃏 ${p.heroName}: [${card.name}] (${effCost}코)${playTgtTxt}`, side);
+    if (isSecretCard) {
+      this.addHistory(
+        hideSecretInfo
+          ? `❓ ${p.heroName}: [비밀] 시전 (${effCost}코)`
+          : `❓ ${p.heroName}: 비밀 [${card.name}] 시전 (${effCost}코)`,
+        side
+      );
+    } else {
+      this.addHistory(`🃏 ${p.heroName}: [${card.name}] (${effCost}코)${playTgtTxt}`, side);
+    }
     const prevDmgCtx = this._activeDmgContext;
     this._activeDmgContext = { source: card.name, kind: card.type };
     try {
@@ -3063,7 +3080,7 @@ export class HearthEngine {
     }
 
     // 🔮 Cosmic Anomaly: Spell Echo (first spell each turn adds a 0-cost Echo copy to hand!)
-    if (this.anomalyId === 'anom_spell_echo' && card.type === 'spell' && !card.isEchoCopy && !p.spellEchoUsedThisTurn && !card.def?.isQuest && !card.def?.isSecret && CARDS[card.id]) {
+    if (this.anomalyId === 'anom_spell_echo' && card.type === 'spell' && !card.isEchoCopy && !p.spellEchoUsedThisTurn && !card.def?.isQuest && !isSecretCard && CARDS[card.id]) {
       p.spellEchoUsedThisTurn = true;
       if (p.hand.length < 10) {
         const echoC = this.makeCardInstance(card.id, 0);
@@ -3083,7 +3100,7 @@ export class HearthEngine {
     }
 
     this.resolveDeaths();
-    this.recordReplayFrame(`${p.heroName}: [${card.name}] (${effCost}코)`);
+    this.recordReplayFrame(`${p.heroName}: [${hideSecretInfo ? '비밀' : card.name}] (${effCost}코)`);
     this.checkGameOver();
     return this.flushEvents();
     } finally {
@@ -3482,7 +3499,7 @@ export class HearthEngine {
       case 'secret': {
         if (!p.secrets.includes(ef.secretId)) {
           p.secrets.push(ef.secretId);
-          this.emit({ type: 'buff', side, uid: null, text: '비밀 시전!' });
+          this.emit({ type: 'secret_cast', side });
         }
         break;
       }
@@ -6703,7 +6720,8 @@ export class HearthEngine {
       if (this.canForgeCard(side, card)) {
         out.push({ kind: 'forge_card', cardUid: card.uid, cardId: card.id });
       }
-      if (tradeAdded < 2 && this.canTradeCard(side, card) && (card.cost > me.mana || card.cost >= 5)) {
+      const effC = this.getEffectiveCardCost(side, card);
+      if (tradeAdded < 2 && this.canTradeCard(side, card) && (effC > me.mana || effC >= 5)) {
         out.push({ kind: 'trade_card', cardUid: card.uid, cardId: card.id });
         tradeAdded++;
       }
