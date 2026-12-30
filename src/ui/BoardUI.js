@@ -562,93 +562,110 @@ export class BoardUI {
         <div class="hs-fx-layer" id="hs-fx-layer"></div>
         <div class="hs-turn-banner hidden" id="hs-turn-banner"></div>
 
-        ${perkTags.length > 0 && !e.local2P && !e.puzzleConfig ? `<div class="hs-ascension-banner" style="--tier-col:${enTier.color}"><b>${enTier.icon} ${enTier.name}</b> · ${perkTags.join(' · ')}</div>` : ''}
-        ${(() => {
-          if (!e.raidConfig) return '';
-          const totalPh = e.raidConfig.phases?.length || 3;
-          return `<div class="hs-raid-phase-bar">${matchMode === 'cataclysm_boss' ? '🌋' : '🐉'} <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/${totalPh}</span>${e.raidPhase < totalPh ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>`;
-        })()}
-        ${(() => {
-          const anom = e.anomalyId ? getAnomalyById(e.anomalyId) : null;
-          return anom ? `<div class="hs-brawl-banner anomaly-banner" title="${anom.desc}">☄️ 이상 현상: <b>${anom.icon} ${anom.name}</b> — ${anom.desc}</div>` : '';
-        })()}
-        ${e.brawlRule ? `<div class="hs-brawl-banner">🎪 난투 룰: <b>${this.currentMatchOpts?.brawlName || e.brawlRule}</b></div>` : ''}
-        ${e.twistRule ? `<div class="hs-brawl-banner twist-banner">🌌 트위스트 룰: <b>${this.currentMatchOpts?.twistFormatName || e.twistRule}</b></div>` : ''}
-        ${e.puzzleConfig ? `
-          <div class="hs-puzzle-bar">
-            <span>🧩 <b>${e.puzzleConfig.name}</b>: ${e.puzzleConfig.goal}</span>
-            <button class="tavern-chip sm gold" id="btn-puz-hint">${this.showPuzzleHint ? '힌트 닫기' : '💡 힌트'}</button>
-            <button class="tavern-chip sm" id="btn-puz-retry">🔄 1클릭 재시도</button>
-          </div>
-          ${this.showPuzzleHint ? `<div class="hs-puzzle-hint-pop">💡 <b>해법 힌트:</b> ${e.puzzleConfig.hint}</div>` : ''}
-        ` : ''}
-        ${activeRelicObjs.length > 0 ? `
-          <div class="hs-relic-bar">
-            ${activeRelicObjs.map(r => `<span class="hs-relic-chip" title="${r.name}: ${r.desc}">${r.icon} ${r.name}</span>`).join('')}
-          </div>
-        ` : ''}
-
-        <!-- Top Controls & Interactive Board Corners -->
+        <!-- Top HUD Bar (Dedicated non-overlapping flex header row!) -->
         <div class="hs-top-controls">
-          <span class="tavern-elo-pill" title="현재 매치 정보">${matchMode === 'arena'
-            ? `🏟️ 투기장 ${this.currentMatchOpts?.arenaWins || 0}승 ${this.currentMatchOpts?.arenaLosses || 0}패`
-            : matchMode === 'dungeon'
-              ? `🗺️ 보스 원정 STAGE ${this.currentMatchOpts?.dungeonStage || 1}/5`
-              : matchMode === 'spire'
-                ? `♾️ 무한 타워 ${this.currentMatchOpts?.spireFloor || 1}F`
-                : matchMode === 'raid'
-                  ? `🐉 월드 레이드 P${e.raidPhase}/${e.raidConfig?.phases?.length || 3}`
-                  : matchMode === 'cataclysm_boss'
-                    ? `🌋 대격변 보스 P${e.raidPhase}/${e.raidConfig?.phases?.length || 4}`
-                    : matchMode === 'survival'
-                      ? `⚔️ 생존 건틀렛 W${this.currentMatchOpts?.survivalWave || 1}/10`
-                  : matchMode === 'tournament'
-                    ? `🏆 ${this.currentMatchOpts?.tournamentRoundName || '그랑프리 토너먼트'}`
-                    : matchMode === 'brawl'
-                    ? `🎪 선술집 난투`
-                    : matchMode === 'twist'
-                      ? `🌌 트위스트 (${this.currentMatchOpts?.twistFormatName || e.twistRule || '특별 룰'})`
-                    : matchMode === 'puzzle'
-                      ? `🧩 퍼즐 연구소`
-                      : matchMode === 'local2p'
-                        ? `🤝 2P 핫시트 (${viewSide === 'player' ? 'P1' : 'P2'})`
-                        : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}${this.currentMatchOpts?.deckName ? ` · <small>${this.currentMatchOpts.deckRank ?? ((this.currentMatchOpts.deckIdx ?? 0) + 1)}위 ${this.currentMatchOpts.deckName}</small>` : ''}`}</span>
-          <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
-          ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
-          ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
-          ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" id="btn-hs-speed" title="상대 AI 턴 진행 속도 전환 (1x 기본 / 2x 고속)">${this.fastAiSpeed ? '⏩ 2x' : '▶ 1x'}</button>` : ''}
-          <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" id="btn-hs-log-toggle" title="전투 로그 피드 열기/닫기">📜 로그</button>
-          <button class="tavern-chip" id="btn-hs-glossary" title="마법폭주·반사·환생·대출혈 등 모든 용어·기믹 사전 열기">📖 사전</button>
-          ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" id="btn-hs-emote" title="단축키 E">💬 대사</button>` : ''}
-          <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
-          ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" id="btn-hs-concede">${this.confirmConcede ? '항복 확정?' : '🏳 항복'}</button>` : ''}
-          <button class="tavern-chip" id="btn-hs-mute">${this.audio.muted ? '🔇 음소거' : '🔊 사운드'}</button>
-          <button class="tavern-chip ${this.mobileToolsOpen ? 'gold' : ''}" id="btn-hs-mobile-tools">⚙️ 도구</button>
-          <button class="tavern-chip" id="btn-hs-menu">여관으로</button>
-          ${this.mobileToolsOpen ? `
-            <div class="hs-mobile-tools-pop" id="hs-mobile-tools-pop">
-              ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" data-mt-action="winmeter">📊 승률 게이지 (${this.showWinMeter ? 'ON' : 'OFF'})</button>` : ''}
-              ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" data-mt-action="speed">${this.fastAiSpeed ? '⏩ 상대 턴 속도: 2x 고속' : '▶ 상대 턴 속도: 1x 기본'}</button>` : ''}
-              <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" data-mt-action="log">📜 전투 로그 (${this.historyMobileOpen ? '닫기' : '열기'})</button>
-              <button class="tavern-chip" data-mt-action="glossary">📖 용어·기믹 사전</button>
-              ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" data-mt-action="emote">💬 영웅 대사</button>` : ''}
-              <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" data-mt-action="settings">🎨 테마·BGM 설정</button>
-              <button class="tavern-chip" data-mt-action="mute">${this.audio.muted ? '🔇 음소거 해제' : '🔊 사운드 끄기'}</button>
-              ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" data-mt-action="concede">${this.confirmConcede ? '🏳 항복 확정?' : '🏳 항복하기'}</button>` : ''}
-            </div>
-          ` : ''}
+          <div class="hs-top-left">
+            <span class="tavern-elo-pill" title="현재 매치 정보">${matchMode === 'arena'
+              ? `🏟️ 투기장 ${this.currentMatchOpts?.arenaWins || 0}승 ${this.currentMatchOpts?.arenaLosses || 0}패`
+              : matchMode === 'dungeon'
+                ? `🗺️ 보스 원정 STAGE ${this.currentMatchOpts?.dungeonStage || 1}/5`
+                : matchMode === 'spire'
+                  ? `♾️ 무한 타워 ${this.currentMatchOpts?.spireFloor || 1}F`
+                  : matchMode === 'raid'
+                    ? `🐉 월드 레이드 P${e.raidPhase}/${e.raidConfig?.phases?.length || 3}`
+                    : matchMode === 'cataclysm_boss'
+                      ? `🌋 대격변 보스 P${e.raidPhase}/${e.raidConfig?.phases?.length || 4}`
+                      : matchMode === 'survival'
+                        ? `⚔️ 생존 건틀렛 W${this.currentMatchOpts?.survivalWave || 1}/10`
+                    : matchMode === 'tournament'
+                      ? `🏆 ${this.currentMatchOpts?.tournamentRoundName || '그랑프리 토너먼트'}`
+                      : matchMode === 'brawl'
+                      ? `🎪 선술집 난투`
+                      : matchMode === 'twist'
+                        ? `🌌 트위스트 (${this.currentMatchOpts?.twistFormatName || e.twistRule || '특별 룰'})`
+                      : matchMode === 'puzzle'
+                        ? `🧩 퍼즐 연구소`
+                        : matchMode === 'local2p'
+                          ? `🤝 2P 핫시트 (${viewSide === 'player' ? 'P1' : 'P2'})`
+                          : `${plTier.icon} ${plElo} <small>vs</small> ${enTier.icon} ${enElo}${this.currentMatchOpts?.deckName ? ` · <small>${this.currentMatchOpts.deckRank ?? ((this.currentMatchOpts.deckIdx ?? 0) + 1)}위 ${this.currentMatchOpts.deckName}</small>` : ''}`}</span>
+            <span class="tavern-turn-pill">TURN ${e.turnNumber} · ${e.local2P ? (viewSide === 'player' ? '🔵 P1 턴' : '🔴 P2 턴') : (e.activeSide === 'player' ? '내 턴' : '상대 턴')}</span>
+            ${this.showWinMeter && e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? (() => {
+              const wp = e.getLiveWinProbPct ? e.getLiveWinProbPct('player') : 50;
+              return `
+                <div class="hs-winmeter-bar" title="AI 2.0 실시간 판세 평가 (내 승률 ${wp}% vs 상대 ${100 - wp}%)">
+                  <span class="wm-me">🔵 ${wp}%</span>
+                  <div class="wm-track"><div class="wm-fill" style="width:${wp}%"></div></div>
+                  <span class="wm-en">${100 - wp}% 🔴</span>
+                </div>
+              `;
+            })() : ''}
+          </div>
+          <div class="hs-top-right">
+            ${e.phase === 'playing' && !e.local2P && isPlayerTurn ? `<button class="tavern-chip gold" id="btn-hs-coach" title="AI 2.0 킬각 탐색 및 1.5-Ply Expectimax가 최적의 1순위 수를 제안합니다!">🧠 AI 코치</button>` : ''}
+            ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" id="btn-hs-winmeter" title="실시간 AI 승률 게이지 토글">📊 승률</button>` : ''}
+            ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" id="btn-hs-speed" title="상대 AI 턴 진행 속도 전환 (1x 기본 / 2x 고속)">${this.fastAiSpeed ? '⏩ 2x' : '▶ 1x'}</button>` : ''}
+            <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" id="btn-hs-log-toggle" title="전투 로그 피드 열기/닫기">📜 로그</button>
+            <button class="tavern-chip" id="btn-hs-glossary" title="마법폭주·반사·환생·대출혈 등 모든 용어·기믹 사전 열기">📖 사전</button>
+            ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" id="btn-hs-emote" title="단축키 E">💬 대사</button>` : ''}
+            <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" id="btn-hs-settings">🎨 테마·BGM</button>
+            ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" id="btn-hs-concede">${this.confirmConcede ? '항복 확정?' : '🏳 항복'}</button>` : ''}
+            <button class="tavern-chip" id="btn-hs-mute">${this.audio.muted ? '🔇 음소거' : '🔊 사운드'}</button>
+            <button class="tavern-chip ${this.mobileToolsOpen ? 'gold' : ''}" id="btn-hs-mobile-tools">⚙️ 도구</button>
+            <button class="tavern-chip" id="btn-hs-menu">여관으로</button>
+            ${this.mobileToolsOpen ? `
+              <div class="hs-mobile-tools-pop" id="hs-mobile-tools-pop">
+                ${e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? `<button class="tavern-chip ${this.showWinMeter ? 'gold' : ''}" data-mt-action="winmeter">📊 승률 게이지 (${this.showWinMeter ? 'ON' : 'OFF'})</button>` : ''}
+                ${e.phase === 'playing' && !e.local2P ? `<button class="tavern-chip ${this.fastAiSpeed ? 'gold' : ''}" data-mt-action="speed">${this.fastAiSpeed ? '⏩ 상대 턴 속도: 2x 고속' : '▶ 상대 턴 속도: 1x 기본'}</button>` : ''}
+                <button class="tavern-chip ${this.historyMobileOpen ? 'gold' : ''}" data-mt-action="log">📜 전투 로그 (${this.historyMobileOpen ? '닫기' : '열기'})</button>
+                <button class="tavern-chip" data-mt-action="glossary">📖 용어·기믹 사전</button>
+                ${e.phase === 'playing' ? `<button class="tavern-chip ${this.emoteMenuOpen ? 'gold' : ''}" data-mt-action="emote">💬 영웅 대사</button>` : ''}
+                <button class="tavern-chip ${this.settingsMenuOpen ? 'gold' : ''}" data-mt-action="settings">🎨 테마·BGM 설정</button>
+                <button class="tavern-chip" data-mt-action="mute">${this.audio.muted ? '🔇 음소거 해제' : '🔊 사운드 끄기'}</button>
+                ${e.phase === 'playing' ? `<button class="tavern-chip ${this.confirmConcede ? 'gold' : ''}" data-mt-action="concede">${this.confirmConcede ? '🏳 항복 확정?' : '🏳 항복하기'}</button>` : ''}
+              </div>
+            ` : ''}
+          </div>
         </div>
 
-        ${this.showWinMeter && e.phase === 'playing' && !e.local2P && !e.puzzleConfig ? (() => {
-          const wp = e.getLiveWinProbPct ? e.getLiveWinProbPct('player') : 50;
-          return `
-            <div class="hs-winmeter-bar" title="AI 2.0 실시간 판세 평가 (내 승률 ${wp}% vs 상대 ${100 - wp}%)">
-              <span class="wm-me">🔵 ${wp}%</span>
-              <div class="wm-track"><div class="wm-fill" style="width:${wp}%"></div></div>
-              <span class="wm-en">${100 - wp}% 🔴</span>
-            </div>
-          `;
-        })() : ''}
+        <!-- Left-Side Match Status Dock (NEVER overlaps Enemy Hero!) -->
+        ${(() => {
+          const statusBlocks = [];
+          if (perkTags.length > 0 && !e.local2P && !e.puzzleConfig) {
+            statusBlocks.push(`<div class="hs-ascension-banner" style="--tier-col:${enTier.color}"><b>${enTier.icon} ${enTier.name}</b> · ${perkTags.join(' · ')}</div>`);
+          }
+          if (e.raidConfig) {
+            const totalPh = e.raidConfig.phases?.length || 3;
+            statusBlocks.push(`<div class="hs-raid-phase-bar">${matchMode === 'cataclysm_boss' ? '🌋' : '🐉'} <b>${e.raidConfig.name}</b> · <span>PHASE ${e.raidPhase}/${totalPh}</span>${e.raidPhase < totalPh ? ` · 다음 페이즈 HP ≤ ${e.raidConfig.phases[e.raidPhase]?.threshold}` : ' · 🔥 최종 광폭화!'}</div>`);
+          }
+          const anom = e.anomalyId ? getAnomalyById(e.anomalyId) : null;
+          if (anom) {
+            statusBlocks.push(`<div class="hs-brawl-banner anomaly-banner" title="${anom.desc}">☄️ 이상 현상: <b>${anom.icon} ${anom.name}</b> — ${anom.desc}</div>`);
+          }
+          if (e.brawlRule) {
+            statusBlocks.push(`<div class="hs-brawl-banner">🎪 난투 룰: <b>${this.currentMatchOpts?.brawlName || e.brawlRule}</b></div>`);
+          }
+          if (e.twistRule) {
+            statusBlocks.push(`<div class="hs-brawl-banner twist-banner">🌌 트위스트 룰: <b>${this.currentMatchOpts?.twistFormatName || e.twistRule}</b></div>`);
+          }
+          if (e.puzzleConfig) {
+            statusBlocks.push(`
+              <div class="hs-puzzle-bar">
+                <span>🧩 <b>${e.puzzleConfig.name}</b>: ${e.puzzleConfig.goal}</span>
+                <button class="tavern-chip sm gold" id="btn-puz-hint">${this.showPuzzleHint ? '힌트 닫기' : '💡 힌트'}</button>
+                <button class="tavern-chip sm" id="btn-puz-retry">🔄 1클릭 재시도</button>
+              </div>
+              ${this.showPuzzleHint ? `<div class="hs-puzzle-hint-pop">💡 <b>해법 힌트:</b> ${e.puzzleConfig.hint}</div>` : ''}
+            `);
+          }
+          if (activeRelicObjs.length > 0) {
+            statusBlocks.push(`
+              <div class="hs-relic-bar">
+                ${activeRelicObjs.map(r => `<span class="hs-relic-chip" title="${r.name}: ${r.desc}">${r.icon} ${r.name}</span>`).join('')}
+              </div>
+            `);
+          }
+          return statusBlocks.length ? `<div class="hs-status-dock">${statusBlocks.join('')}</div>` : '';
+        })()}
 
         ${this.coachSuggestion ? `
           <div class="hs-coach-toast">
@@ -2958,8 +2975,9 @@ export class BoardUI {
     document.body.appendChild(panel);
     this._hoverEl = panel;
 
-    // Measure actual rendered size so inspector NEVER clips outside viewport or covers the card!
+    // Measure actual rendered size so inspector NEVER clips outside viewport or covers the card/top bar!
     const pad = 8;
+    const topPad = window.innerHeight <= 540 ? 28 : 42;
     const pw = panel.offsetWidth || 380;
     const ph = panel.offsetHeight || 280;
     let left = showRight ? (rect.right + 14) : (rect.left - pw - 14);
@@ -2968,8 +2986,8 @@ export class BoardUI {
     left = Math.max(pad, Math.min(window.innerWidth - pw - pad, left));
 
     let top = isHandAnchor ? (rect.top - ph - 10) : (rect.top - 24);
-    if (top < pad) top = pad;
-    if (top + ph + pad > window.innerHeight) top = Math.max(pad, window.innerHeight - ph - pad);
+    if (top < topPad) top = topPad;
+    if (top + ph + pad > window.innerHeight) top = Math.max(topPad, window.innerHeight - ph - pad);
 
     panel.style.left = `${Math.round(left)}px`;
     panel.style.top = `${Math.round(top)}px`;

@@ -196,7 +196,7 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 8px 14px 6px;
+  padding: 4px 12px 6px;
 }
 .hs-tabletop.shake { animation: tableShake 0.28s ease; }
 @keyframes tableShake {
@@ -209,8 +209,54 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .hs-arrow-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
 .hs-fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
 
-.hs-top-controls { position: absolute; top: 8px; right: 12px; display: flex; align-items: center; gap: 7px; z-index: 30; }
-.tavern-turn-pill { background: rgba(20,12,6,0.85); border: 1px solid #a87b42; padding: 5px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 800; color: var(--gold-bright); }
+/* Dedicated Top HUD Row — sits cleanly ABOVE enemy hero so it NEVER blocks opponent portrait/HP! */
+.hs-top-controls {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  min-height: 30px;
+  z-index: 40;
+}
+.hs-top-left,
+.hs-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.hs-top-left { flex: 1 1 auto; overflow: hidden; }
+.hs-top-right { flex: 0 0 auto; position: relative; }
+.tavern-turn-pill { background: rgba(20,12,6,0.85); border: 1px solid #a87b42; padding: 4px 10px; border-radius: 99px; font-size: 0.74rem; font-weight: 800; color: var(--gold-bright); white-space: nowrap; flex-shrink: 0; }
+
+/* Left-Side Match Status Dock — holds Raid/Anomaly/Brawl/Twist/Puzzle/Relic chips WITHOUT covering Enemy Hero! */
+.hs-status-dock {
+  position: absolute;
+  top: 44px;
+  left: 62px;
+  max-width: min(295px, calc(50vw - 315px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  z-index: 25;
+  pointer-events: none;
+}
+.hs-status-dock > * {
+  pointer-events: auto;
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
 
 /* 4 Clickable Tavern Board Corner Toys */
 .board-toy {
@@ -228,8 +274,8 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .board-toy:hover { transform: scale(1.12); border-color: var(--gold); }
 .board-toy.pop { animation: toyPop 0.35s ease; }
 @keyframes toyPop { 0% { transform: scale(1); } 45% { transform: scale(1.38) rotate(14deg); } 100% { transform: scale(1); } }
-.board-toy.tl { top: 10px; left: 12px; }
-.board-toy.tr { top: 52px; right: 14px; }
+.board-toy.tl { top: 46px; left: 10px; }
+.board-toy.tr { top: 46px; right: 10px; }
 .board-toy.bl { bottom: 14px; left: 12px; }
 .board-toy.br { bottom: 14px; right: 14px; }
 
@@ -298,16 +344,16 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .hr-empty { font-size: 0.66rem; color: var(--text-muted); text-align: center; padding: 8px 4px; }
 
 /* ENEMY & PLAYER HERO ZONES */
-.hs-enemy-zone, .hs-player-zone { display: flex; flex-direction: column; align-items: center; z-index: 10; position: relative; }
-.hs-enemy-hand { display: flex; justify-content: center; height: 34px; margin-bottom: -8px; }
+.hs-enemy-zone, .hs-player-zone { display: flex; flex-direction: column; align-items: center; z-index: 10; position: relative; flex-shrink: 0; }
+.hs-enemy-hand { display: flex; justify-content: center; height: 22px; margin-bottom: 2px; }
 .hs-card-back {
-  width: 44px; height: 60px;
-  margin: 0 -10px;
+  width: 40px; height: 46px;
+  margin: 0 -9px;
   border-radius: 6px;
   background: radial-gradient(circle, #3858a8 0%, #1d2b57 65%, #111833 100%);
   border: 2px solid #d4a648;
   box-shadow: 0 3px 10px rgba(0,0,0,0.65);
-  transform: translateY(-16px);
+  transform: translateY(-20px);
 }
 
 .hs-hero-row { display: flex; align-items: center; justify-content: center; gap: 14px; position: relative; z-index: 15; }
@@ -984,11 +1030,15 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .tavern-elo-pill {
   background: rgba(20, 12, 6, 0.86);
   border: 1.5px solid #d4a13c;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 99px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 900;
   color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
 }
 .tavern-elo-pill small { color: var(--text-muted); font-weight: 700; margin: 0 3px; }
 
@@ -2425,39 +2475,29 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .rc-rew { font-size: 0.74rem; font-weight: 800; color: var(--gold-bright); }
 
 .hs-raid-phase-bar, .hs-brawl-banner, .hs-puzzle-bar {
-  position: absolute;
-  top: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 26;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   background: linear-gradient(90deg, rgba(46, 12, 20, 0.94), rgba(92, 22, 34, 0.94), rgba(46, 12, 20, 0.94));
   border: 1.5px solid #ff7e7e;
-  border-radius: 99px;
-  padding: 4px 16px;
-  font-size: 0.78rem;
+  border-radius: 12px;
+  padding: 4px 11px;
+  font-size: 0.72rem;
   color: #fff;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
-  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
 }
 .hs-brawl-banner { background: rgba(48, 24, 6, 0.94); border-color: #ffad42; }
 .hs-puzzle-bar { background: rgba(10, 38, 30, 0.96); border-color: #56ffba; }
 .hs-puzzle-hint-pop {
-  position: absolute;
-  top: 78px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 27;
-  max-width: min(680px, 90vw);
+  max-width: 100%;
   background: rgba(18, 12, 6, 0.96);
   border: 2px solid var(--gold-bright);
-  border-radius: 12px;
-  padding: 8px 16px;
-  font-size: 0.82rem;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.74rem;
   color: #fff3c7;
-  box-shadow: 0 6px 24px rgba(0,0,0,0.8);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.8);
 }
 @media (max-width: 1060px) {
   .raid-boss-grid, .local2p-pick-grid { grid-template-columns: 1fr; }
@@ -2492,20 +2532,21 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 
 .hs-coach-toast {
   position: absolute;
-  top: 76px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
+  top: 44px;
+  right: 64px;
+  z-index: 34;
+  max-width: min(340px, calc(50vw - 295px));
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: linear-gradient(90deg, rgba(14, 34, 56, 0.96), rgba(26, 72, 112, 0.96));
   border: 2px solid #66e6ff;
-  border-radius: 99px;
-  padding: 6px 18px;
+  border-radius: 14px;
+  padding: 6px 12px;
   color: #e6fbff;
-  font-size: 0.84rem;
-  box-shadow: 0 0 26px rgba(78, 224, 255, 0.65);
+  font-size: 0.76rem;
+  line-height: 1.3;
+  box-shadow: 0 0 22px rgba(78, 224, 255, 0.55);
 }
 .hs-card.coach-highlight {
   box-shadow: 0 0 28px #56f0ff, 0 0 14px #fff !important;
@@ -2865,16 +2906,15 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 .hcc-txt strong { font-size: 1.35rem; color: #ffe885; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
 @keyframes cutinPop { from { opacity: 0; transform: translate(-50%, -44%) scale(0.75); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 
-/* Live AI 2.0 Win-Rate Meter & Visual Action History Rail */
+/* Live AI 2.0 Win-Rate Meter — inline inside top HUD bar so it NEVER covers Enemy Hero! */
 .hs-winmeter-bar {
-  position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 28;
-  display: flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 999px;
-  background: rgba(14, 10, 22, 0.86); border: 1px solid rgba(255, 210, 77, 0.38);
-  font-size: 0.74rem; font-weight: 800; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(14, 10, 22, 0.88); border: 1px solid rgba(255, 210, 77, 0.42);
+  font-size: 0.72rem; font-weight: 800; pointer-events: none; flex-shrink: 0; white-space: nowrap;
 }
 .wm-me { color: #67d7ff; }
 .wm-en { color: #ff7e7e; }
-.wm-track { width: 130px; height: 7px; border-radius: 999px; background: #cf3d4b; overflow: hidden; }
+.wm-track { width: 92px; height: 6px; border-radius: 999px; background: #cf3d4b; overflow: hidden; }
 .wm-fill { height: 100%; background: linear-gradient(90deg, #2d8cff, #4df2ff); transition: width 0.35s ease; }
 .hr-item { display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-ic { font-size: 0.8rem; flex-shrink: 0; }
@@ -3236,6 +3276,53 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
   }
 }
 
+/* Responsive Top Bar Collapse on Medium Desktops / Tablets (<=1280px) so top bar stays 1 sleek row! */
+@media (max-width: 1280px) {
+  #btn-hs-winmeter,
+  #btn-hs-glossary,
+  #btn-hs-emote,
+  #btn-hs-settings,
+  #btn-hs-concede,
+  #btn-hs-mute {
+    display: none !important;
+  }
+  #btn-hs-mobile-tools {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 3px;
+  }
+  #hs-mobile-tools-pop {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 174px;
+    padding: 8px;
+    background: rgba(20, 12, 7, 0.97);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88);
+    z-index: 55;
+  }
+  #hs-mobile-tools-pop .tavern-chip {
+    display: block !important;
+    width: 100%;
+    text-align: left;
+    font-size: 0.72rem;
+    padding: 5px 9px;
+  }
+  .tavern-elo-pill { max-width: 230px; }
+  .wm-track { width: 68px; }
+}
+
+@media (max-width: 1180px) {
+  .board-toy { display: none; }
+  .hs-status-dock { left: 10px; max-width: min(275px, calc(50vw - 255px)); }
+  .hs-coach-toast, .hs-hp-toast { right: 10px; max-width: min(275px, calc(50vw - 255px)); }
+}
+
 /* Compact Landscape Mode for Phones (Galaxy S25 ~844x390 CSS px) — leaves desktop untouched! */
 @media (max-height: 540px), (max-width: 960px) and (orientation: landscape) {
   .hs-tabletop {
@@ -3243,13 +3330,15 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
     overflow: hidden;
   }
   .hs-top-controls {
-    top: 2px; right: max(6px, env(safe-area-inset-right));
-    gap: 3px; flex-wrap: nowrap;
-    max-width: calc(100vw - 12px);
+    padding: 0 2px 2px;
+    min-height: 22px;
+    gap: 4px;
   }
+  .hs-top-left, .hs-top-right { gap: 3px; }
   .hs-top-controls .tavern-chip, .tavern-elo-pill, .tavern-turn-pill {
     font-size: 0.6rem; padding: 2px 6px; white-space: nowrap;
   }
+  .tavern-elo-pill { max-width: 185px; }
   #btn-hs-winmeter,
   #btn-hs-glossary,
   #btn-hs-emote,
@@ -3276,7 +3365,7 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
     border: 2px solid var(--gold);
     border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88);
-    z-index: 45;
+    z-index: 55;
   }
   #hs-mobile-tools-pop .tavern-chip {
     display: block !important;
@@ -3309,22 +3398,32 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
     bottom: -16px;
   }
   .hs-winmeter-bar {
-    top: 3px; left: max(6px, env(safe-area-inset-left)); transform: none;
-    padding: 1px 8px; font-size: 0.6rem; pointer-events: none;
+    padding: 1px 6px; font-size: 0.58rem; gap: 4px; pointer-events: none;
   }
-  .wm-track { width: 82px; height: 5px; }
+  .wm-track { width: 52px; height: 5px; }
   .hs-history-rail { display: none; }
   .board-toy { display: none; }
-  .hs-ascension-banner, .hs-raid-phase-bar, .hs-brawl-banner { font-size: 0.62rem; padding: 2px 8px; top: 26px; }
+  .hs-status-dock {
+    top: 26px; left: max(6px, env(safe-area-inset-left));
+    max-width: min(230px, calc(50vw - 155px)); gap: 2px;
+  }
+  .hs-ascension-banner, .hs-raid-phase-bar, .hs-brawl-banner, .hs-puzzle-bar {
+    font-size: 0.58rem; padding: 2px 7px; border-radius: 8px;
+  }
+  .hs-coach-toast {
+    top: 26px; right: max(6px, env(safe-area-inset-right));
+    max-width: min(230px, calc(50vw - 155px));
+    padding: 3px 8px; font-size: 0.62rem;
+  }
 
   /* Compact Hero Rows so Battlefield + Hand both fit comfortably on 380-420px phone height! */
-  .hs-enemy-hand { height: 14px; margin-bottom: -4px; }
-  .hs-card-back { width: 26px; height: 34px; margin: 0 -6px; transform: translateY(-10px); }
+  .hs-enemy-hand { height: 10px; margin-bottom: 2px; }
+  .hs-card-back { width: 22px; height: 22px; margin: 0 -5px; transform: translateY(-10px); }
   .hs-hero-row { gap: 8px; }
-  .hs-hero-row.player { margin-bottom: 4px; }
+  .hs-hero-row.player { margin-bottom: 12px; z-index: 22; }
   .hs-hero-portrait { width: 52px; height: 52px; border-width: 2.5px; }
-  .hero-nameplate { font-size: 0.5rem; padding: 0 5px; bottom: -6px; }
-  .hero-hp-drop { width: 22px; height: 22px; font-size: 0.72rem; right: -6px; bottom: 0; }
+  .hero-nameplate { font-size: 0.48rem; padding: 0 5px; bottom: -9px; }
+  .hero-hp-drop { width: 22px; height: 22px; font-size: 0.72rem; right: -9px; bottom: 4px; }
   .hero-armor-shield { width: 19px; height: 19px; font-size: 0.62rem; right: -7px; top: 2px; }
   .hero-atk-badge { width: 20px; height: 20px; font-size: 0.68rem; left: -6px; bottom: 0; }
   .hs-hero-power { width: 48px; height: 48px; border-width: 2px; padding: 3px; }
@@ -3351,36 +3450,40 @@ html, body, #app-root { width: 100%; height: 100%; overflow: hidden; font-family
 
   /* Compact Battlefield & Minions */
   .hs-battlefield {
-    margin: 2px auto;
+    margin: 1px auto;
     width: calc(100vw - 24px);
     min-width: 0;
     border-width: 3px;
-    padding: 3px 54px 3px 8px;
+    padding: 2px 54px 2px 8px;
   }
-  .hs-board-row { min-height: 62px; gap: 6px; }
-  .hs-board-divider { height: 16px; }
-  .board-emblem { font-size: 0.58rem; padding: 1px 10px; }
-  .hs-minion { width: 58px; height: 70px; }
-  .hs-minion-oval { width: 50px; height: 62px; }
-  .hs-minion-name { font-size: 0.48rem; bottom: 11px; }
-  .hs-m-atk, .hs-m-hp { width: 20px; height: 20px; font-size: 0.72rem; }
+  .hs-board-row { min-height: 50px; gap: 6px; }
+  .hs-board-divider { height: 12px; }
+  .board-emblem { font-size: 0.56rem; padding: 1px 10px; }
+  .hs-minion { width: 54px; height: 62px; }
+  .hs-minion-oval { width: 46px; height: 54px; }
+  .hs-minion-name { font-size: 0.46rem; bottom: 10px; }
+  .hs-m-atk, .hs-m-hp { width: 19px; height: 19px; font-size: 0.68rem; }
   .hs-end-turn-btn { width: 52px; height: 34px; right: 4px; font-size: 0.64rem; }
 
-  /* Compact Touch-Friendly Hand Cards */
+  /* Compact Touch-Friendly Hand Cards — never poke up over Player Hero HP! */
   .hs-player-hand {
-    height: 112px;
+    height: 94px;
     margin-top: 0;
-    padding: 2px 16px 0;
+    padding: 6px 16px 0;
+    align-items: flex-start;
   }
   .hand-fan-slot { margin: 0 -8px; }
   .hand-fan-slot:hover .hs-card,
   .hand-fan-slot:focus-within .hs-card {
-    transform: rotate(0deg) translateY(-38px) scale(1.25);
+    transform: rotate(0deg) translateY(-32px) scale(1.22);
   }
   #hs-player-hand .hs-card {
-    width: 88px; height: 120px; padding: 3px; border-width: 2px;
+    width: 84px; height: 104px; padding: 3px; border-width: 2px;
   }
-  #hs-player-hand .hs-card-art { height: 38px; }
+  #hs-player-hand .hs-card.coach-highlight {
+    transform: translateY(-5px) scale(1.03);
+  }
+  #hs-player-hand .hs-card-art { height: 34px; }
   #hs-player-hand .hs-card-banner { font-size: 0.5rem; padding: 1px 2px; margin: -4px 1px 1px; }
   #hs-player-hand .hs-mana-gem { width: 21px; height: 21px; font-size: 0.74rem; top: -6px; left: -6px; }
   #hs-player-hand .hs-stat-atk, #hs-player-hand .hs-stat-hp { width: 19px; height: 19px; font-size: 0.68rem; }
@@ -3486,21 +3589,24 @@ input[type="range"]::-moz-range-thumb {
 /* ==================== v11.1.0 UX OVERHAUL: COMBAT CLARITY, HUB DOCK & DECK BUILDER ==================== */
 .hs-hp-toast {
   position: fixed;
-  top: 76px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 44px;
+  right: 64px;
+  left: auto;
+  transform: none;
+  max-width: min(330px, calc(50vw - 295px));
   z-index: 109;
   pointer-events: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
-  border-radius: 999px;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 14px;
   background: linear-gradient(90deg, rgba(24, 12, 34, 0.96), rgba(66, 20, 88, 0.96));
   border: 2px solid #d47eff;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.82), 0 0 22px rgba(206, 98, 255, 0.48);
   color: #fff2ff;
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   animation: hpToastIn 0.2s cubic-bezier(0.18, 0.92, 0.25, 1.1) forwards;
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
@@ -3509,20 +3615,20 @@ input[type="range"]::-moz-range-thumb {
   border-color: #6ce0ff;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.82), 0 0 20px rgba(96, 214, 255, 0.45);
 }
-.hs-hp-toast.fade-out { opacity: 0; transform: translate(-50%, -10px); }
+.hs-hp-toast.fade-out { opacity: 0; transform: translateY(-10px); }
 .hs-hp-toast .hpt-badge {
   background: rgba(255, 255, 255, 0.14);
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 900;
   color: #ffe899;
 }
 .hs-hp-toast strong { color: #fff; font-weight: 900; }
-.hs-hp-toast small { color: #eed8ff; font-size: 0.74rem; }
+.hs-hp-toast small { color: #eed8ff; font-size: 0.7rem; }
 @keyframes hpToastIn {
-  from { opacity: 0; transform: translate(-50%, -12px) scale(0.92); }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  from { opacity: 0; transform: translateY(-10px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .hs-hero-power.hp-cast-pulse {
@@ -3842,8 +3948,12 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (max-height: 540px) {
-  .hs-hp-toast { top: 34px; padding: 4px 12px; font-size: 0.68rem; gap: 5px; }
-  .hs-hp-toast .hpt-badge, .hs-hp-toast small { font-size: 0.62rem; }
+  .hs-hp-toast {
+    top: 26px; right: max(6px, env(safe-area-inset-right)); left: auto; transform: none;
+    max-width: min(230px, calc(50vw - 155px));
+    padding: 3px 9px; font-size: 0.64rem; gap: 4px; border-radius: 10px;
+  }
+  .hs-hp-toast .hpt-badge, .hs-hp-toast small { font-size: 0.58rem; }
   .hs-target-hint-pill { top: -11px; padding: 2px 10px; font-size: 0.62rem; }
   .hs-ux-toast { bottom: 10px; padding: 5px 12px; font-size: 0.7rem; }
   .hs-hand-count-pill { font-size: 0.54rem; padding: 0 5px; }
@@ -4275,3 +4385,25 @@ input[type="range"]::-moz-range-thumb {
 .hhi-sub-block b { color: #ffe285; display: block; margin-bottom: 2px; }
 .hhi-sub-item { margin-top: 2px; }
 .hhi-sub-item.used { opacity: 0.55; text-decoration: line-through; }
+
+/* Portrait / Narrow Screen Safeguard (<=680px): status dock flows ABOVE enemy hero, NEVER overlapping! */
+@media (max-width: 680px) {
+  .hs-status-dock {
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 4px 2px;
+  }
+  .hs-winmeter-bar .wm-track { width: 38px; }
+  .tavern-elo-pill { max-width: 135px; }
+  .hs-hp-toast, .hs-coach-toast {
+    top: auto;
+    bottom: 132px;
+    right: 8px;
+    max-width: calc(100vw - 16px);
+  }
+}
