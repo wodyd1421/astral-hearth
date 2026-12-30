@@ -51,14 +51,14 @@ const A = {
 
 const CLASS_CAT_CONFIG = {
   mage:        { code: 'm',  tribe: 'elemental', arts: ['supernova', 'meteor', 'quasar', 'titanNorg'],          names: ['균열 비전 화염령', '대격변: 은하 빙결 강타', '성좌 붕괴 대마도사', '대격변 군주: 초신성 아스트라'] },
-  paladin:     { code: 'p',  tribe: 'dragon',    arts: ['yrel', 'lumia', 'excalibur', 'titanAmitus'],           names: ['대격변 여명 수호병', '대격변: 천상 성광 대축성', '심판의 성검 기사', '대격변 군주: 태양왕 세라핌'] },
-  hunter:      { code: 'h',  tribe: 'beast',     arts: ['akali', 'baitedArrow', 'starslicer', 'colBehemoth'],   names: ['화산 송곳니 사냥개', '대격변: 유성 관통 화살비', '용암 야수 조련사', '대격변 군주: 원시 파괴수'] },
-  warrior:     { code: 'w',  tribe: 'dragon',    arts: ['remornia', 'axe', 'titanKhaz', 'dragon'],              names: ['흑요석 방패 전사', '대격변: 강철 지진 대폭발', '용암 대장장이 군주', '대격변 군주: 흑요석 데스윙'] },
+  paladin:     { code: 'p',  tribe: 'dragon',    arts: ['yrel', 'lumia', 'paladin', 'titanAmitus'],           names: ['대격변 여명 수호병', '대격변: 천상 성광 대축성', '심판의 성검 기사', '대격변 군주: 태양왕 세라핌'] },
+  hunter:      { code: 'h',  tribe: 'beast',     arts: ['akali', 'baitedArrow', 'specimen', 'colBehemoth'],   names: ['화산 송곳니 사냥개', '대격변: 유성 관통 화살비', '용암 야수 조련사', '대격변 군주: 원시 파괴수'] },
+  warrior:     { code: 'w',  tribe: 'dragon',    arts: ['bolide', 'axe', 'titanKhaz', 'dragon'],              names: ['흑요석 방패 전사', '대격변: 강철 지진 대폭발', '용암 대장장이 군주', '대격변 군주: 흑요석 데스윙'] },
   rogue:       { code: 'r',  tribe: 'pirate',    arts: ['akama', 'lcVoid', 'cloakfield', 'grav'],               names: ['균열 그림자 자객', '대격변: 시공 절단 암습', '차원 강탈 선장', '대격변 군주: 공허 칼날 녹스'] },
   priest:      { code: 'pr', tribe: 'dragon',    arts: ['velen', 'pelagos', 'celestialAura', 'kure'],           names: ['성좌 치유 사제', '대격변: 여명 정화 대폭발', '빛과 어둠의 대주교', '대격변 군주: 창세 성녀 벨렌'] },
   warlock:     { code: 'wl', tribe: 'demon',     arts: ['kiljaeden', 'archimonde', 'blackHole', 'titanSarg'],   names: ['지옥 균열 임프장', '대격변: 심연 지옥불 강림', '공허 악마 계약자', '대격변 군주: 차원 파괴자 킬제덴'] },
   druid:       { code: 'd',  tribe: 'beast',     arts: ['kara', 'starfall', 'biopod', 'titanEonar'],            names: ['세계수 균열 정령', '대격변: 대자연 마나 대폭발', '에메랄드 용군주 수호자', '대격변 군주: 세계수 화신 이오나'] },
-  shaman:      { code: 's',  tribe: 'elemental', arts: ['nobundo', 'solarFlare', 'greatmace', 'raidLeviathan'], names: ['용암 폭풍 정령', '대격변: 원소 대지진 번개', '심해 해일 대주술사', '대격변 군주: 천둥 해일 노분도'] },
+  shaman:      { code: 's',  tribe: 'elemental', arts: ['nobundo', 'solarFlare', 'saruun', 'raidLeviathan'], names: ['용암 폭풍 정령', '대격변: 원소 대지진 번개', '심해 해일 대주술사', '대격변 군주: 천둥 해일 노분도'] },
   deathknight: { code: 'dk', tribe: 'undead',    arts: ['maladaar', 'lcFrozen', 'soulSpire', 'citadel'],        names: ['서리 균열 구울기사', '대격변: 빙하 대붕괴 룬폭풍', '얼음왕관 룬 대군주', '대격변 군주: 서리용왕 신드라'] },
   demonhunter: { code: 'dh', tribe: 'demon',     arts: ['dirdra', 'glaive', 'felfire', 'blackTemple'],          names: ['지옥불 추방 선봉대', '대격변: 지옥 균열 쌍날참', '검은사원 악마 사냥꾼', '대격변 군주: 혼돈 화신 일리아나'] }
 };

@@ -392,7 +392,7 @@ const LIST = [
   M('exp_nl02', '아제라이트 요정 피피', 'neutral', 'legendary', 1, 1, 3, 'astra',
     '<b>천상의 보호막</b>. 🎵 <b>피날레:</b> 방어도 +3 & 카드 1장 드로우!',
     { keywords: ['divineShield'], finale: { draw: 1, gainArmor: 3 } }),
-  M('exp_nl03', '수정 지휘관 리노 미니', 'neutral', 'legendary', 2, 2, 2, 'edge',
+  M('exp_nl03', '수정 지휘관 리노 미니', 'neutral', 'legendary', 2, 2, 2, 'khaz',
     '<b>속공</b>, <b class="kw-crit">치명</b>. <b>함성:</b> 적 대상에게 피해 2!',
     { keywords: ['rush', 'critical'], needsTarget: true, targetFilter: 'enemy_any', battlecry: { type: 'target_dmg', amount: 2 } }),
   M('exp_nl04', '황혼의 마에스트로 카야', 'neutral', 'legendary', 2, 2, 3, 'twGod',

@@ -231,7 +231,7 @@ const LIST = [
   S('c300_n36', '우주선 정비 도크', 'rare', 3, 'exodar',
     '내 🚀 <b>우주선</b> 발사 비용 (2) 감소, 방어도 +4 & 카드 1장 드로우.',
     { type: 'discount_starship', amount: 2, armor: 4, draw: 1 }),
-  M('c300_n37', '단조 장인 타우렌', 'epic', 3, 3, 4, 'greatmace',
+  M('c300_n37', '단조 장인 타우렌', 'epic', 3, 3, 4, 'guiding',
     '<b>⚒️ 제련 (2코)</b>, <b>도발</b>. (제련 시: 5/6 도발·천보·반사!)',
     {
       keywords: ['taunt'],
@@ -325,7 +325,7 @@ const LIST = [
   M('c300_n60', '성계 포격 플랫폼', 'epic', 5, 5, 5, 'shattershard',
     '기계. <b>반사</b>. 🚀 <b>우주선 부품</b> (발사 시 적 영웅 피해 5).',
     { tribe: 'mech', keywords: ['reflect'], starshipPiece: true, starshipBonus: { type: 'dmg_enemy_hero', amount: 5 } }),
-  M('c300_n61', '혈액 성단 집행자', 'epic', 5, 5, 5, 'remornia',
+  M('c300_n61', '혈액 성단 집행자', 'epic', 5, 5, 5, 'dirdra',
     '<b>속공</b>. 💥 <b>압살:</b> +2/+2. 🩸 <b>주입 (3):</b> 7/7 <b class="kw-crit">치명</b> & 압살 +3/+3!',
     {
       keywords: ['rush'], overkill: { type: 'buff_self', atk: 2, hp: 2 },

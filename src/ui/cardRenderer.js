@@ -102,8 +102,9 @@ export function renderFullCardHTML(card, opts = {}) {
         ${tribeName ? `<div class="hs-tribe-tag">${tribeName}</div>` : ''}
         <div class="hs-stat-hp">${card.hp}</div>
       ` : card.type === 'weapon' ? `
-        <div class="hs-stat-atk weapon">${card.atk}</div>
-        <div class="hs-stat-hp weapon">${card.dur}</div>
+        <div class="hs-stat-atk weapon" title="무기 공격력 ${card.atk}">${card.atk}</div>
+        <div class="hs-weapon-tag">⚔️ 영웅 무기</div>
+        <div class="hs-stat-hp weapon" title="사용 횟수(내구도) ${card.dur}회 — 공격 시 1회 소모">${card.dur}회</div>
       ` : card.type === 'location' ? `
         <div class="hs-loc-tag" data-kw-id="location">🏛️ 장소</div>
         <div class="hs-stat-hp loc-dur">🏛${card.dur || card.def?.dur || 3}</div>

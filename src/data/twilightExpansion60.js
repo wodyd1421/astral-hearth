@@ -122,7 +122,7 @@ const LIST = [
   M('tw_n13', '황혼 가시 히드라', 'neutral', 'epic', 6, 6, 6, 'colHyd', '야수. <b>반사</b>, <b class="kw-bleed">출혈 2</b>, <b>교환성</b>', { tribe: 'beast', keywords: ['reflect'], bleed: 2, tradeable: true }),
   M('tw_n14', '별빛 은신 용기사', 'neutral', 'epic', 6, 6, 5, 'dragon', '용족. <b>은신</b>, <b class="kw-crit">치명</b>, <b>환생</b>', { tribe: 'dragon', keywords: ['stealth', 'critical', 'reborn'] }),
   M('tw_n15', '성계 심판 골렘', 'neutral', 'epic', 7, 6, 8, 'helios', '<b>도발</b>, <b>반사</b>, <b>천상의 보호막</b>', { keywords: ['taunt', 'reflect', 'divineShield'] }),
-  M('tw_n16', '황혼의 무기 파괴자', 'neutral', 'epic', 4, 4, 5, 'axe', '<b>교환성</b>. <b>함성:</b> 상대 무기 파괴 & 방어도 +4!', { tradeable: true, battlecry: { type: 'destroy_enemy_weapon', armor: 4 } }),
+  M('tw_n16', '황혼의 무기 파괴자', 'neutral', 'epic', 4, 4, 5, 'colBeh', '<b>교환성</b>. <b>함성:</b> 상대 무기 파괴 & 방어도 +4!', { tradeable: true, battlecry: { type: 'destroy_enemy_weapon', armor: 4 } }),
   M('tw_n17', '성좌의 암살자 제로', 'neutral', 'legendary', 6, 4, 4, 'archZero', '<b>은신</b>, <b class="kw-bleed">출혈 1</b>. <b>함성:</b> 무작위 적 하수인 처치!', { keywords: ['stealth'], bleed: 1, battlecry: { type: 'destroy_random_enemy' } }),
   M('tw_n18', '영원의 불사조 헬리오스', 'neutral', 'legendary', 8, 6, 6, 'helios', '<b>속공</b>, <b>환생</b>. 턴 종료 시 무작위 적에게 피해 3!', { keywords: ['rush', 'reborn'], endOfTurnDmg: 3 }),
   M('tw_n19', '공허의 심연신 니알라토텝', 'neutral', 'legendary', 9, 6, 8, 'colHyd', '<b>도발</b>, <b>환생</b>. <b>함성:</b> 모든 적 하수인에게 피해 2!', { keywords: ['taunt', 'reborn'], battlecry: { type: 'damage_enemies_aoe', amount: 2 } }),

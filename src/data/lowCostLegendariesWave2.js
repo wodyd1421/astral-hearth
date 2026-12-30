@@ -177,7 +177,7 @@ const LIST = [
     keywords: ['rush', 'reborn']
   }),
 
-  LM('lw2_n05', '황금 검객 미니 무사시', 'neutral', 2, 2, 1, 'edge', '<b>돌진</b>, <b>천상의 보호막</b>', {
+  LM('lw2_n05', '황금 검객 미니 무사시', 'neutral', 2, 2, 1, 'dkWar', '<b>돌진</b>, <b>천상의 보호막</b>', {
     keywords: ['charge', 'divineShield']
   }),
   LM('lw2_n06', '별빛 도서관 사서 알파', 'neutral', 2, 1, 2, 'sanctum', '<b>교환성</b>, <b>✨ 마법폭주:</b> 카드를 1장 뽑습니다!', {
@@ -199,7 +199,7 @@ const LIST = [
   LM('lw2_n11', '침묵의 마법 올빼미 대왕', 'neutral', 2, 2, 2, 'vesper', '야수. <b>교환성</b>. <b>함성:</b> 무작위 적 하수인을 <b>침묵</b>시킵니다!', {
     tribe: 'beast', tradeable: true, battlecry: { type: 'silence_random' }
   }),
-  LM('lw2_n12', '강철 산성 수액왕', 'neutral', 2, 2, 2, 'axe', '<b>교환성</b>. <b>함성:</b> 상대 무기 파괴!', {
+  LM('lw2_n12', '강철 산성 수액왕', 'neutral', 2, 2, 2, 'colBeh', '<b>교환성</b>. <b>함성:</b> 상대 무기 파괴!', {
     tradeable: true, battlecry: { type: 'destroy_enemy_weapon' }
   }),
   LM('lw2_n13', '별빛 쌍둥이 수호자', 'neutral', 3, 2, 2, 'sera', '<b>도발</b>. <b>함성:</b> 내 복사본을 1기 소환합니다!', {

@@ -97,7 +97,7 @@ export const EXPANSION_TOKENS = {
   },
   tok_hound: {
     id: 'tok_hound', name: '사냥개', classId: 'hunter', type: 'minion', rarity: 'free', cost: 1, atk: 1, hp: 1, tribe: 'beast', keywords: ['charge'], uncollectible: true,
-    art: './assets/art/card_axe.jpg', desc: '<b>돌진</b> (야수)'
+    art: './assets/art/hs_akali.jpg', desc: '<b>돌진</b> (야수)'
   },
   tok_hyena: {
     id: 'tok_hyena', name: '하이에나', classId: 'hunter', type: 'minion', rarity: 'free', cost: 2, atk: 2, hp: 2, tribe: 'beast', uncollectible: true,
@@ -252,7 +252,7 @@ export const EXPANSION_CARDS = {
   },
   w_frothing: {
     id: 'w_frothing', name: '거품 무는 광전사', classId: 'warrior', type: 'minion', rarity: 'rare', cost: 3, atk: 2, hp: 4, isExpansion: true,
-    art: './assets/art/card_axe.jpg',
+    art: './assets/art/char_kael.jpg',
     desc: '하수인이 피해를 입을 때마다 공격력 +1을 얻습니다.',
     onAnyMinionDamagedAtk: 1
   },

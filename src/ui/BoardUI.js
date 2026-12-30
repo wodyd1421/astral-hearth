@@ -752,12 +752,12 @@ export class BoardUI {
             </div>
 
             ${en.weapon ? `
-              <div class="hs-weapon-medallion ${en.weapon.critical ? 'is-crit' : ''} ${en.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${en.weapon.name} (${en.weapon.atk}/${en.weapon.dur})${en.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${en.weapon.bleed > 0 ? ` · 🩸 출혈 ${en.weapon.bleed}` : ''}">
+              <div class="hs-weapon-medallion ${en.weapon.critical ? 'is-crit' : ''} ${en.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${en.weapon.name} — 공격력 ${en.weapon.atk} / 남은 사용 횟수 ${en.weapon.dur}회${en.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${en.weapon.bleed > 0 ? ` · 🩸 출혈 ${en.weapon.bleed}` : ''}">
                 <img src="${customArt.resolveCardArt(en.weapon.id, en.weapon.art)}" alt="${en.weapon.name}">
                 ${en.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
                 ${en.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${en.weapon.bleed}</span>` : ''}
-                <span class="wm-atk">${en.weapon.atk}</span>
-                <span class="wm-dur">${en.weapon.dur}</span>
+                <span class="wm-atk" title="무기 공격력 ${en.weapon.atk}">${en.weapon.atk}</span>
+                <span class="wm-dur" title="남은 사용 횟수(내구도) ${en.weapon.dur}회">${en.weapon.dur}회</span>
               </div>
             ` : '<div class="hs-weapon-slot empty"></div>'}
 
@@ -866,12 +866,12 @@ export class BoardUI {
             </div>
 
             ${pl.weapon ? `
-              <div class="hs-weapon-medallion ${plHeroCanAttack ? 'can-attack' : ''} ${pl.weapon.critical ? 'is-crit' : ''} ${pl.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${pl.weapon.name} (${pl.weapon.atk}/${pl.weapon.dur})${pl.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${pl.weapon.bleed > 0 ? ` · 🩸 출혈 ${pl.weapon.bleed}` : ''} — 영웅을 클릭해 공격!">
+              <div class="hs-weapon-medallion ${plHeroCanAttack ? 'can-attack' : ''} ${pl.weapon.critical ? 'is-crit' : ''} ${pl.weapon.bleed > 0 ? 'is-bleed-w' : ''}" title="${pl.weapon.name} — 공격력 ${pl.weapon.atk} / 남은 사용 횟수 ${pl.weapon.dur}회${pl.weapon.critical ? ' · 💥 치명 (20% 1.5배!)' : ''}${pl.weapon.bleed > 0 ? ` · 🩸 출혈 ${pl.weapon.bleed}` : ''} — 영웅을 클릭해 공격!">
                 <img src="${customArt.resolveCardArt(pl.weapon.id, pl.weapon.art)}" alt="${pl.weapon.name}">
                 ${pl.weapon.critical ? '<span class="wm-crit">💥</span>' : ''}
                 ${pl.weapon.bleed > 0 ? `<span class="wm-bleed">🩸${pl.weapon.bleed}</span>` : ''}
-                <span class="wm-atk">${pl.weapon.atk}</span>
-                <span class="wm-dur">${pl.weapon.dur}</span>
+                <span class="wm-atk" title="무기 공격력 ${pl.weapon.atk}">${pl.weapon.atk}</span>
+                <span class="wm-dur" title="남은 사용 횟수(내구도) ${pl.weapon.dur}회">${pl.weapon.dur}회</span>
               </div>
             ` : '<div class="hs-weapon-slot empty">무기 없음</div>'}
 
@@ -1354,7 +1354,8 @@ export class BoardUI {
       this.render();
     });
     this.root.querySelector('#btn-hs-log-toggle')?.addEventListener('click', () => {
-      if (window.innerWidth <= 1060) {
+      const isCompactFeed = window.innerWidth <= 1060 || window.innerHeight <= 540;
+      if (isCompactFeed) {
         this.historyMobileOpen = !this.historyMobileOpen;
         if (this.historyMobileOpen) this.historyExpanded = true;
       } else {
@@ -1364,7 +1365,8 @@ export class BoardUI {
       this.render();
     });
     this.root.querySelector('#btn-hs-feed-toggle')?.addEventListener('click', () => {
-      if (this.historyMobileOpen && window.innerWidth <= 1060) {
+      const isCompactFeed = window.innerWidth <= 1060 || window.innerHeight <= 540;
+      if (this.historyMobileOpen && isCompactFeed) {
         this.historyMobileOpen = false;
       } else {
         this.historyExpanded = !this.historyExpanded;
@@ -2590,6 +2592,9 @@ export class BoardUI {
       const descHTML = this.engine.getDynamicCardDesc(card, viewSide);
       const inspCard = { ...card, cost: effCost, baseCost: card.baseCost ?? def.cost ?? card.cost };
       const notes = [];
+      if (def.type === 'weapon') {
+        notes.push(`⚔️ 영웅 무기 · 공격력 ${card.atk ?? def.atk} / 사용 횟수 ${card.dur ?? def.dur}회 (공격 시 1회 소모)`);
+      }
       if (cardSpawnsJade) {
         const nextJade = Math.min(30, (this.engine.players[viewSide]?.jadeCounter || 0) + 1);
         notes.push(`🟢 다음 비취 골렘 크기: ${nextJade}/${nextJade}`);
@@ -2705,7 +2710,7 @@ export class BoardUI {
         const kws = [];
         if (w.critical) kws.push('critical');
         if (w.bleed > 0) kws.push('bleed');
-        return { card, keywords: kws, extraNote: '' };
+        return { card, keywords: kws, extraNote: `⚔️ 장착 중인 영웅 무기 · 공격력 ${w.atk} / 남은 사용 횟수 ${w.dur}회 (공격 시 1회 소모)` };
       }, true);
     });
   }
@@ -2725,7 +2730,7 @@ export class BoardUI {
     if (t === 'loc_world_tree' && boardLen >= 7) return '비취 골렘';
     if (t === 'loc_beast_nest' && boardLen >= 7) return '2/1 돌진 사냥개';
     if (t === 'loc_void_portal' && boardLen >= 7) return '3/2 임프';
-    if (t === 'loc_icecrown_spire' && boardLen >= 7) return '2/2 해골 기사';
+    if (t === 'loc_icecrown_spire' && boardLen >= 7) return '2/2 속공 죽음기사';
     if (t === 'loc_black_temple') {
       if (boardLen >= 7) return '1/1 일리다리 2기';
       if (boardLen === 6) return '1/1 일리다리 1기 (빈칸 1칸뿐)';

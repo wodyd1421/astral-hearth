@@ -1,11 +1,11 @@
-// ASTRAL HEARTH PWA Service Worker (v14.9.3 ENEMY HERO CLEAR-VIEW HUD — ETag no-cache for code, instant updates!)
-const CACHE_NAME = 'astral-hearth-v1493';
+// ASTRAL HEARTH PWA Service Worker (v14.9.4 WEAPON CLARITY & MINION ART FIX — ETag no-cache for code, instant updates!)
+const CACHE_NAME = 'astral-hearth-v1494';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/hearth.css?v=1493',
-  './src/main.js?v=1493',
+  './styles/hearth.css?v=1494',
+  './src/main.js?v=1494',
   './src/data/rankedDecks1000.js',
   './src/data/cataclysmSystem.js',
   './src/data/cataclysm60.js',

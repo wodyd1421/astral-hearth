@@ -110,7 +110,7 @@ const CLASS_MYTHIC_CONFIG = {
   hunter: {
     code: 'h', isWeaponClass: true, locType: 'loc_beast_nest', tribe: 'beast',
     colossal: ['tok_col_claw', 'tok_col_claw'],
-    arts: ['akali', 'baitedArrow', 'starslicer', 'shattershard', 'biopod', 'parallax', 'specimen', 'dkHunter'],
+    arts: ['akali', 'baitedArrow', 'colBehemoth', 'starslicer', 'biopod', 'parallax', 'specimen', 'dkHunter'],
     names: [
       '신화: 백은 질풍 늑대왕 ❖',
       '신화: 은하 관통 필살 일제사격 ❖',

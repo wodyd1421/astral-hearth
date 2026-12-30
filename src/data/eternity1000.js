@@ -500,13 +500,17 @@ function makeSpell(clsId, idx, theme, clsIdx) {
   };
 }
 
+const PURE_WEAPON_ART_KEYS = new Set(['excalibur', 'axe', 'glaive', 'lcAstral', 'greatmace', 'starslicer', 'remornia', 'sulthraze']);
+const FALLBACK_WEAPON_ARTS = ['lcAstral', 'excalibur', 'axe', 'greatmace', 'starslicer', 'remornia', 'sulthraze', 'glaive'];
+
 // Build 100% engine-verified Eternity Minion definitions (530 total — v14.0.0 Hearthstone-Authentic Curve!)
 function makeMinion(clsId, idx, theme, clsIdx) {
   const rarity = RARITY_BY_IDX(idx, theme.minions);
   const isLeg = rarity === 'legendary';
   const id = `e1k_${theme.code}m${String(idx + 1).padStart(2, '0')}`;
   const name = makeUniqueName(idx * 5 + 3, theme.minionNouns[idx % theme.minionNouns.length], isLeg, clsIdx);
-  const art = A[theme.arts[(idx + 4) % theme.arts.length]] || A.exodar;
+  const mPool = theme.arts.filter(k => !PURE_WEAPON_ART_KEYS.has(k));
+  const art = A[(mPool.length ? mPool : theme.arts)[(idx + 4) % (mPool.length || theme.arts.length)]] || A.exodar;
 
   const isColossal = isLeg && idx % 2 === 1;
   const isDormant = !isColossal && idx % 17 === 4;
@@ -681,7 +685,9 @@ function makeWeapon(clsId, idx, theme, clsIdx) {
   const isLeg = rarity === 'legendary';
   const id = `e1k_${theme.code}w${String(idx + 1).padStart(2, '0')}`;
   const name = makeUniqueName(idx * 7 + 4, theme.weaponNouns[idx % theme.weaponNouns.length], isLeg, clsIdx);
-  const art = A[theme.arts[(idx + 6) % theme.arts.length]] || A.starslicer;
+  const wPool = theme.arts.filter(k => PURE_WEAPON_ART_KEYS.has(k));
+  const artPool = wPool.length ? wPool : FALLBACK_WEAPON_ARTS;
+  const art = A[artPool[(idx + 6) % artPool.length]] || A.starslicer;
 
   const cost = 2 + (idx % 5);
   const dur = idx % 3 === 0 ? 3 : 2;

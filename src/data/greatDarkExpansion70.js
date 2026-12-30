@@ -147,7 +147,7 @@ const LIST = [
     { keywords: ['taunt', 'lifesteal'], overkill: { type: 'build_starship', atk: 2, hp: 2, keywords: ['divineShield'], name: '루미아 성광 갑판', art: A.lumia, buffAtk: 1, buffHp: 2 } }),
 
   // -------------------- 3. WARRIOR (5) --------------------
-  M('gd_w1', '수정 대장간 파편', 'warrior', 'common', 2, 2, 3, 'greatmace',
+  M('gd_w1', '수정 대장간 파편', 'warrior', 'common', 2, 2, 3, 'shattershard',
     '기계. <b>도발</b>. 🚀 <b>우주선 부품</b> (발사 시 방어도 +5).',
     { tribe: 'mech', keywords: ['taunt'], starshipPiece: true, starshipBonus: { type: 'gain_armor', amount: 5 } }),
   M('gd_w2', '아칼리의 돌격대장', 'warrior', 'common', 4, 5, 4, 'akali',

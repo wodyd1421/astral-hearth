@@ -45,7 +45,7 @@ const LIST = [
   M('mv7_mag_01', '성계 마이크로봇', 'neutral', 'common', 1, 1, 2, 'voltron', '기계. <b>🧲 합체</b>, <b>천상의 보호막</b>. 아군 기계에 영구 합체 가능!', { tribe: 'mech', magnetic: true, keywords: ['divineShield'] }),
   M('mv7_mag_02', '스파크 기어 드론', 'neutral', 'rare', 2, 2, 2, 'star', '기계. <b>🧲 합체</b>, <b>속공</b>, <b class="kw-crit">치명</b>.', { tribe: 'mech', magnetic: true, keywords: ['rush', 'critical'] }),
   M('mv7_mag_03', '황금 코어 미니 질리악스', 'neutral', 'legendary', 2, 2, 2, 'paladin', '기계. <b>🧲 합체</b>, <b>도발</b>, <b>천상의 보호막</b>, <b>생명력 흡수</b>!', { tribe: 'mech', magnetic: true, set: 'low_leg', keywords: ['taunt', 'divineShield', 'lifesteal'] }),
-  M('mv7_mag_04', '강철 톱날 모듈', 'warrior', 'rare', 2, 2, 3, 'axe', '기계. <b>🧲 합체</b>, <b>반사</b>, <b class="kw-bleed">출혈 2</b>.', { tribe: 'mech', magnetic: true, keywords: ['reflect'], bleed: 2 }),
+  M('mv7_mag_04', '강철 톱날 모듈', 'warrior', 'rare', 2, 2, 3, 'voltron', '기계. <b>🧲 합체</b>, <b>반사</b>, <b class="kw-bleed">출혈 2</b>.', { tribe: 'mech', magnetic: true, keywords: ['reflect'], bleed: 2 }),
   M('mv7_mag_05', '성광 방어 모듈', 'paladin', 'common', 3, 2, 4, 'sera', '기계. <b>🧲 합체</b>, <b>도발</b>, <b>천상의 보호막</b>.', { tribe: 'mech', magnetic: true, keywords: ['taunt', 'divineShield'] }),
   M('mv7_mag_06', '은신 암살 드론 X-9', 'rogue', 'legendary', 2, 3, 2, 'night', '기계. <b>🧲 합체</b>, <b>은신</b>, <b>독성</b>, <b class="kw-crit">치명</b>!', { tribe: 'mech', magnetic: true, set: 'low_leg', keywords: ['stealth', 'poisonous', 'critical'] }),
   M('mv7_mag_07', '회전폭풍 터빈', 'shaman', 'rare', 3, 3, 2, 'levEmp', '기계. <b>🧲 합체</b>, <b>질풍</b>, <b>환생</b>.', { tribe: 'mech', magnetic: true, keywords: ['windfury', 'reborn'] }),
@@ -103,7 +103,7 @@ const LIST = [
     tribe: 'elemental', keywords: ['taunt'],
     forge: { cost: 2, name: '영혼의 용광로 수호자 (제련★)', atk: 5, hp: 7, keywords: ['taunt', 'reflect', 'lifesteal'], desc: '<b>★ 제련 완료!</b> 정령. <b>도발</b>, <b>반사</b>, <b>생명력 흡수</b>!' }
   }),
-  M('mv7_frg_08', '별빛 제련사 이그니스 Ω', 'neutral', 'legendary', 3, 3, 4, 'excal', '<b>⚒️ 제련 (2코)</b>. <b>함성:</b> 2/2 무기 장착 (제련 시: 5/3 치명·출혈 2 성검 장착!)', {
+  M('mv7_frg_08', '별빛 제련사 이그니스 Ω', 'neutral', 'legendary', 3, 3, 4, 'kael', '<b>⚒️ 제련 (2코)</b>. <b>함성:</b> 2/2 무기 장착 (제련 시: 5/3 치명·출혈 2 성검 장착!)', {
     set: 'low_leg', battlecry: { type: 'equip_weapon', name: '제련 검', atk: 2, dur: 2 },
     forge: { cost: 2, name: '별빛 제련사 이그니스 Ω (제련★)', atk: 4, hp: 5, keywords: ['divineShield'], desc: '<b>★ 제련 완료!</b> <b>천상의 보호막</b>. <b>함성:</b> 5/3 치명·출혈 2 성검 장착!', battlecry: { type: 'equip_weapon', name: '성좌 대검', atk: 5, dur: 3, critical: true, bleed: 2 } }
   }),

@@ -386,7 +386,7 @@ export const CARDS = {
   },
   n_spider_tank: {
     id: 'n_spider_tank', name: '기갑 거미전차', classId: 'neutral', type: 'minion', rarity: 'common', cost: 3, atk: 3, hp: 4,
-    art: './assets/art/lc_astral_edge.jpg', desc: '견고한 3코스트 기계 하수인.'
+    art: './assets/art/mech_voltron.jpg', desc: '견고한 3코스트 기계 하수인.'
   },
   n_harvest_golem: {
     id: 'n_harvest_golem', name: '허수아비 골렘', classId: 'neutral', type: 'minion', rarity: 'common', cost: 3, atk: 2, hp: 3,
@@ -436,7 +436,7 @@ export const CARDS = {
   n_leeroy: {
     id: 'n_leeroy', name: '돌격대장 리로이', classId: 'neutral', type: 'minion', rarity: 'legendary', cost: 5, atk: 6, hp: 2,
     keywords: ['charge'],
-    art: './assets/art/card_axe.jpg',
+    art: './assets/art/char_kael.jpg',
     desc: '<b>돌진</b>. <b>전투의 함성:</b> 상대에게 1/1 신병을 2마리 소환해 줍니다.',
     battlecry: { type: 'summon_for_enemy', tokenId: 'tok_recruit', count: 2 }
   },

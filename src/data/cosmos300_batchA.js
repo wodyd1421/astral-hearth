@@ -262,7 +262,7 @@ const LIST = [
     '상대 덱에 폭탄 2개를 섞어 넣습니다. 🎵 <b>피날레:</b> ⛏️ <b>발굴</b>!',
     { type: 'shuffle_bombs', count: 2 },
     { finale: { excavate: true } }),
-  M('c300_w07', '성계 강철 포탑', 'warrior', 'common', 3, 3, 4, 'greatmace',
+  M('c300_w07', '성계 강철 포탑', 'warrior', 'common', 3, 3, 4, 'mechVoltron',
     '기계. <b>도발</b>. 🚀 <b>우주선 부품</b> (발사 시 방어도 +6).',
     { tribe: 'mech', keywords: ['taunt'], starshipPiece: true, starshipBonus: { type: 'gain_armor', amount: 6 } }),
   M('c300_w08', '광란의 별빛 투사', 'warrior', 'common', 3, 3, 4, 'akali',
